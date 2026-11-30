@@ -99,6 +99,8 @@ python run_js_visualizer.py --device esp32
 # or
 python run_js_visualizer.py --device mon0
 ```
+> 💡 **Using an ESP32?** See our complete step-by-step flashing guide and ready-to-paste Arduino sketch in [docs/ESP32_CSI_SETUP_GUIDE.md](docs/ESP32_CSI_SETUP_GUIDE.md).
+
 The daemon runs on port `5000`, and Vite automatically proxies `/wifi-api/data` to it. The in-game HUD will immediately switch to `🟢 CSI Active (X Persons)`.
 
 ---
