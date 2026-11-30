@@ -154,8 +154,8 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
         case 'castle': playCastleGame(ctx, canvas, input); break;
       }
 
-      // --- PIP CAMERA ---
-      drawPipCamera(ctx, canvas, videoElement);
+      // --- PIP CAMERA & WIFI RF VISUALIZER ---
+      drawPipCamera(ctx, canvas, videoElement, input);
 
       animationId = requestAnimationFrame(render);
     };
@@ -237,30 +237,76 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
   };
 
   // ==========================================
-  // HELPER: Camera PIP
   // ==========================================
-  const drawPipCamera = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, video: HTMLVideoElement | null) => {
-    if (!video) return;
-    // PIP Size set to 160x120
+  // HELPER: Camera PIP & WiFi RF Visualizer
+  // ==========================================
+  const drawPipCamera = (
+    ctx: CanvasRenderingContext2D, 
+    canvas: HTMLCanvasElement, 
+    video: HTMLVideoElement | null, 
+    input: DetectedInput | null
+  ) => {
     const camW = 160;
     const camH = 120;
     const pad = 10;
-    // Position: Top Right corner to avoid game controls usually at bottom
-    // Uses full canvas width, so camera stays in corner
     const x = canvas.width - camW - pad;
     const y = pad + 60; // Below top bar
 
-    ctx.save();
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(x, y, camW, camH);
-    ctx.beginPath();
-    ctx.rect(x, y, camW, camH);
-    ctx.clip();
-    ctx.translate(x + camW, y);
-    ctx.scale(-1, 1);
-    ctx.drawImage(video, 0, 0, camW, camH);
-    ctx.restore();
+    if (video && video.videoWidth > 0 && input?.activeMode !== 'WIFI_ONLY') {
+      ctx.save();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x, y, camW, camH);
+      ctx.beginPath();
+      ctx.rect(x, y, camW, camH);
+      ctx.clip();
+      ctx.translate(x + camW, y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, camW, camH);
+      ctx.restore();
+    } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
+      // Draw WiFi CSI PiP Display when camera is off or in WiFi mode
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.strokeStyle = '#06b6d4';
+      ctx.lineWidth = 2;
+      ctx.fillRect(x, y, camW, camH);
+      ctx.strokeRect(x, y, camW, camH);
+
+      // Grid
+      ctx.strokeStyle = 'rgba(6, 182, 212, 0.15)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + camW / 2, y); ctx.lineTo(x + camW / 2, y + camH);
+      ctx.moveTo(x, y + camH / 2); ctx.lineTo(x + camW, y + camH / 2);
+      ctx.stroke();
+
+      // WiFi CSI Header
+      ctx.font = '10px monospace';
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('📡 WIFI CSI RADAR', x + 8, y + 15);
+
+      // Person Position Node
+      const px = x + ((input.effectiveX + 1) / 2) * (camW - 20) + 10;
+      const py = y + (1 - (input.wifi?.roomZ ?? 0.5)) * (camH - 35) + 20;
+
+      ctx.fillStyle = '#22d3ee';
+      ctx.beginPath();
+      ctx.arc(px, py, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pulsing RF Waves
+      const pulse = (Date.now() / 250) % 18;
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.5)';
+      ctx.beginPath();
+      ctx.arc(px, py, 4 + pulse, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '9px monospace';
+      ctx.fillText(`RF Pos: (${input.effectiveX.toFixed(1)}, ${(input.wifi?.roomZ ?? 0).toFixed(1)})`, x + 8, y + camH - 6);
+      ctx.restore();
+    }
   };
 
   // ==========================================
@@ -292,7 +338,7 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
       });
 
       // User Hand as Shovel
-      if (input?.landmarks) {
+      if (input?.landmarks && input.landmarks.length > 0) {
           input.landmarks.forEach((hand: any[]) => {
               const hx = (1 - hand[8].x) * canvas.width;
               const hy = hand[8].y * canvas.height;
@@ -314,6 +360,38 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
                       }
                   }
               });
+          });
+      }
+
+      // WiFi CSI RF Wave Shovel (Activates on WiFi room movement or Hybrid mode)
+      if ((input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') && (!input?.landmarks || input.landmarks.length === 0 || input.activeMode === 'HYBRID')) {
+          const wx = ((input.effectiveX + 1) / 2) * canvas.width;
+          const wy = (input.wifi?.roomZ ?? 0.5) * canvas.height;
+          const energyRadius = 25 + (input.motionEnergy * 50);
+
+          // Draw WiFi RF Energy Wave Shovel
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(wx, wy, energyRadius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+          ctx.fill();
+
+          ctx.font = '22px Arial';
+          ctx.fillText('📡', wx - 11, wy + 8);
+
+          // Interaction
+          grid.forEach((cell: any) => {
+              if (cell.type === 'snow') {
+                  const cx = cell.x + cell.w / 2;
+                  const cy = cell.y + cell.h / 2;
+                  const dist = Math.hypot(wx - cx, wy - cy);
+                  if (dist < energyRadius + 15) {
+                      cell.type = 'cleared';
+                      onScore(pointsPerAction);
+                  }
+              }
           });
       }
   };
@@ -480,6 +558,11 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           ctx.moveTo(cx, cy);
           ctx.lineTo(hx, hy);
           ctx.stroke();
+      } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
+          if (Math.abs(input.effectiveX) > 0.15) dx = input.effectiveX > 0 ? 1 : -1;
+          const rz = input.wifi?.roomZ ?? 0.5;
+          if (Math.abs(rz - 0.5) > 0.15) dy = rz > 0.5 ? 1 : -1;
+          if (input.actionTriggered || input.motionEnergy > 0.6) action = 'knock';
       }
 
       // Move Player
@@ -603,6 +686,11 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           handX = (1 - input.landmarks[0][8].x) * canvas.width;
           handY = input.landmarks[0][8].y * canvas.height;
           gesture = input.gestures[0];
+      } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
+          handX = ((input.effectiveX + 1) / 2) * canvas.width;
+          handY = (input.wifi?.roomZ ?? 0.5) * canvas.height;
+          gesture = input.gestures[0];
+          if (input.actionTriggered || input.motionEnergy > 0.5) gesture = GestureType.POINTING;
       }
 
       // State Machine
@@ -706,6 +794,11 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
               ball.x += (targetX - ball.x) * 0.1;
               ball.y += (targetY - ball.y) * 0.1;
           }
+      } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
+          const targetX = ((input.effectiveX + 1) / 2) * canvas.width;
+          const targetY = (input.wifi?.roomZ ?? 0.5) * canvas.height;
+          ball.x += (targetX - ball.x) * 0.1;
+          ball.y += (targetY - ball.y) * 0.1;
       }
 
       // Draw Ball
@@ -846,6 +939,13 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           gameState.current.cursor = { x: cursorX / canvas.width, y: cursorY / canvas.height };
 
           if (input.gestures[0] === GestureType.OK_SIGN) isLassoing = true;
+      } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
+          const targetX = ((input.effectiveX + 1) / 2) * canvas.width;
+          const targetY = (input.wifi?.roomZ ?? 0.5) * canvas.height;
+          cursorX += (targetX - cursorX) * 0.2;
+          cursorY += (targetY - cursorY) * 0.2;
+          gameState.current.cursor = { x: cursorX / canvas.width, y: cursorY / canvas.height };
+          if (input.actionTriggered || input.motionEnergy > 0.55) isLassoing = true;
       }
 
       // Draw Lasso
@@ -978,6 +1078,14 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
 
           const g = input.gestures[0];
           if (g === GestureType.POINTING || g === GestureType.GUN) isShooting = true;
+      } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
+          const targetX = ((input.effectiveX + 1) / 2) * canvas.width;
+          const targetY = (input.wifi?.roomZ ?? 0.5) * canvas.height;
+          cursorX += (targetX - cursorX) * 0.2;
+          cursorY += (targetY - cursorY) * 0.2;
+          gameState.current.cursor = { x: cursorX / canvas.width, y: cursorY / canvas.height };
+
+          if (input.actionTriggered || input.motionEnergy > 0.55) isShooting = true;
       }
 
       ctx.strokeStyle = isShooting ? 'red' : 'cyan';
@@ -1055,6 +1163,11 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           const g = input.gestures[0];
           if (g === GestureType.CLOSED_FIST || g === GestureType.OK_SIGN) isGrabbing = true;
           if (g === GestureType.OPEN_PALM) isOpen = true;
+      } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
+          handX = ((input.effectiveX + 1) / 2) * canvas.width;
+          handY = (input.wifi?.roomZ ?? 0.5) * canvas.height;
+          if (input.actionTriggered || input.gestures[0] === GestureType.CLOSED_FIST) isGrabbing = true;
+          if (input.gestures[0] === GestureType.OPEN_PALM || input.motionEnergy > 0.6) isOpen = true;
       }
 
       ctx.font = '30px Arial';

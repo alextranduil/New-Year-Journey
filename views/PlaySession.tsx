@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { LocationData, GameSettings, PlayerResult, DetectedInput, PlayerProfile } from '../types';
+import { LocationData, GameSettings, PlayerResult, DetectedInput, PlayerProfile, InputMode, WiFiTelemetry } from '../types';
 import { initializeVision, detectWebcam } from '../services/visionService';
+import { startWiFiTracking, stopWiFiTracking, getLatestWiFiTelemetry, subscribeWiFiTelemetry, setWiFiSimulation } from '../services/wifiService';
+import { fuseSensors } from '../services/sensorFusion';
 import MiniGameEngine from './MiniGameEngine';
 import Button from '../components/Button';
-import { X, Pause, Play } from 'lucide-react';
+import WiFiStatusHUD from '../components/WiFiStatusHUD';
+import { X, Pause, Play, Wifi } from 'lucide-react';
 
 interface PlaySessionProps {
   location: LocationData;
@@ -21,6 +24,16 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
   const [visionReady, setVisionReady] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   
+  // Multi-modal input mode (Hybrid by default, with WiFi-only and Camera-only options)
+  const [inputMode, setInputMode] = useState<InputMode>(settings.inputMode || 'HYBRID');
+  const [wifiTelemetry, setWifiTelemetry] = useState<WiFiTelemetry>(getLatestWiFiTelemetry());
+  const inputModeRef = useRef<InputMode>(inputMode);
+
+  // Keep inputModeRef synced with state for loop execution
+  useEffect(() => {
+    inputModeRef.current = inputMode;
+  }, [inputMode]);
+
   // Ref to hold the latest scores to avoid closure staleness in setInterval
   const scoresRef = useRef<number[]>(new Array(players.length).fill(0));
   
@@ -33,36 +46,61 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
     scoresRef.current = scores;
   }, [scores]);
 
+  // Subscribe to WiFi updates and start tracking
+  useEffect(() => {
+    startWiFiTracking(80); // ~12 FPS WiFi polling
+    const unsubscribe = subscribeWiFiTelemetry((telemetry) => {
+      setWifiTelemetry(telemetry);
+    });
+
+    return () => {
+      unsubscribe();
+      stopWiFiTracking();
+    };
+  }, []);
+
   // Initialize Camera and Vision
   useEffect(() => {
     let stream: MediaStream | null = null;
+    let isCancelled = false;
 
-    const setupCamera = async () => {
+    const setupSensors = async () => {
       try {
         await initializeVision();
+        if (isCancelled) return;
         setVisionReady(true);
         setPhase('READY');
 
-        stream = await navigator.mediaDevices.getUserMedia({ 
+        // Request webcam only if not strictly in WiFi-only mode
+        if (inputModeRef.current !== 'WIFI_ONLY') {
+          stream = await navigator.mediaDevices.getUserMedia({ 
             video: { width: 1280, height: 720, facingMode: "user" } 
-        });
-        
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.onloadedmetadata = () => {
-            videoRef.current?.play();
-            startDetectionLoop();
-          };
+          });
+          
+          if (videoRef.current && !isCancelled) {
+            videoRef.current.srcObject = stream;
+            videoRef.current.onloadedmetadata = () => {
+              videoRef.current?.play().catch(e => console.warn("Video play error:", e));
+            };
+          }
         }
       } catch (e) {
-        console.error("Camera error:", e);
-        setCameraError("Camera permission is required to play! Please allow camera access and try again.");
+        console.warn("Camera access failed or unavailable:", e);
+        if (!isCancelled) {
+          // If in Hybrid mode and camera fails, inform player and offer seamless WiFi fallback
+          setCameraError("Camera unavailable. You can continue playing seamlessly with WiFi 3D Sensing!");
+        }
+      } finally {
+        if (!isCancelled) {
+          startDetectionLoop();
+        }
       }
     };
 
-    setupCamera();
+    setupSensors();
 
     return () => {
+      isCancelled = true;
       if (stream) stream.getTracks().forEach(t => t.stop());
       cancelAnimationFrame(rafRef.current!);
     };
@@ -70,11 +108,24 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
 
   const startDetectionLoop = () => {
     const loop = () => {
-      if (videoRef.current && !videoRef.current.paused && !videoRef.current.ended) {
-        detectedRef.current = detectWebcam(videoRef.current);
+      let camResult: DetectedInput | null = null;
+
+      if (
+        inputModeRef.current !== 'WIFI_ONLY' &&
+        videoRef.current &&
+        !videoRef.current.paused &&
+        !videoRef.current.ended &&
+        videoRef.current.videoWidth > 0
+      ) {
+        camResult = detectWebcam(videoRef.current);
       }
+
+      const latestWiFi = getLatestWiFiTelemetry();
+      detectedRef.current = fuseSensors(camResult, latestWiFi, inputModeRef.current);
+
       rafRef.current = requestAnimationFrame(loop);
     };
+
     loop();
   };
 
@@ -109,8 +160,6 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
   };
 
   const finishSession = () => {
-    // CRITICAL: Use scoresRef.current to get the latest scores, 
-    // as the closure might have old 'scores' state.
     const finalScores = scoresRef.current;
     
     const results: PlayerResult[] = finalScores.map((s, i) => ({
@@ -124,7 +173,6 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
   const updateScore = (points: number) => {
     setScores(prev => {
       const next = [...prev];
-      // Updated: Removed Math.min cap so players can exceed the goal
       next[currentPlayerIdx] = next[currentPlayerIdx] + points;
       return next;
     });
@@ -134,11 +182,17 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
     setPhase(prev => prev === 'PLAYING' ? 'PAUSED' : 'PLAYING');
   };
 
+  const switchToWiFiOnly = () => {
+    setCameraError(null);
+    setInputMode('WIFI_ONLY');
+    setPhase('READY');
+  };
+
   const currentPlayerName = players[currentPlayerIdx].name;
   const totalScore = scores.reduce((sum, s) => sum + s, 0);
 
   return (
-    <div className="fixed inset-0 bg-black z-50 flex flex-col">
+    <div className="fixed inset-0 bg-black z-50 flex flex-col select-none">
       {/* Hidden Video Feed (Used for CV) */}
       <video ref={videoRef} className="absolute opacity-0 pointer-events-none" playsInline muted />
 
@@ -177,19 +231,34 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
         </div>
       </div>
 
+      {/* Real-time WiFi CSI Status and Radar Overlay */}
+      <WiFiStatusHUD
+        mode={inputMode}
+        onModeChange={(newMode) => setInputMode(newMode)}
+        telemetry={wifiTelemetry}
+      />
+
       {/* Main Game Area */}
       <div className="relative flex-1 bg-slate-900 overflow-hidden">
-        {cameraError && (
+        {cameraError && inputMode !== 'WIFI_ONLY' && (
              <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-50 text-white p-6 text-center">
-                <p className="font-fantasy text-2xl text-red-400 mb-4">{cameraError}</p>
-                <Button onClick={onExit}>Back to Location</Button>
+                <p className="font-fantasy text-xl text-amber-300 mb-2">{cameraError}</p>
+                <p className="text-sm text-slate-400 mb-6 max-w-md">
+                  WiFi 3D Sensing tracks your body coordinates, room navigation, and motion energy without needing a camera feed.
+                </p>
+                <div className="flex gap-4">
+                  <Button onClick={switchToWiFiOnly} variant="primary" className="flex items-center gap-2">
+                    <Wifi size={18} /> Play with WiFi Sensing
+                  </Button>
+                  <Button onClick={onExit} variant="secondary">Back to Map</Button>
+                </div>
              </div>
         )}
 
         {phase === 'LOADING' && !cameraError && (
              <div className="absolute inset-0 flex flex-col items-center justify-center text-white">
                 <div className="w-16 h-16 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mb-4"></div>
-                <p className="font-fantasy text-xl">Summoning Magic...</p>
+                <p className="font-fantasy text-xl">Summoning Holiday Magic & RF Sensors...</p>
              </div>
         )}
 
@@ -209,14 +278,24 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
                 <h2 className="text-5xl font-christmas text-white mb-2 drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]">
                     {currentPlayerName}
                 </h2>
-                <p className="text-xl text-amber-200 mb-8 font-fantasy">Are you ready?</p>
+                <p className="text-xl text-amber-200 mb-4 font-fantasy">Are you ready?</p>
                 
+                <div className="mb-6 flex items-center gap-2 text-sm bg-slate-900/80 px-4 py-1.5 rounded-full border border-slate-700">
+                  <span className="text-slate-400">Current Input:</span>
+                  <span className="font-bold text-amber-400">
+                    {inputMode === 'HYBRID' ? '⚡ Hybrid (Vision + WiFi CSI)' : inputMode === 'WIFI_ONLY' ? '📡 WiFi 3D Sensing' : '📷 Camera Vision'}
+                  </span>
+                </div>
+
                 <Button onClick={() => setPhase('PLAYING')} className="text-2xl px-12 py-6">
                     START
                 </Button>
                 <div className="mt-8 bg-black/50 px-6 py-3 rounded-lg border border-white/10 text-center">
-                    <p className="text-sm text-slate-400 uppercase tracking-widest mb-1">Gesture Hint</p>
+                    <p className="text-sm text-slate-400 uppercase tracking-widest mb-1">Gesture / RF Hint</p>
                     <p className="text-lg text-white">{location.gestureHint}</p>
+                    <p className="text-xs text-cyan-300 mt-1">
+                      {inputMode !== 'CAMERA_ONLY' ? '📡 WiFi Motion & Room navigation active!' : ''}
+                    </p>
                 </div>
              </div>
         )}
@@ -235,7 +314,7 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
       
       {/* On-screen fail-safes */}
       {(phase === 'PLAYING') && (
-        <div className="absolute bottom-4 right-4 z-40 opacity-50 hover:opacity-100 transition-opacity">
+        <div className="absolute bottom-4 right-4 z-40 opacity-60 hover:opacity-100 transition-opacity flex gap-2">
             <button 
                 onClick={() => updateScore(settings.pointsPerAction)}
                 className="bg-slate-800 text-white text-xs px-2 py-1 rounded border border-slate-600"

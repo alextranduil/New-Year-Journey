@@ -43,7 +43,11 @@ export const detectWebcam = (video: HTMLVideoElement): DetectedInput => {
     gestures: [GestureType.NONE, GestureType.NONE],
     landmarks: [],
     headX: 0,
-    mouthOpen: false
+    mouthOpen: false,
+    activeMode: 'CAMERA_ONLY',
+    effectiveX: 0,
+    actionTriggered: false,
+    motionEnergy: 0,
   };
 
   if (!handLandmarker || !faceLandmarker || !video.videoWidth) return result;

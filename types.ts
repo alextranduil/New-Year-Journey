@@ -20,6 +20,32 @@ export enum GestureType {
   GUN = 'GUN', // Approximate
 }
 
+export type InputMode = 'HYBRID' | 'CAMERA_ONLY' | 'WIFI_ONLY';
+
+export interface WiFiPerson {
+  id: number;
+  position: [number, number, number]; // [x, y, z] in 3D coordinates
+  confidence: number;
+  timestamp?: number;
+  signal_strength?: number;
+  skeleton?: any[];
+}
+
+export interface WiFiTelemetry {
+  connected: boolean;
+  statusText: string;
+  fps: number;
+  persons: WiFiPerson[];
+  primaryPerson?: WiFiPerson;
+  movementScore: number; // 0 to 1+
+  roomX: number; // -1 (left) to 1 (right)
+  roomZ: number; // 0 (near) to 1 (far)
+  snrDb?: number;
+  channelQuality?: string;
+  isSimulated?: boolean;
+  lastUpdated: number;
+}
+
 export interface PlayerProfile {
   id: number;
   name: string;
@@ -34,11 +60,11 @@ export interface PlayerResult {
 }
 
 export interface GameSettings {
-  // numPlayers removed here as it is global now, but kept for legacy if needed or strictly for session overrides
   durationSeconds: number;
   goal: number;
   intermissionSeconds: number;
   pointsPerAction: number;
+  inputMode?: InputMode;
 }
 
 export interface LocationData {
@@ -58,4 +84,11 @@ export interface DetectedInput {
   faceLandmarks?: any;
   headX?: number; // -1 to 1
   mouthOpen?: boolean;
+  
+  // WiFi CSI and Sensor Fusion extensions
+  wifi?: WiFiTelemetry;
+  activeMode: InputMode;
+  effectiveX: number; // Unified horizontal position (-1 to 1) from head, hand or WiFi
+  actionTriggered: boolean; // Unified trigger (snowball fire, fruit bite, etc.)
+  motionEnergy: number; // Unified motion intensity (for shoveling, shaking)
 }
