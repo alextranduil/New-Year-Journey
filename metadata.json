@@ -1,0 +1,8 @@
+{
+  "name": "New Year Journey",
+  "description": "A magical winter journey with interactive gesture-controlled mini-games.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": []
+}
