@@ -251,7 +251,8 @@ class ESP32CSIProcessor:
             now = time.time()
             fps = self.get_fps()
             age = (now - self.last_packet_time) if self.last_packet_time > 0 else 999.0
-            active = age < 2.5 and self.packets_received > 0
+            # Hold active status across brief Wi-Fi jitter (6.0s grace window)
+            active = age < 6.0 and self.packets_received > 0
 
             # Decay motion gently if packets pause
             if not active:
