@@ -37,8 +37,10 @@ export interface WiFiTelemetry {
   fps: number;
   persons: WiFiPerson[];
   primaryPerson?: WiFiPerson;
+  lockedPersonId: number | null;
   movementScore: number; // 0 to 1+
   roomX: number; // -1 (left) to 1 (right)
+  roomY: number; // 0 (down/low) to 1 (up/high)
   roomZ: number; // 0 (near) to 1 (far)
   snrDb?: number;
   channelQuality?: string;
@@ -88,7 +90,9 @@ export interface DetectedInput {
   // WiFi CSI and Sensor Fusion extensions
   wifi?: WiFiTelemetry;
   activeMode: InputMode;
-  effectiveX: number; // Unified horizontal position (-1 to 1) from head, hand or WiFi
+  effectiveX: number; // Unified horizontal position (-1 left to 1 right)
+  effectiveY: number; // Unified vertical position (0 down/bottom to 1 up/top)
+  effectiveZ: number; // Unified depth (0 near to 1 far)
   actionTriggered: boolean; // Unified trigger (snowball fire, fruit bite, etc.)
   motionEnergy: number; // Unified motion intensity (for shoveling, shaking)
 }

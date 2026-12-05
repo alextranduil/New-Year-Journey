@@ -19,6 +19,8 @@ export const fuseSensors = (
   const wifiActionBurst = wifiTelemetry.movementScore > 0.6 || movementDelta > 0.25;
 
   let effectiveX = 0;
+  let effectiveY = 0.5;
+  let effectiveZ = 0.5;
   let mouthOpen = false;
   let actionTriggered = false;
   let motionEnergy = 0;
@@ -26,11 +28,18 @@ export const fuseSensors = (
   let rawLandmarks: any = [];
   let faceLandmarks: any = undefined;
 
+  const camHandY =
+    camInput?.landmarks && camInput.landmarks.length > 0 && camInput.landmarks[0]?.[8]
+      ? Math.max(0, Math.min(1, 1 - camInput.landmarks[0][8].y))
+      : undefined;
+
   switch (mode) {
     case 'WIFI_ONLY': {
       effectiveX = wifiTelemetry.roomX;
+      effectiveY = wifiTelemetry.roomY;
+      effectiveZ = wifiTelemetry.roomZ;
       motionEnergy = wifiTelemetry.movementScore;
-      actionTriggered = wifiActionBurst;
+      actionTriggered = wifiActionBurst || wifiTelemetry.roomZ < 0.35;
 
       // In WiFi-only mode, simulate gestures based on RF dynamics:
       // High motion energy simulates waving/palms; stillness simulates fist
@@ -50,6 +59,8 @@ export const fuseSensors = (
     case 'CAMERA_ONLY': {
       if (camInput) {
         effectiveX = camInput.headX ?? 0;
+        effectiveY = camHandY ?? 0.5;
+        effectiveZ = 0.5;
         mouthOpen = !!camInput.mouthOpen;
         gestures = camInput.gestures || [GestureType.NONE, GestureType.NONE];
         rawLandmarks = camInput.landmarks || [];
@@ -69,20 +80,24 @@ export const fuseSensors = (
 
     case 'HYBRID':
     default: {
-      // Sensor fusion:
-      // 1. Position:
-      // If camera tracks face, blend camera headX (fine) with WiFi room position (broad).
-      // If camera loses player, gracefully fallback 100% to WiFi!
+      // Sensor fusion across full 3D space (X, Y, Z):
       if (isCameraActive && camInput?.headX !== undefined) {
-        if (isWiFiActive) {
-          // Weighted blend: 60% camera responsiveness, 40% WiFi room scale
-          effectiveX = (camInput.headX * 0.6) + (wifiTelemetry.roomX * 0.4);
-        } else {
-          effectiveX = camInput.headX;
-        }
+        effectiveX = isWiFiActive
+          ? (camInput.headX * 0.6) + (wifiTelemetry.roomX * 0.4)
+          : camInput.headX;
       } else if (isWiFiActive) {
         effectiveX = wifiTelemetry.roomX;
       }
+
+      if (camHandY !== undefined) {
+        effectiveY = isWiFiActive
+          ? (camHandY * 0.65) + (wifiTelemetry.roomY * 0.35)
+          : camHandY;
+      } else if (isWiFiActive) {
+        effectiveY = wifiTelemetry.roomY;
+      }
+
+      effectiveZ = isWiFiActive ? wifiTelemetry.roomZ : 0.5;
 
       // 2. Gestures:
       // High-precision finger gestures from Camera
@@ -94,7 +109,7 @@ export const fuseSensors = (
 
       // 3. Mouth / Action:
       // Triggered if camera sees mouth open OR if player does a rapid WiFi physical movement
-      mouthOpen = (camInput?.mouthOpen ?? false) || (isWiFiActive && wifiTelemetry.roomZ < 0.3);
+      mouthOpen = (camInput?.mouthOpen ?? false) || (isWiFiActive && wifiTelemetry.roomZ < 0.35);
 
       const hasCameraAction = gestures.some(g => 
         g === GestureType.POINTING || 
@@ -102,7 +117,7 @@ export const fuseSensors = (
         g === GestureType.GUN || 
         g === GestureType.THUMB_UP
       );
-      actionTriggered = hasCameraAction || (isWiFiActive && wifiActionBurst);
+      actionTriggered = hasCameraAction || (isWiFiActive && (wifiActionBurst || wifiTelemetry.roomZ < 0.35));
 
       // 4. Motion Energy:
       // Boosted by WiFi Doppler shift & RF variance
@@ -122,6 +137,8 @@ export const fuseSensors = (
     wifi: wifiTelemetry,
     activeMode: mode,
     effectiveX,
+    effectiveY,
+    effectiveZ,
     actionTriggered,
     motionEnergy
   };

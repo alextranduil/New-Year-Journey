@@ -46,6 +46,8 @@ export const detectWebcam = (video: HTMLVideoElement): DetectedInput => {
     mouthOpen: false,
     activeMode: 'CAMERA_ONLY',
     effectiveX: 0,
+    effectiveY: 0.5,
+    effectiveZ: 0.5,
     actionTriggered: false,
     motionEnergy: 0,
   };

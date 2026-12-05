@@ -4,14 +4,17 @@ let isPolling = false;
 let pollTimer: any = null;
 let simulationMode = false;
 let simulationAngle = 0;
+let lockedPersonId: number | null = null;
 
 let currentTelemetry: WiFiTelemetry = {
   connected: false,
   statusText: 'Connecting to WiFi CSI Daemon...',
   fps: 0,
   persons: [],
+  lockedPersonId: null,
   movementScore: 0,
   roomX: 0,
+  roomY: 0.5,
   roomZ: 0.5,
   isSimulated: false,
   lastUpdated: Date.now()
@@ -21,6 +24,25 @@ const listeners: Array<(data: WiFiTelemetry) => void> = [];
 
 // Base endpoint using Vite reverse proxy (/wifi-api -> http://localhost:5000)
 const WIFI_ENDPOINT = '/wifi-api/data';
+const WIFI_CALIBRATE_ENDPOINT = '/wifi-api/calibrate';
+
+export const setLockedPersonId = (personId: number | null) => {
+  lockedPersonId = personId;
+  currentTelemetry = { ...currentTelemetry, lockedPersonId };
+  notifyListeners();
+};
+
+export const getLockedPersonId = () => lockedPersonId;
+
+export const recalibrateWiFiBaseline = async (): Promise<boolean> => {
+  if (simulationMode) return true;
+  try {
+    const res = await fetch(WIFI_CALIBRATE_ENDPOINT, { method: 'POST' });
+    return res.ok;
+  } catch {
+    return false;
+  }
+};
 
 export const setWiFiSimulation = (enabled: boolean) => {
   simulationMode = enabled;
@@ -49,30 +71,72 @@ const notifyListeners = () => {
   listeners.forEach(fn => fn(currentTelemetry));
 };
 
+const selectPrimaryPerson = (persons: WiFiPerson[]): WiFiPerson | undefined => {
+  if (!persons.length) return undefined;
+  if (lockedPersonId !== null) {
+    const locked = persons.find(p => p.id === lockedPersonId);
+    if (locked) return locked;
+  }
+  return persons[0];
+};
+
+const extractNormalizedCoords = (person?: WiFiPerson) => {
+  let roomX = 0;
+  let roomY = 0.5;
+  let roomZ = 0.5;
+  if (person && Array.isArray(person.position)) {
+    roomX = Math.max(-1, Math.min(1, Number(person.position[0] ?? 0) / 2.0));
+    roomY = Math.max(0, Math.min(1, Number(person.position[1] ?? 1.0) / 2.0));
+    roomZ = Math.max(0, Math.min(1, Number(person.position[2] ?? 1.75) / 3.5));
+  }
+  return { roomX, roomY, roomZ };
+};
+
 const generateSimulatedData = (): WiFiTelemetry => {
   simulationAngle += 0.05;
-  // Circular/swaying walking motion in the room
-  const simX = Math.sin(simulationAngle) * 0.8;
-  const simZ = 0.5 + Math.cos(simulationAngle * 0.5) * 0.3;
-  const movement = 0.2 + Math.abs(Math.cos(simulationAngle * 2)) * 0.6;
+  // Person 1: Full 3D figure-8 / vertical wave motion in the room
+  const simX1 = Math.sin(simulationAngle) * 0.85;
+  const simY1 = 0.5 + Math.sin(simulationAngle * 1.4) * 0.42;
+  const simZ1 = 0.45 + Math.cos(simulationAngle * 0.6) * 0.3;
 
-  const simPerson: WiFiPerson = {
-    id: 1,
-    position: [simX * 2.5, 0, simZ * 3.0],
-    confidence: 0.92,
-    signal_strength: -45,
-    timestamp: Date.now() / 1000
-  };
+  // Person 2: Secondary person walking on opposite side of the room (for testing target lock!)
+  const simX2 = Math.cos(simulationAngle * 0.7) * 0.75;
+  const simY2 = 0.5 + Math.cos(simulationAngle * 1.1) * 0.35;
+  const simZ2 = 0.65 + Math.sin(simulationAngle * 0.5) * 0.25;
+
+  const movement = 0.25 + Math.abs(Math.cos(simulationAngle * 2)) * 0.65;
+
+  const persons: WiFiPerson[] = [
+    {
+      id: 1,
+      position: [simX1 * 2.0, simY1 * 2.0, simZ1 * 3.5],
+      confidence: 0.94,
+      signal_strength: -45,
+      timestamp: Date.now() / 1000
+    },
+    {
+      id: 2,
+      position: [simX2 * 2.0, simY2 * 2.0, simZ2 * 3.5],
+      confidence: 0.87,
+      signal_strength: -54,
+      timestamp: Date.now() / 1000
+    }
+  ];
+
+  const primary = selectPrimaryPerson(persons);
+  const { roomX, roomY, roomZ } = extractNormalizedCoords(primary);
 
   return {
     connected: true,
-    statusText: 'WiFi CSI Simulation Mode',
+    statusText: 'WiFi CSI Simulation Mode (2 Persons)',
     fps: 20,
-    persons: [simPerson],
-    primaryPerson: simPerson,
+    persons,
+    primaryPerson: primary,
+    lockedPersonId,
     movementScore: movement,
-    roomX: simX,
-    roomZ: simZ,
+    roomX,
+    roomY,
+    roomZ,
     snrDb: 28.5,
     channelQuality: 'EXCELLENT',
     isSimulated: true,
@@ -111,19 +175,8 @@ const fetchWiFiData = async () => {
       skeleton: p.skeleton
     }));
 
-    const primary = persons[0];
-    let roomX = 0;
-    let roomZ = 0.5;
-
-    if (primary && Array.isArray(primary.position)) {
-      // Typically X is across room (-2m to +2m). Clamp and normalize to -1..1
-      const rawX = primary.position[0] || 0;
-      roomX = Math.max(-1, Math.min(1, rawX / 2.0));
-
-      // Z or Y is room depth (0m to 4m). Normalize to 0..1
-      const rawZ = primary.position[2] || primary.position[1] || 1.5;
-      roomZ = Math.max(0, Math.min(1, rawZ / 3.5));
-    }
+    const primary = selectPrimaryPerson(persons);
+    const { roomX, roomY, roomZ } = extractNormalizedCoords(primary);
 
     const rawMovement = data.movement_score != null
       ? Number(data.movement_score)
@@ -141,8 +194,10 @@ const fetchWiFiData = async () => {
       fps: Math.round(data.fps || 0),
       persons,
       primaryPerson: primary,
+      lockedPersonId,
       movementScore: Math.min(1.0, Math.max(0, rawMovement)),
       roomX,
+      roomY,
       roomZ,
       snrDb: data.environmental_analysis?.snr_db ?? 25,
       channelQuality: data.environmental_analysis?.channel_quality ?? 'GOOD',

@@ -281,14 +281,44 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
       ctx.moveTo(x, y + camH / 2); ctx.lineTo(x + camW, y + camH / 2);
       ctx.stroke();
 
-      // WiFi CSI Header
+      // WiFi CSI 3D Header
       ctx.font = '10px monospace';
       ctx.fillStyle = '#38bdf8';
-      ctx.fillText('📡 WIFI CSI RADAR', x + 8, y + 15);
+      ctx.fillText('📡 3D MAP (X,Y,Z)', x + 8, y + 14);
 
-      // Person Position Node
-      const px = x + ((input.effectiveX + 1) / 2) * (camW - 20) + 10;
-      const py = y + (1 - (input.wifi?.roomZ ?? 0.5)) * (camH - 35) + 20;
+      // Mini Isometric 3D Room Projection
+      const rx = Math.max(-1, Math.min(1, input.effectiveX));
+      const ry = Math.max(0, Math.min(1, input.effectiveY ?? 0.5));
+      const rz = Math.max(-1, Math.min(1, (input.effectiveZ ?? 0.5) * 2 - 1));
+
+      const p3 = (ix: number, iy: number, iz: number): [number, number] => {
+        const sx = x + camW / 2 + (ix * 0.85 - iz * 0.42) * 34;
+        const sy = y + camH * 0.64 - iy * 36 + (ix * 0.18 + iz * 0.35) * 22;
+        return [sx, sy];
+      };
+
+      // Floor square + ceiling corners
+      const f0 = p3(-1, 0, -1), f1 = p3(1, 0, -1), f2 = p3(1, 0, 1), f3 = p3(-1, 0, 1);
+      const t0 = p3(-1, 1, -1), t1 = p3(1, 1, -1), t2 = p3(1, 1, 1), t3 = p3(-1, 1, 1);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(f0[0], f0[1]); ctx.lineTo(f1[0], f1[1]); ctx.lineTo(f2[0], f2[1]); ctx.lineTo(f3[0], f3[1]); ctx.closePath();
+      ctx.moveTo(t0[0], t0[1]); ctx.lineTo(t1[0], t1[1]); ctx.lineTo(t2[0], t2[1]); ctx.lineTo(t3[0], t3[1]); ctx.closePath();
+      ctx.moveTo(f0[0], f0[1]); ctx.lineTo(t0[0], t0[1]);
+      ctx.moveTo(f1[0], f1[1]); ctx.lineTo(t1[0], t1[1]);
+      ctx.moveTo(f2[0], f2[1]); ctx.lineTo(t2[0], t2[1]);
+      ctx.moveTo(f3[0], f3[1]); ctx.lineTo(t3[0], t3[1]);
+      ctx.stroke();
+
+      // Floor shadow & vertical height drop-line
+      const [shX, shY] = p3(rx, 0, rz);
+      const [px, py] = p3(rx, ry, rz);
+      ctx.strokeStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.moveTo(shX, shY);
+      ctx.lineTo(px, py);
+      ctx.stroke();
 
       ctx.fillStyle = '#22d3ee';
       ctx.beginPath();
@@ -296,15 +326,19 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
       ctx.fill();
 
       // Pulsing RF Waves
-      const pulse = (Date.now() / 250) % 18;
+      const pulse = (Date.now() / 250) % 14;
       ctx.strokeStyle = 'rgba(34, 211, 238, 0.5)';
       ctx.beginPath();
       ctx.arc(px, py, 4 + pulse, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '9px monospace';
-      ctx.fillText(`RF Pos: (${input.effectiveX.toFixed(1)}, ${(input.wifi?.roomZ ?? 0).toFixed(1)})`, x + 8, y + camH - 6);
+      ctx.font = '8px monospace';
+      ctx.fillText(
+        `X:${rx.toFixed(1)} Y:${ry.toFixed(1)} Z:${(input.effectiveZ ?? 0.5).toFixed(1)}`,
+        x + 8,
+        y + camH - 5
+      );
       ctx.restore();
     }
   };
@@ -363,11 +397,12 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           });
       }
 
-      // WiFi CSI RF Wave Shovel (Activates on WiFi room movement or Hybrid mode)
+      // WiFi CSI 3D RF Wave Shovel (X: Left/Right, Y: Up/Down, Z: Depth Boost)
       if ((input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') && (!input?.landmarks || input.landmarks.length === 0 || input.activeMode === 'HYBRID')) {
           const wx = ((input.effectiveX + 1) / 2) * canvas.width;
-          const wy = (input.wifi?.roomZ ?? 0.5) * canvas.height;
-          const energyRadius = 25 + (input.motionEnergy * 50);
+          const wy = (1 - (input.effectiveY ?? 0.5)) * canvas.height;
+          const proximityBoost = (1 - (input.effectiveZ ?? 0.5)) * 28;
+          const energyRadius = 24 + (input.motionEnergy * 45) + proximityBoost;
 
           // Draw WiFi RF Energy Wave Shovel
           ctx.strokeStyle = '#38bdf8';
@@ -559,10 +594,12 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           ctx.lineTo(hx, hy);
           ctx.stroke();
       } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
-          if (Math.abs(input.effectiveX) > 0.15) dx = input.effectiveX > 0 ? 1 : -1;
-          const rz = input.wifi?.roomZ ?? 0.5;
-          if (Math.abs(rz - 0.5) > 0.15) dy = rz > 0.5 ? 1 : -1;
-          if (input.actionTriggered || input.motionEnergy > 0.6) action = 'knock';
+          if (Math.abs(input.effectiveX) > 0.12) dx = input.effectiveX > 0 ? 1 : -1;
+          const ry = input.effectiveY ?? 0.5;
+          // In canvas Y: negative moves UP, positive moves DOWN
+          if (ry > 0.56) dy = -1;
+          else if (ry < 0.44) dy = 1;
+          if (input.actionTriggered || input.motionEnergy > 0.55) action = 'knock';
       }
 
       // Move Player
@@ -688,7 +725,7 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           gesture = input.gestures[0];
       } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
           handX = ((input.effectiveX + 1) / 2) * canvas.width;
-          handY = (input.wifi?.roomZ ?? 0.5) * canvas.height;
+          handY = (1 - (input.effectiveY ?? 0.5)) * canvas.height;
           gesture = input.gestures[0];
           if (input.actionTriggered || input.motionEnergy > 0.5) gesture = GestureType.POINTING;
       }
@@ -796,9 +833,9 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           }
       } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
           const targetX = ((input.effectiveX + 1) / 2) * canvas.width;
-          const targetY = (input.wifi?.roomZ ?? 0.5) * canvas.height;
-          ball.x += (targetX - ball.x) * 0.1;
-          ball.y += (targetY - ball.y) * 0.1;
+          const targetY = (1 - (input.effectiveY ?? 0.5)) * canvas.height;
+          ball.x += (targetX - ball.x) * 0.12;
+          ball.y += (targetY - ball.y) * 0.12;
       }
 
       // Draw Ball
@@ -941,7 +978,7 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           if (input.gestures[0] === GestureType.OK_SIGN) isLassoing = true;
       } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
           const targetX = ((input.effectiveX + 1) / 2) * canvas.width;
-          const targetY = (input.wifi?.roomZ ?? 0.5) * canvas.height;
+          const targetY = (1 - (input.effectiveY ?? 0.5)) * canvas.height;
           cursorX += (targetX - cursorX) * 0.2;
           cursorY += (targetY - cursorY) * 0.2;
           gameState.current.cursor = { x: cursorX / canvas.width, y: cursorY / canvas.height };
@@ -1080,7 +1117,7 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           if (g === GestureType.POINTING || g === GestureType.GUN) isShooting = true;
       } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
           const targetX = ((input.effectiveX + 1) / 2) * canvas.width;
-          const targetY = (input.wifi?.roomZ ?? 0.5) * canvas.height;
+          const targetY = (1 - (input.effectiveY ?? 0.5)) * canvas.height;
           cursorX += (targetX - cursorX) * 0.2;
           cursorY += (targetY - cursorY) * 0.2;
           gameState.current.cursor = { x: cursorX / canvas.width, y: cursorY / canvas.height };
@@ -1118,7 +1155,10 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
 
   const handleFaceEatLogic = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, input: DetectedInput | null, pts: number) => {
       const playerX = (0.5 + (input?.headX || 0) * 0.8) * canvas.width;
-      const playerY = canvas.height - 150;
+      const playerY =
+        input?.activeMode !== 'CAMERA_ONLY' && input?.wifi?.connected
+          ? canvas.height * (0.86 - (input.effectiveY ?? 0.2) * 0.5)
+          : canvas.height - 150;
 
       ctx.font = '60px Arial';
       ctx.textAlign = 'center';
@@ -1165,7 +1205,7 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           if (g === GestureType.OPEN_PALM) isOpen = true;
       } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
           handX = ((input.effectiveX + 1) / 2) * canvas.width;
-          handY = (input.wifi?.roomZ ?? 0.5) * canvas.height;
+          handY = (1 - (input.effectiveY ?? 0.5)) * canvas.height;
           if (input.actionTriggered || input.gestures[0] === GestureType.CLOSED_FIST) isGrabbing = true;
           if (input.gestures[0] === GestureType.OPEN_PALM || input.motionEnergy > 0.6) isOpen = true;
       }

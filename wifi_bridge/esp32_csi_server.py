@@ -44,12 +44,18 @@ class ESP32CSIProcessor:
         self.baseline_amp: Optional[np.ndarray] = None
         self.baseline_rssi: float = -50.0
         self.baseline_centroid: float = 0.0
+        self.baseline_band_ratio: float = 1.0
+        self.baseline_phase_slope: float = 0.0
+        self.baseline_power: float = 10.0
         self.noise_floor: float = 0.015
         self._calib_amps: List[np.ndarray] = []
         self._calib_rssis: List[float] = []
         self._calib_centroids: List[float] = []
+        self._calib_band_ratios: List[float] = []
+        self._calib_phase_slopes: List[float] = []
+        self._calib_powers: List[float] = []
 
-        # Live smoothed state
+        # Live smoothed state (3D room coordinates)
         self.frame_id: int = 0
         self.packets_received: int = 0
         self.last_packet_time: float = 0.0
@@ -57,9 +63,10 @@ class ESP32CSIProcessor:
         self.last_rssi: float = -60.0
         self.last_amp_preview: List[float] = []
 
-        self.smooth_x: float = 0.0       # -2.0 .. +2.0 meters (maps to roomX -1..1)
-        self.smooth_z: float = 1.75      # 0.0 .. 3.5 meters (maps to roomZ 0..1)
-        self.smooth_motion: float = 0.0  # 0.0 .. 1.0
+        self.smooth_x: float = 0.0       # -2.0 .. +2.0 meters (maps to roomX -1..1, Left/Right)
+        self.smooth_y: float = 1.0       #  0.0 ..  2.0 meters (maps to roomY  0..1, Down/Up)
+        self.smooth_z: float = 1.75      #  0.0 ..  3.5 meters (maps to roomZ  0..1, Near/Far)
+        self.smooth_motion: float = 0.0  #  0.0 ..  1.0
         self.smooth_doppler: float = 0.0 # -5.0 .. +5.0
         self.snr_db: float = 20.0
         self.start_time: float = time.time()
@@ -70,6 +77,9 @@ class ESP32CSIProcessor:
             self._calib_amps.clear()
             self._calib_rssis.clear()
             self._calib_centroids.clear()
+            self._calib_band_ratios.clear()
+            self._calib_phase_slopes.clear()
+            self._calib_powers.clear()
             self.amp_window.clear()
             self.phase_window.clear()
             print("[CSI] Calibration reset — keep still for ~2 seconds...")
@@ -125,6 +135,12 @@ class ESP32CSIProcessor:
         phase_diffs = np.diff(phases)
         mean_phase_slope = float(np.median(phase_diffs)) if phase_diffs.size > 0 else 0.0
 
+        # High-vs-low subcarrier energy ratio (sensitive to vertical scattering / hand height)
+        mid = norm_amp.size // 2
+        low_energy = float(np.mean(norm_amp[:mid])) + 1e-6
+        high_energy = float(np.mean(norm_amp[mid:])) + 1e-6
+        band_ratio = high_energy / low_energy
+
         with self.lock:
             self.frame_id += 1
             self.packets_received += 1
@@ -139,6 +155,9 @@ class ESP32CSIProcessor:
                 self.phase_window.clear()
                 self.baseline_amp = None
                 self._calib_amps.clear()
+                self._calib_band_ratios.clear()
+                self._calib_phase_slopes.clear()
+                self._calib_powers.clear()
 
             self.amp_window.append(norm_amp)
             self.phase_window.append(mean_phase_slope)
@@ -148,13 +167,19 @@ class ESP32CSIProcessor:
                 self._calib_amps.append(norm_amp)
                 self._calib_rssis.append(rssi)
                 self._calib_centroids.append(centroid)
+                self._calib_band_ratios.append(band_ratio)
+                self._calib_phase_slopes.append(mean_phase_slope)
+                self._calib_powers.append(mean_amp)
                 if len(self._calib_amps) >= self.calibration_frames:
                     stack = np.stack(self._calib_amps, axis=0)
                     self.baseline_amp = np.mean(stack, axis=0)
                     self.baseline_rssi = float(np.median(self._calib_rssis))
                     self.baseline_centroid = float(np.median(self._calib_centroids))
+                    self.baseline_band_ratio = float(np.median(self._calib_band_ratios))
+                    self.baseline_phase_slope = float(np.median(self._calib_phase_slopes))
+                    self.baseline_power = float(np.median(self._calib_powers))
                     # Measure idle noise variance floor
-                    self.noise_floor = max(0.004, float(np.mean(np.var(stack, axis=0))) * 1.5)
+                    self.noise_floor = max(0.004, float(np.mean(np.var(stack, axis=0))) * 1.4)
                     print(
                         f"[CSI] Baseline calibrated! RSSI={self.baseline_rssi:.1f} dBm, "
                         f"noise_floor={self.noise_floor:.4f}"
@@ -171,7 +196,7 @@ class ESP32CSIProcessor:
                 signed_flux = float(np.sum(idx * delta_vec))
 
             # Normalize motion score above noise floor into 0..1
-            motion_ratio = max(0.0, (raw_var - self.noise_floor) / max(self.noise_floor * 6.0, 0.04))
+            motion_ratio = max(0.0, (raw_var - self.noise_floor) / max(self.noise_floor * 5.0, 0.035))
             target_motion = min(1.0, math.sqrt(motion_ratio))
             self.smooth_motion = 0.35 * target_motion + 0.65 * self.smooth_motion
 
@@ -180,18 +205,29 @@ class ESP32CSIProcessor:
             target_doppler = doppler_dir * self.smooth_motion * 5.0
             self.smooth_doppler = 0.4 * target_doppler + 0.6 * self.smooth_doppler
 
-            # 2. Position estimation (Single-ESP32 multipath + RSSI proxy)
-            # X (-2.0 .. +2.0m): combines centroid shift from baseline + directional flux
+            # 2. 3D Room Position Estimation (X: Left/Right, Y: Down/Up, Z: Near/Far)
+            # X (-2.0 .. +2.0m): spectral centroid shift + directional flux
             base_c = self.baseline_centroid if self.baseline_amp is not None else 0.0
-            c_shift = (centroid - base_c) * 14.0 + (signed_flux * 2.5)
+            c_shift = (centroid - base_c) * 18.0 + (signed_flux * 3.0)
             target_x = max(-2.0, min(2.0, c_shift))
-            self.smooth_x = 0.25 * target_x + 0.75 * self.smooth_x
+            self.smooth_x = 0.28 * target_x + 0.72 * self.smooth_x
 
-            # Z (0.0 .. 3.5m): RSSI proximity relative to baseline RSSI
+            # Y (0.0 .. 2.0m, 1.0m = center, 2.0m = UP, 0.0m = DOWN):
+            # Driven by high/low subcarrier scattering shift, phase-slope change, and motion lift
+            base_br = self.baseline_band_ratio if self.baseline_amp is not None else 1.0
+            base_ps = self.baseline_phase_slope if self.baseline_amp is not None else 0.0
+            br_delta = (band_ratio - base_br) * 2.2
+            ps_delta = (mean_phase_slope - base_ps) * 1.4
+            motion_lift = (self.smooth_motion - 0.25) * 0.9
+            target_y = max(0.05, min(1.95, 1.0 + br_delta + ps_delta + motion_lift))
+            self.smooth_y = 0.28 * target_y + 0.72 * self.smooth_y
+
+            # Z (0.0 .. 3.5m): RSSI + CSI power proximity relative to baseline
             # Higher RSSI (closer to 0 dBm) -> closer (smaller Z); lower RSSI -> farther
             rssi_delta = rssi - self.baseline_rssi
-            target_z = max(0.2, min(3.3, 1.75 - (rssi_delta * 0.12)))
-            self.smooth_z = 0.2 * target_z + 0.8 * self.smooth_z
+            power_delta = (mean_amp - self.baseline_power) / max(self.baseline_power, 1.0)
+            target_z = max(0.15, min(3.35, 1.75 - (rssi_delta * 0.30) - (power_delta * 1.1)))
+            self.smooth_z = 0.25 * target_z + 0.75 * self.smooth_z
 
             # 3. Signal quality / SNR estimate
             std_amp = float(np.std(valid_amp)) + 1e-6
@@ -230,7 +266,7 @@ class ESP32CSIProcessor:
                         "id": 1,
                         "position": [
                             round(self.smooth_x, 3),
-                            0.0,
+                            round(self.smooth_y, 3),
                             round(self.smooth_z, 3),
                         ],
                         "confidence": round(confidence, 3),
@@ -278,30 +314,34 @@ DASHBOARD_HTML = """<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>ESP32 Wi-Fi CSI Bridge</title>
+  <title>ESP32 Wi-Fi CSI 3D Map & Bridge</title>
   <style>
     body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 24px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 18px; max-width: 680px; margin-bottom: 16px; }
-    .row { display: flex; gap: 16px; flex-wrap: wrap; }
-    .stat { background: #0f172a; padding: 10px 14px; border-radius: 8px; min-width: 120px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 18px; max-width: 760px; margin-bottom: 16px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .stat { background: #0f172a; padding: 10px 14px; border-radius: 8px; min-width: 110px; }
     .label { font-size: 11px; color: #94a3b8; text-transform: uppercase; }
-    .val { font-size: 20px; font-weight: 700; color: #38bdf8; }
+    .val { font-size: 19px; font-weight: 700; color: #38bdf8; }
     .bar-bg { background: #0f172a; height: 14px; border-radius: 99px; overflow: hidden; margin-top: 8px; }
     .bar { height: 100%; background: linear-gradient(90deg, #06b6d4, #f59e0b); width: 0%; transition: width .1s; }
     button { background: #0284c7; color: #fff; border: 0; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
     button:hover { background: #0369a1; }
-    canvas { width: 100%; height: 120px; background: #0f172a; border-radius: 8px; margin-top: 8px; }
+    canvas { width: 100%; background: #0b1120; border: 1px solid #334155; border-radius: 10px; margin-top: 8px; display: block; }
   </style>
 </head>
 <body>
-  <h2>📡 ESP32 Wi-Fi CSI Bridge (New-Year-Journey)</h2>
+  <h2>📡 ESP32 Wi-Fi CSI 3D Room Map (New-Year-Journey)</h2>
   <div class="card">
     <div class="row">
       <div class="stat"><div class="label">Status</div><div class="val" id="st">...</div></div>
       <div class="stat"><div class="label">Packets</div><div class="val" id="pk">0</div></div>
       <div class="stat"><div class="label">FPS</div><div class="val" id="fps">0</div></div>
       <div class="stat"><div class="label">RSSI</div><div class="val" id="rssi">--</div></div>
-      <div class="stat"><div class="label">Room (X, Z)</div><div class="val" id="pos">0, 0</div></div>
+      <div class="stat"><div class="label">3D (X, Y, Z)</div><div class="val" id="pos">0, 1.0, 1.7</div></div>
+    </div>
+    <div style="margin-top:14px;">
+      <div class="label">Live 3D Room Position (Drag to Rotate)</div>
+      <canvas id="map3d" width="720" height="320"></canvas>
     </div>
     <div style="margin-top:14px;">
       <div class="label">Motion Energy: <span id="mot">0%</span></div>
@@ -309,14 +349,98 @@ DASHBOARD_HTML = """<!doctype html>
     </div>
     <div style="margin-top:14px;">
       <div class="label">Live Subcarrier CSI Spectrum</div>
-      <canvas id="spec" width="600" height="120"></canvas>
+      <canvas id="spec" width="720" height="100"></canvas>
     </div>
     <div style="margin-top:14px;">
       <button onclick="fetch('/calibrate', {method:'POST'})">Recalibrate Baseline (Stand Still)</button>
     </div>
   </div>
   <script>
-    const ctx = document.getElementById('spec').getContext('2d');
+    const specCtx = document.getElementById('spec').getContext('2d');
+    const mapCanvas = document.getElementById('map3d');
+    const mctx = mapCanvas.getContext('2d');
+    let yaw = -0.55, pitch = 0.42, dragging = false, lx = 0, ly = 0;
+    const trail = [];
+
+    mapCanvas.addEventListener('mousedown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener('mouseup', () => dragging = false);
+    window.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      yaw += (e.clientX - lx) * 0.008;
+      pitch = Math.max(0.05, Math.min(1.25, pitch + (e.clientY - ly) * 0.008));
+      lx = e.clientX; ly = e.clientY;
+    });
+
+    function proj(x, y, z) {
+      // Normalized room: x in [-1,1], y in [0,1], z in [-1,1]
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const rx = x * cy - z * sy;
+      const rz = x * sy + z * cy;
+      const ry = (y - 0.5) * cp - rz * sp;
+      const depth = (y - 0.5) * sp + rz * cp + 3.4;
+      const f = 310 / Math.max(0.8, depth);
+      return [mapCanvas.width / 2 + rx * f, mapCanvas.height / 2 - ry * f, f];
+    }
+
+    function line3(a, b, color, w = 1, dash = []) {
+      const p1 = proj(a[0], a[1], a[2]), p2 = proj(b[0], b[1], b[2]);
+      mctx.save();
+      mctx.strokeStyle = color; mctx.lineWidth = w; mctx.setLineDash(dash);
+      mctx.beginPath(); mctx.moveTo(p1[0], p1[1]); mctx.lineTo(p2[0], p2[1]); mctx.stroke();
+      mctx.restore();
+    }
+
+    function draw3D(nx, ny, nz, energy, active) {
+      mctx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
+      // Floor grid
+      for (let i = -1; i <= 1; i += 0.5) {
+        line3([i, 0, -1], [i, 0, 1], 'rgba(56,189,248,0.16)', 1);
+        line3([-1, 0, i], [1, 0, i], 'rgba(56,189,248,0.16)', 1);
+      }
+      // 3D room wireframe box
+      const corners = [[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1],[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]];
+      [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]
+        .forEach(([a,b]) => line3(corners[a], corners[b], 'rgba(148,163,184,0.3)', 1.2));
+
+      // Axis labels
+      const axX = proj(1.18, 0, -1), axY = proj(-1, 1.15, -1), axZ = proj(-1, 0, 1.18);
+      mctx.font = 'bold 12px monospace';
+      mctx.fillStyle = '#f87171'; mctx.fillText('X (L/R)', axX[0]-15, axX[1]);
+      mctx.fillStyle = '#4ade80'; mctx.fillText('Y (UP)', axY[0]-20, axY[1]);
+      mctx.fillStyle = '#60a5fa'; mctx.fillText('Z (DEPTH)', axZ[0]-25, axZ[1]);
+
+      // ESP32 sensor node at front-center
+      const esp = proj(0, 0.25, -1);
+      mctx.fillStyle = '#f59e0b';
+      mctx.beginPath(); mctx.arc(esp[0], esp[1], 6, 0, Math.PI*2); mctx.fill();
+      mctx.fillStyle = '#fde68a'; mctx.fillText('ESP32', esp[0]+8, esp[1]+4);
+
+      if (active) {
+        trail.push([nx, ny, nz]);
+        if (trail.length > 24) trail.shift();
+        for (let i = 1; i < trail.length; i++) {
+          const alpha = (i / trail.length) * 0.6;
+          line3(trail[i-1], trail[i], `rgba(56,189,248,${alpha.toFixed(2)})`, 2);
+        }
+        // Drop-line to floor shadow
+        line3([nx, 0, nz], [nx, ny, nz], 'rgba(74,222,128,0.8)', 2, [4,4]);
+        const shadow = proj(nx, 0, nz);
+        mctx.fillStyle = 'rgba(56,189,248,0.35)';
+        mctx.beginPath(); mctx.ellipse(shadow[0], shadow[1], 10, 5, 0, 0, Math.PI*2); mctx.fill();
+
+        // Player 3D glowing sphere
+        const p = proj(nx, ny, nz);
+        const r = Math.max(7, Math.min(20, 8 + energy * 10));
+        mctx.fillStyle = 'rgba(34,211,238,0.28)';
+        mctx.beginPath(); mctx.arc(p[0], p[1], r + 8, 0, Math.PI*2); mctx.fill();
+        mctx.fillStyle = '#22d3ee';
+        mctx.beginPath(); mctx.arc(p[0], p[1], r, 0, Math.PI*2); mctx.fill();
+        mctx.fillStyle = '#fff';
+        mctx.beginPath(); mctx.arc(p[0]-2, p[1]-2, 3, 0, Math.PI*2); mctx.fill();
+      }
+    }
+
     async function tick() {
       try {
         const r = await fetch('/data', {cache:'no-store'});
@@ -325,24 +449,29 @@ DASHBOARD_HTML = """<!doctype html>
         document.getElementById('pk').textContent = d.packets_received;
         document.getElementById('fps').textContent = d.fps;
         document.getElementById('rssi').textContent = d.signal_strength + ' dBm';
-        const p = d.persons && d.persons[0] ? d.persons[0].position : [0,0,0];
-        document.getElementById('pos').textContent = p[0].toFixed(2) + ', ' + p[2].toFixed(2);
+        const p = d.persons && d.persons[0] ? d.persons[0].position : [0,1,1.75];
+        document.getElementById('pos').textContent = p[0].toFixed(2) + ', ' + p[1].toFixed(2) + ', ' + p[2].toFixed(2);
         const pct = Math.round((d.movement_score || 0) * 100);
         document.getElementById('mot').textContent = pct + '%';
         document.getElementById('mbar').style.width = pct + '%';
 
-        ctx.clearRect(0, 0, 600, 120);
+        const nx = Math.max(-1, Math.min(1, p[0] / 2.0));
+        const ny = Math.max(0, Math.min(1, p[1] / 2.0));
+        const nz = Math.max(-1, Math.min(1, (p[2] / 3.5) * 2 - 1));
+        draw3D(nx, ny, nz, d.movement_score || 0, d.csi_active);
+
+        specCtx.clearRect(0, 0, 720, 100);
         const arr = d.csi_preview || [];
         if (arr.length) {
-          const bw = 600 / arr.length;
-          ctx.fillStyle = '#38bdf8';
+          const bw = 720 / arr.length;
+          specCtx.fillStyle = '#38bdf8';
           arr.forEach((v, i) => {
-            const h = Math.min(110, v * 45);
-            ctx.fillRect(i * bw + 2, 118 - h, Math.max(2, bw - 4), h);
+            const h = Math.min(92, v * 38);
+            specCtx.fillRect(i * bw + 2, 98 - h, Math.max(2, bw - 4), h);
           });
         }
       } catch (e) {}
-      setTimeout(tick, 100);
+      setTimeout(tick, 80);
     }
     tick();
   </script>
