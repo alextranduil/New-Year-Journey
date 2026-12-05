@@ -380,6 +380,48 @@ def udp_listener_loop(processor: ESP32CSIProcessor, host: str, port: int, stop_e
     sock.close()
 
 
+def rf_stimulus_loop(
+    processor: ESP32CSIProcessor,
+    esp32_ip: Optional[str],
+    probe_hz: float,
+    stop_event: threading.Event,
+):
+    """
+    Sends tiny 1-byte UDP packets to the ESP32 so its Wi-Fi RX antenna receives
+    steady frames and fires esp_wifi_set_csi_rx_cb continuously (~25 Hz).
+    Before an ESP32 IP is discovered, broadcasts a wakeup packet on the LAN.
+    """
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+    interval = 1.0 / max(1.0, probe_hz)
+    last_bcast = 0.0
+    logged_target = None
+
+    while not stop_event.is_set():
+        target = esp32_ip or processor.last_sender
+        if target and target != "simulator":
+            if target != logged_target:
+                logged_target = target
+                print(f"[PROBE] Sending {probe_hz:.0f} Hz RF stimulus probes to ESP32 at {target}:5567")
+            try:
+                sock.sendto(b"p", (target, 5567))
+            except OSError:
+                pass
+            time.sleep(interval)
+        else:
+            # Broadcast wakeup so an already-booted ESP32 triggers its first CSI packet
+            now = time.time()
+            if now - last_bcast >= 0.5:
+                last_bcast = now
+                try:
+                    sock.sendto(b"w", ("255.255.255.255", 5567))
+                except OSError:
+                    pass
+            time.sleep(0.1)
+
+    sock.close()
+
+
 def simulator_loop(processor: ESP32CSIProcessor, stop_event: threading.Event):
     """Generates synthetic ESP32-like CSI frames for testing the full pipeline without hardware."""
     print("[SIM] Synthetic ESP32 CSI generator running (~20 Hz)")
@@ -466,6 +508,8 @@ def main():
     parser.add_argument("--udp-host", default="0.0.0.0", help="UDP bind address (default: 0.0.0.0)")
     parser.add_argument("--udp-port", type=int, default=5566, help="UDP port for ESP32 packets (default: 5566)")
     parser.add_argument("--http-port", type=int, default=5000, help="HTTP port for /data API (default: 5000)")
+    parser.add_argument("--esp32-ip", default=None, help="Optional ESP32 IP to probe immediately (auto-detected otherwise)")
+    parser.add_argument("--probe-hz", type=float, default=25.0, help="RF stimulus probe rate in Hz (default: 25)")
     parser.add_argument("--simulate", action="store_true", help="Run with synthetic ESP32 CSI frames (no hardware)")
     args = parser.parse_args()
 
@@ -480,6 +524,12 @@ def main():
             args=(processor, args.udp_host, args.udp_port, stop_event),
             daemon=True,
         )
+        prober = threading.Thread(
+            target=rf_stimulus_loop,
+            args=(processor, args.esp32_ip, args.probe_hz, stop_event),
+            daemon=True,
+        )
+        prober.start()
     worker.start()
 
     server = ReusableThreadingHTTPServer(("0.0.0.0", args.http_port), make_handler(processor))
