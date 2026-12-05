@@ -834,8 +834,8 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
       } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
           const targetX = ((input.effectiveX + 1) / 2) * canvas.width;
           const targetY = (1 - (input.effectiveY ?? 0.5)) * canvas.height;
-          ball.x += (targetX - ball.x) * 0.12;
-          ball.y += (targetY - ball.y) * 0.12;
+          ball.x += (targetX - ball.x) * 0.45;
+          ball.y += (targetY - ball.y) * 0.45;
       }
 
       // Draw Ball
@@ -979,8 +979,8 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
       } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
           const targetX = ((input.effectiveX + 1) / 2) * canvas.width;
           const targetY = (1 - (input.effectiveY ?? 0.5)) * canvas.height;
-          cursorX += (targetX - cursorX) * 0.2;
-          cursorY += (targetY - cursorY) * 0.2;
+          cursorX += (targetX - cursorX) * 0.55;
+          cursorY += (targetY - cursorY) * 0.55;
           gameState.current.cursor = { x: cursorX / canvas.width, y: cursorY / canvas.height };
           if (input.actionTriggered || input.motionEnergy > 0.55) isLassoing = true;
       }
@@ -1118,8 +1118,8 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
       } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
           const targetX = ((input.effectiveX + 1) / 2) * canvas.width;
           const targetY = (1 - (input.effectiveY ?? 0.5)) * canvas.height;
-          cursorX += (targetX - cursorX) * 0.2;
-          cursorY += (targetY - cursorY) * 0.2;
+          cursorX += (targetX - cursorX) * 0.55;
+          cursorY += (targetY - cursorY) * 0.55;
           gameState.current.cursor = { x: cursorX / canvas.width, y: cursorY / canvas.height };
 
           if (input.actionTriggered || input.motionEnergy > 0.55) isShooting = true;

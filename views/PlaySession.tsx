@@ -46,9 +46,9 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
     scoresRef.current = scores;
   }, [scores]);
 
-  // Subscribe to WiFi updates and start tracking
+  // Subscribe to WiFi updates and start low-latency 30 Hz tracking
   useEffect(() => {
-    startWiFiTracking(80); // ~12 FPS WiFi polling
+    startWiFiTracking(33); // ~30 FPS real-time WiFi polling
     const unsubscribe = subscribeWiFiTelemetry((telemetry) => {
       setWifiTelemetry(telemetry);
     });

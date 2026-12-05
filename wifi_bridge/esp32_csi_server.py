@@ -28,9 +28,9 @@ import numpy as np
 
 
 class ESP32CSIProcessor:
-    """Processes raw ESP32 CSI I/Q frames into game-ready motion & room telemetry."""
+    """Processes raw ESP32 CSI I/Q frames into low-latency real-time 3D telemetry."""
 
-    def __init__(self, window_size: int = 20, calibration_frames: int = 30):
+    def __init__(self, window_size: int = 6, calibration_frames: int = 25):
         self.lock = threading.Lock()
         self.window_size = window_size
         self.calibration_frames = calibration_frames
@@ -195,22 +195,22 @@ class ESP32CSIProcessor:
                 delta_vec = self.amp_window[-1] - self.amp_window[-2]
                 signed_flux = float(np.sum(idx * delta_vec))
 
-            # Normalize motion score above noise floor into 0..1
-            motion_ratio = max(0.0, (raw_var - self.noise_floor) / max(self.noise_floor * 5.0, 0.035))
+            # Normalize motion score above noise floor into 0..1 (fast attack & fast release)
+            motion_ratio = max(0.0, (raw_var - self.noise_floor) / max(self.noise_floor * 4.5, 0.03))
             target_motion = min(1.0, math.sqrt(motion_ratio))
-            self.smooth_motion = 0.35 * target_motion + 0.65 * self.smooth_motion
+            self.smooth_motion = 0.65 * target_motion + 0.35 * self.smooth_motion
 
             # Signed Doppler proxy (-5 .. +5)
             doppler_dir = 1.0 if signed_flux >= 0 else -1.0
             target_doppler = doppler_dir * self.smooth_motion * 5.0
-            self.smooth_doppler = 0.4 * target_doppler + 0.6 * self.smooth_doppler
+            self.smooth_doppler = 0.65 * target_doppler + 0.35 * self.smooth_doppler
 
-            # 2. 3D Room Position Estimation (X: Left/Right, Y: Down/Up, Z: Near/Far)
+            # 2. Real-Time 3D Room Position Estimation (X: Left/Right, Y: Down/Up, Z: Near/Far)
             # X (-2.0 .. +2.0m): spectral centroid shift + directional flux
             base_c = self.baseline_centroid if self.baseline_amp is not None else 0.0
             c_shift = (centroid - base_c) * 18.0 + (signed_flux * 3.0)
             target_x = max(-2.0, min(2.0, c_shift))
-            self.smooth_x = 0.28 * target_x + 0.72 * self.smooth_x
+            self.smooth_x = 0.62 * target_x + 0.38 * self.smooth_x
 
             # Y (0.0 .. 2.0m, 1.0m = center, 2.0m = UP, 0.0m = DOWN):
             # Driven by high/low subcarrier scattering shift, phase-slope change, and motion lift
@@ -220,14 +220,14 @@ class ESP32CSIProcessor:
             ps_delta = (mean_phase_slope - base_ps) * 1.4
             motion_lift = (self.smooth_motion - 0.25) * 0.9
             target_y = max(0.05, min(1.95, 1.0 + br_delta + ps_delta + motion_lift))
-            self.smooth_y = 0.28 * target_y + 0.72 * self.smooth_y
+            self.smooth_y = 0.62 * target_y + 0.38 * self.smooth_y
 
             # Z (0.0 .. 3.5m): RSSI + CSI power proximity relative to baseline
             # Higher RSSI (closer to 0 dBm) -> closer (smaller Z); lower RSSI -> farther
             rssi_delta = rssi - self.baseline_rssi
             power_delta = (mean_amp - self.baseline_power) / max(self.baseline_power, 1.0)
             target_z = max(0.15, min(3.35, 1.75 - (rssi_delta * 0.30) - (power_delta * 1.1)))
-            self.smooth_z = 0.25 * target_z + 0.75 * self.smooth_z
+            self.smooth_z = 0.58 * target_z + 0.42 * self.smooth_z
 
             # 3. Signal quality / SNR estimate
             std_amp = float(np.std(valid_amp)) + 1e-6
@@ -418,14 +418,9 @@ DASHBOARD_HTML = """<!doctype html>
       mctx.fillStyle = '#fde68a'; mctx.fillText('ESP32', esp[0]+8, esp[1]+4);
 
       if (active) {
-        trail.push([nx, ny, nz]);
-        if (trail.length > 24) trail.shift();
-        for (let i = 1; i < trail.length; i++) {
-          const alpha = (i / trail.length) * 0.6;
-          line3(trail[i-1], trail[i], `rgba(56,189,248,${alpha.toFixed(2)})`, 2);
-        }
+        // Real-time current position only (no stale past trail)
         // Drop-line to floor shadow
-        line3([nx, 0, nz], [nx, ny, nz], 'rgba(74,222,128,0.8)', 2, [4,4]);
+        line3([nx, 0, nz], [nx, ny, nz], 'rgba(74,222,128,0.85)', 2, [4,4]);
         const shadow = proj(nx, 0, nz);
         mctx.fillStyle = 'rgba(56,189,248,0.35)';
         mctx.beginPath(); mctx.ellipse(shadow[0], shadow[1], 10, 5, 0, 0, Math.PI*2); mctx.fill();
@@ -472,7 +467,7 @@ DASHBOARD_HTML = """<!doctype html>
           });
         }
       } catch (e) {}
-      setTimeout(tick, 80);
+      setTimeout(tick, 33);
     }
     tick();
   </script>

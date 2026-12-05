@@ -179,21 +179,7 @@ export const Room3DMap: React.FC<Room3DMapProps> = ({
           const isSelected = activeId === person.id;
           const isLocked = lockedId === person.id;
 
-          // Update trail per person
-          if (!trailsRef.current[person.id]) trailsRef.current[person.id] = [];
-          const trail = trailsRef.current[person.id];
-          const prev = trail[trail.length - 1];
-          if (!prev || Math.hypot(prev[0] - nx, prev[1] - ny, prev[2] - nz) > 0.025) {
-            trail.push([nx, ny, nz]);
-            if (trail.length > 20) trail.shift();
-          }
-
-          // 3D Motion Trail
-          for (let i = 1; i < trail.length; i++) {
-            const alpha = (i / trail.length) * (isSelected ? 0.7 : 0.3);
-            drawLine3(trail[i - 1], trail[i], `rgba(${palette.trail}, ${alpha.toFixed(2)})`, isSelected ? 2 : 1.2);
-          }
-
+          // Real-time current position only (no stale historical trail)
           // Vertical Height Pillar (floor shadow -> player 3D pos)
           drawLine3(
             [nx, 0, nz],

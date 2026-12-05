@@ -1,6 +1,7 @@
 import { WiFiTelemetry, WiFiPerson } from '../types';
 
 let isPolling = false;
+let isFetching = false;
 let pollTimer: any = null;
 let simulationMode = false;
 let simulationAngle = 0;
@@ -151,9 +152,13 @@ const fetchWiFiData = async () => {
     return;
   }
 
+  // Prevent overlapping requests from queueing stale frames
+  if (isFetching) return;
+  isFetching = true;
+
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2000);
+    const timeoutId = setTimeout(() => controller.abort(), 1200);
 
     const res = await fetch(WIFI_ENDPOINT, {
       signal: controller.signal,
@@ -215,12 +220,14 @@ const fetchWiFiData = async () => {
       isSimulated: false,
       lastUpdated: Date.now()
     };
+  } finally {
+    isFetching = false;
   }
 
   notifyListeners();
 };
 
-export const startWiFiTracking = (intervalMs = 100) => {
+export const startWiFiTracking = (intervalMs = 33) => {
   if (isPolling) return;
   isPolling = true;
 
