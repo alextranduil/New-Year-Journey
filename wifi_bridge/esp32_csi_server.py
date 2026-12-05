@@ -1,0 +1,501 @@
+#!/usr/bin/env python3
+"""
+Real-time ESP32 Wi-Fi CSI UDP-to-HTTP Bridge for New-Year-Journey.
+
+Listens for UDP JSON packets from an ESP32 running esp32_csi_udp.ino on port 5566,
+performs AGC-normalized subcarrier CSI signal processing (variance, Doppler proxy,
+baseline-calibrated presence/position estimation), and serves real-time JSON telemetry
+on http://localhost:5000/data (compatible with New-Year-Journey's Vite proxy).
+
+Usage:
+    python wifi_bridge/esp32_csi_server.py
+    python wifi_bridge/esp32_csi_server.py --udp-port 5566 --http-port 5000
+    python wifi_bridge/esp32_csi_server.py --simulate   # Test without ESP32 hardware
+"""
+
+import argparse
+import collections
+import http.server
+import json
+import math
+import socket
+import socketserver
+import threading
+import time
+from typing import Any, Dict, List, Optional
+
+import numpy as np
+
+
+class ESP32CSIProcessor:
+    """Processes raw ESP32 CSI I/Q frames into game-ready motion & room telemetry."""
+
+    def __init__(self, window_size: int = 20, calibration_frames: int = 30):
+        self.lock = threading.Lock()
+        self.window_size = window_size
+        self.calibration_frames = calibration_frames
+
+        # Rolling buffers
+        self.amp_window: collections.deque = collections.deque(maxlen=window_size)
+        self.phase_window: collections.deque = collections.deque(maxlen=window_size)
+        self.packet_times: collections.deque = collections.deque(maxlen=60)
+
+        # Baseline calibration (captured during initial frames or on /calibrate)
+        self.baseline_amp: Optional[np.ndarray] = None
+        self.baseline_rssi: float = -50.0
+        self.baseline_centroid: float = 0.0
+        self.noise_floor: float = 0.015
+        self._calib_amps: List[np.ndarray] = []
+        self._calib_rssis: List[float] = []
+        self._calib_centroids: List[float] = []
+
+        # Live smoothed state
+        self.frame_id: int = 0
+        self.packets_received: int = 0
+        self.last_packet_time: float = 0.0
+        self.last_sender: Optional[str] = None
+        self.last_rssi: float = -60.0
+        self.last_amp_preview: List[float] = []
+
+        self.smooth_x: float = 0.0       # -2.0 .. +2.0 meters (maps to roomX -1..1)
+        self.smooth_z: float = 1.75      # 0.0 .. 3.5 meters (maps to roomZ 0..1)
+        self.smooth_motion: float = 0.0  # 0.0 .. 1.0
+        self.smooth_doppler: float = 0.0 # -5.0 .. +5.0
+        self.snr_db: float = 20.0
+        self.start_time: float = time.time()
+
+    def reset_calibration(self):
+        with self.lock:
+            self.baseline_amp = None
+            self._calib_amps.clear()
+            self._calib_rssis.clear()
+            self._calib_centroids.clear()
+            self.amp_window.clear()
+            self.phase_window.clear()
+            print("[CSI] Calibration reset — keep still for ~2 seconds...")
+
+    def parse_packet(self, raw_bytes: bytes) -> Optional[Dict[str, Any]]:
+        try:
+            obj = json.loads(raw_bytes.decode("utf-8", errors="ignore"))
+            if not isinstance(obj, dict):
+                return None
+            if not str(obj.get("type", "")).upper().startswith("CSI"):
+                return None
+            csi = obj.get("csi") or obj.get("csi_data") or obj.get("data")
+            if not csi or len(csi) < 4:
+                return None
+            return {
+                "rssi": float(obj.get("rssi", -55)),
+                "csi": np.asarray(csi, dtype=np.float32),
+            }
+        except Exception:
+            return None
+
+    def process_frame(self, rssi: float, raw_csi: np.ndarray, sender: str = "esp32"):
+        now = time.time()
+
+        # Interleaved signed I/Q pairs: [I0, Q0, I1, Q1, ...]
+        if raw_csi.size % 2 != 0:
+            raw_csi = raw_csi[:-1]
+        if raw_csi.size < 4:
+            return
+
+        iq = raw_csi.reshape(-1, 2)
+        complex_csi = iq[:, 0] + 1j * iq[:, 1]
+
+        amplitudes = np.abs(complex_csi)
+        phases = np.unwrap(np.angle(complex_csi))
+
+        # Ignore DC / empty guard subcarriers
+        valid_mask = amplitudes > 1e-2
+        if np.count_nonzero(valid_mask) < 4:
+            return
+
+        valid_amp = amplitudes[valid_mask]
+        mean_amp = float(np.mean(valid_amp)) + 1e-6
+
+        # AGC-invariant normalized amplitude spectrum
+        norm_amp = amplitudes / mean_amp
+
+        # Spectral centroid asymmetry (shifts as multipath reflections move across room)
+        idx = np.linspace(-1.0, 1.0, num=norm_amp.size, dtype=np.float32)
+        centroid = float(np.sum(idx * norm_amp) / (np.sum(norm_amp) + 1e-6))
+
+        # Linear phase slope across subcarriers (sensitive to path-length shifts)
+        phase_diffs = np.diff(phases)
+        mean_phase_slope = float(np.median(phase_diffs)) if phase_diffs.size > 0 else 0.0
+
+        with self.lock:
+            self.frame_id += 1
+            self.packets_received += 1
+            self.last_packet_time = now
+            self.last_sender = sender
+            self.last_rssi = rssi
+            self.packet_times.append(now)
+
+            # Align vector lengths if subcarrier count ever changes
+            if self.amp_window and self.amp_window[0].size != norm_amp.size:
+                self.amp_window.clear()
+                self.phase_window.clear()
+                self.baseline_amp = None
+                self._calib_amps.clear()
+
+            self.amp_window.append(norm_amp)
+            self.phase_window.append(mean_phase_slope)
+
+            # Auto-calibrate baseline on first N frames
+            if self.baseline_amp is None:
+                self._calib_amps.append(norm_amp)
+                self._calib_rssis.append(rssi)
+                self._calib_centroids.append(centroid)
+                if len(self._calib_amps) >= self.calibration_frames:
+                    stack = np.stack(self._calib_amps, axis=0)
+                    self.baseline_amp = np.mean(stack, axis=0)
+                    self.baseline_rssi = float(np.median(self._calib_rssis))
+                    self.baseline_centroid = float(np.median(self._calib_centroids))
+                    # Measure idle noise variance floor
+                    self.noise_floor = max(0.004, float(np.mean(np.var(stack, axis=0))) * 1.5)
+                    print(
+                        f"[CSI] Baseline calibrated! RSSI={self.baseline_rssi:.1f} dBm, "
+                        f"noise_floor={self.noise_floor:.4f}"
+                    )
+
+            # 1. Temporal amplitude variance (classic Wi-Fi CSI motion energy proxy)
+            raw_var = 0.0
+            signed_flux = 0.0
+            if len(self.amp_window) >= 3:
+                mat = np.stack(list(self.amp_window), axis=0)
+                raw_var = float(np.mean(np.var(mat, axis=0)))
+                # Instantaneous delta between latest and previous frame for Doppler direction
+                delta_vec = self.amp_window[-1] - self.amp_window[-2]
+                signed_flux = float(np.sum(idx * delta_vec))
+
+            # Normalize motion score above noise floor into 0..1
+            motion_ratio = max(0.0, (raw_var - self.noise_floor) / max(self.noise_floor * 6.0, 0.04))
+            target_motion = min(1.0, math.sqrt(motion_ratio))
+            self.smooth_motion = 0.35 * target_motion + 0.65 * self.smooth_motion
+
+            # Signed Doppler proxy (-5 .. +5)
+            doppler_dir = 1.0 if signed_flux >= 0 else -1.0
+            target_doppler = doppler_dir * self.smooth_motion * 5.0
+            self.smooth_doppler = 0.4 * target_doppler + 0.6 * self.smooth_doppler
+
+            # 2. Position estimation (Single-ESP32 multipath + RSSI proxy)
+            # X (-2.0 .. +2.0m): combines centroid shift from baseline + directional flux
+            base_c = self.baseline_centroid if self.baseline_amp is not None else 0.0
+            c_shift = (centroid - base_c) * 14.0 + (signed_flux * 2.5)
+            target_x = max(-2.0, min(2.0, c_shift))
+            self.smooth_x = 0.25 * target_x + 0.75 * self.smooth_x
+
+            # Z (0.0 .. 3.5m): RSSI proximity relative to baseline RSSI
+            # Higher RSSI (closer to 0 dBm) -> closer (smaller Z); lower RSSI -> farther
+            rssi_delta = rssi - self.baseline_rssi
+            target_z = max(0.2, min(3.3, 1.75 - (rssi_delta * 0.12)))
+            self.smooth_z = 0.2 * target_z + 0.8 * self.smooth_z
+
+            # 3. Signal quality / SNR estimate
+            std_amp = float(np.std(valid_amp)) + 1e-6
+            self.snr_db = max(5.0, min(45.0, 20.0 * math.log10(mean_amp / std_amp + 1.0) + 12.0))
+
+            # Save a compact 32-point preview for the diagnostics web UI
+            step = max(1, norm_amp.size // 32)
+            self.last_amp_preview = [round(float(v), 3) for v in norm_amp[::step][:32]]
+
+    def get_fps(self) -> float:
+        now = time.time()
+        while self.packet_times and (now - self.packet_times[0] > 2.0):
+            self.packet_times.popleft()
+        if len(self.packet_times) < 2:
+            return 0.0
+        span = max(0.1, self.packet_times[-1] - self.packet_times[0])
+        return round((len(self.packet_times) - 1) / span, 1)
+
+    def snapshot(self) -> Dict[str, Any]:
+        with self.lock:
+            now = time.time()
+            fps = self.get_fps()
+            age = (now - self.last_packet_time) if self.last_packet_time > 0 else 999.0
+            active = age < 2.5 and self.packets_received > 0
+
+            # Decay motion gently if packets pause
+            if not active:
+                self.smooth_motion *= 0.85
+                self.smooth_doppler *= 0.85
+
+            persons: List[Dict[str, Any]] = []
+            if active:
+                confidence = min(0.98, max(0.55, 0.72 + self.smooth_motion * 0.25))
+                persons.append(
+                    {
+                        "id": 1,
+                        "position": [
+                            round(self.smooth_x, 3),
+                            0.0,
+                            round(self.smooth_z, 3),
+                        ],
+                        "confidence": round(confidence, 3),
+                        "timestamp": now,
+                        "signal_strength": round(self.last_rssi, 1),
+                    }
+                )
+
+            quality = (
+                "EXCELLENT"
+                if self.snr_db >= 26
+                else "GOOD"
+                if self.snr_db >= 18
+                else "FAIR"
+            )
+
+            return {
+                "frame_id": self.frame_id,
+                "timestamp": now,
+                "status": "active" if active else "waiting_for_esp32",
+                "source": "esp32_udp",
+                "packets_received": self.packets_received,
+                "last_sender": self.last_sender,
+                "calibrated": self.baseline_amp is not None,
+                "fps": fps,
+                "signal_strength": round(self.last_rssi, 1),
+                "csi_active": active,
+                "movement_score": round(self.smooth_motion, 4),
+                "persons": persons,
+                "csi_preview": self.last_amp_preview,
+                "environmental_analysis": {
+                    "doppler_shift": round(self.smooth_doppler, 3),
+                    "snr_db": round(self.snr_db, 1),
+                    "channel_quality": quality if active else "OFFLINE",
+                },
+                "metrics": {
+                    "uptime": round(now - self.start_time, 1),
+                    "packet_age_s": round(age, 2) if self.last_packet_time > 0 else None,
+                    "noise_floor": round(self.noise_floor, 5),
+                },
+            }
+
+
+DASHBOARD_HTML = """<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ESP32 Wi-Fi CSI Bridge</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 24px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 18px; max-width: 680px; margin-bottom: 16px; }
+    .row { display: flex; gap: 16px; flex-wrap: wrap; }
+    .stat { background: #0f172a; padding: 10px 14px; border-radius: 8px; min-width: 120px; }
+    .label { font-size: 11px; color: #94a3b8; text-transform: uppercase; }
+    .val { font-size: 20px; font-weight: 700; color: #38bdf8; }
+    .bar-bg { background: #0f172a; height: 14px; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+    .bar { height: 100%; background: linear-gradient(90deg, #06b6d4, #f59e0b); width: 0%; transition: width .1s; }
+    button { background: #0284c7; color: #fff; border: 0; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    button:hover { background: #0369a1; }
+    canvas { width: 100%; height: 120px; background: #0f172a; border-radius: 8px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h2>📡 ESP32 Wi-Fi CSI Bridge (New-Year-Journey)</h2>
+  <div class="card">
+    <div class="row">
+      <div class="stat"><div class="label">Status</div><div class="val" id="st">...</div></div>
+      <div class="stat"><div class="label">Packets</div><div class="val" id="pk">0</div></div>
+      <div class="stat"><div class="label">FPS</div><div class="val" id="fps">0</div></div>
+      <div class="stat"><div class="label">RSSI</div><div class="val" id="rssi">--</div></div>
+      <div class="stat"><div class="label">Room (X, Z)</div><div class="val" id="pos">0, 0</div></div>
+    </div>
+    <div style="margin-top:14px;">
+      <div class="label">Motion Energy: <span id="mot">0%</span></div>
+      <div class="bar-bg"><div class="bar" id="mbar"></div></div>
+    </div>
+    <div style="margin-top:14px;">
+      <div class="label">Live Subcarrier CSI Spectrum</div>
+      <canvas id="spec" width="600" height="120"></canvas>
+    </div>
+    <div style="margin-top:14px;">
+      <button onclick="fetch('/calibrate', {method:'POST'})">Recalibrate Baseline (Stand Still)</button>
+    </div>
+  </div>
+  <script>
+    const ctx = document.getElementById('spec').getContext('2d');
+    async function tick() {
+      try {
+        const r = await fetch('/data', {cache:'no-store'});
+        const d = await r.json();
+        document.getElementById('st').textContent = d.csi_active ? 'LIVE' : 'WAITING';
+        document.getElementById('pk').textContent = d.packets_received;
+        document.getElementById('fps').textContent = d.fps;
+        document.getElementById('rssi').textContent = d.signal_strength + ' dBm';
+        const p = d.persons && d.persons[0] ? d.persons[0].position : [0,0,0];
+        document.getElementById('pos').textContent = p[0].toFixed(2) + ', ' + p[2].toFixed(2);
+        const pct = Math.round((d.movement_score || 0) * 100);
+        document.getElementById('mot').textContent = pct + '%';
+        document.getElementById('mbar').style.width = pct + '%';
+
+        ctx.clearRect(0, 0, 600, 120);
+        const arr = d.csi_preview || [];
+        if (arr.length) {
+          const bw = 600 / arr.length;
+          ctx.fillStyle = '#38bdf8';
+          arr.forEach((v, i) => {
+            const h = Math.min(110, v * 45);
+            ctx.fillRect(i * bw + 2, 118 - h, Math.max(2, bw - 4), h);
+          });
+        }
+      } catch (e) {}
+      setTimeout(tick, 100);
+    }
+    tick();
+  </script>
+</body>
+</html>
+"""
+
+
+def udp_listener_loop(processor: ESP32CSIProcessor, host: str, port: int, stop_event: threading.Event):
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    sock.bind((host, port))
+    sock.settimeout(0.5)
+    print(f"[UDP] Listening for ESP32 CSI JSON on {host}:{port}")
+
+    first_logged = False
+    while not stop_event.is_set():
+        try:
+            data, addr = sock.recvfrom(4096)
+        except socket.timeout:
+            continue
+        except OSError:
+            break
+
+        parsed = processor.parse_packet(data)
+        if parsed is None:
+            continue
+
+        if not first_logged:
+            first_logged = True
+            print(f"[UDP] Receiving live CSI packets from ESP32 at {addr[0]}:{addr[1]}!")
+
+        processor.process_frame(parsed["rssi"], parsed["csi"], sender=addr[0])
+
+    sock.close()
+
+
+def simulator_loop(processor: ESP32CSIProcessor, stop_event: threading.Event):
+    """Generates synthetic ESP32-like CSI frames for testing the full pipeline without hardware."""
+    print("[SIM] Synthetic ESP32 CSI generator running (~20 Hz)")
+    t = 0.0
+    rng = np.random.default_rng(42)
+    while not stop_event.is_set():
+        t += 0.05
+        # Simulate 64 subcarriers (128 interleaved I/Q values)
+        k = np.linspace(0, 1, 64)
+        sway = math.sin(t * 1.1)
+        envelope = 18.0 + 6.0 * np.sin(2 * math.pi * k + sway * 1.5)
+        jitter = (1.5 + 3.5 * abs(math.cos(t * 2.0))) * rng.standard_normal(64)
+        phase = 0.5 * k * sway + 0.1 * rng.standard_normal(64)
+        re = (envelope + jitter) * np.cos(phase)
+        im = (envelope + jitter) * np.sin(phase)
+        interleaved = np.empty(128, dtype=np.float32)
+        interleaved[0::2] = re
+        interleaved[1::2] = im
+        rssi = -48.0 + 4.0 * math.cos(t * 0.6) + float(rng.normal(0, 0.4))
+        processor.process_frame(rssi, interleaved, sender="simulator")
+        time.sleep(0.05)
+
+
+class ReusableThreadingHTTPServer(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+def make_handler(processor: ESP32CSIProcessor):
+    class CSIHandler(http.server.BaseHTTPRequestHandler):
+        def _send_cors(self):
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+
+        def do_OPTIONS(self):
+            self.send_response(204)
+            self._send_cors()
+            self.end_headers()
+
+        def do_GET(self):
+            if self.path.startswith("/data"):
+                payload = json.dumps(processor.snapshot()).encode("utf-8")
+                self.send_response(200)
+                self._send_cors()
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+            elif self.path in ("/", "/index.html"):
+                body = DASHBOARD_HTML.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            else:
+                self.send_response(404)
+                self.end_headers()
+
+        def do_POST(self):
+            if self.path.startswith("/calibrate"):
+                processor.reset_calibration()
+                body = b'{"ok":true}'
+                self.send_response(200)
+                self._send_cors()
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(body)
+            else:
+                self.send_response(404)
+                self.end_headers()
+
+        def log_message(self, format, *args):
+            # Keep terminal output clean (silence 12 FPS /data polling logs)
+            return
+
+    return CSIHandler
+
+
+def main():
+    parser = argparse.ArgumentParser(description="ESP32 Wi-Fi CSI UDP-to-HTTP Bridge for New-Year-Journey")
+    parser.add_argument("--udp-host", default="0.0.0.0", help="UDP bind address (default: 0.0.0.0)")
+    parser.add_argument("--udp-port", type=int, default=5566, help="UDP port for ESP32 packets (default: 5566)")
+    parser.add_argument("--http-port", type=int, default=5000, help="HTTP port for /data API (default: 5000)")
+    parser.add_argument("--simulate", action="store_true", help="Run with synthetic ESP32 CSI frames (no hardware)")
+    args = parser.parse_args()
+
+    processor = ESP32CSIProcessor()
+    stop_event = threading.Event()
+
+    if args.simulate:
+        worker = threading.Thread(target=simulator_loop, args=(processor, stop_event), daemon=True)
+    else:
+        worker = threading.Thread(
+            target=udp_listener_loop,
+            args=(processor, args.udp_host, args.udp_port, stop_event),
+            daemon=True,
+        )
+    worker.start()
+
+    server = ReusableThreadingHTTPServer(("0.0.0.0", args.http_port), make_handler(processor))
+    print(f"[HTTP] Serving live CSI API at http://localhost:{args.http_port}/data")
+    print(f"[HTTP] Diagnostics dashboard at http://localhost:{args.http_port}/")
+    print("[INFO] Press Ctrl+C to stop.")
+
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n[INFO] Shutting down ESP32 CSI bridge...")
+    finally:
+        stop_event.set()
+        server.shutdown()
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

@@ -66,48 +66,45 @@ On your Windows PC:
 #include "esp_wifi.h"
 
 // ================= USER CONFIGURATION =================
-const char* ssid     = "YOUR_WIFI_SSID";         // 2.4 GHz Wi-Fi Name
-const char* password = "YOUR_WIFI_PASSWORD";     // Wi-Fi Password
-const char* targetPC = "YOUR_PC_IP_ADDRESS";    // e.g. "192.168.1.105"
-const int   udpPort  = 5566;                     // Port expected by wifi-3d-fusion
+const char* ssid     = "YOUR_WIFI_SSID";       // 2.4 GHz Wi-Fi Name
+const char* password = "YOUR_WIFI_PASSWORD";   // Wi-Fi Password
+const char* targetPC = "192.168.1.100";        // Your PC's IPv4 address (run ipconfig)
+const int   udpPort  = 5566;                   // UDP port for CSI receiver
 // ======================================================
 
 WiFiUDP udp;
-char jsonBuffer[1400];
+portMUX_TYPE csiMux = portMUX_INITIALIZER_UNLOCKED;
 
-// CSI Callback triggered by Espressif Wi-Fi stack on every incoming packet
-void _wifi_csi_cb(void *ctx, wifi_csi_info_t *info) {
-    if (!info || !info->buf || info->len == 0) return;
+volatile bool hasNewCsi = false;
+int8_t  csiCopyBuf[128];
+int     csiCopyLen = 0;
+int8_t  csiCopyRssi = 0;
 
-    // info->buf contains signed 8-bit I/Q values: [I0, Q0, I1, Q1, ...]
-    int8_t *csi_raw = (int8_t *)info->buf;
-    int csi_len = info->len;
-    if (csi_len > 128) csi_len = 128; // Limit to standard 64 subcarriers (128 bytes)
+char jsonBuffer[1024];
+unsigned long lastStimulusMs = 0;
 
-    // Build compact JSON matching wifi-3d-fusion parser
-    int offset = snprintf(jsonBuffer, sizeof(jsonBuffer),
-        "{\"type\":\"CSI_DATA\",\"rssi\":%d,\"len\":%d,\"csi\":[",
-        info->rx_ctrl.rssi, csi_len);
+// Runs in high-priority Wi-Fi task: keep fast & never do network/Serial I/O here!
+void IRAM_ATTR _wifi_csi_cb(void *ctx, wifi_csi_info_t *info) {
+    if (!info || !info->buf || info->len <= 0) return;
 
-    for (int i = 0; i < csi_len; i++) {
-        offset += snprintf(jsonBuffer + offset, sizeof(jsonBuffer) - offset,
-            (i == csi_len - 1) ? "%d" : "%d,", csi_raw[i]);
-        if (offset >= sizeof(jsonBuffer) - 10) break;
-    }
-    snprintf(jsonBuffer + offset, sizeof(jsonBuffer) - offset, "]}");
+    int len = info->len;
+    if (len > 128) len = 128;
 
-    // Broadcast UDP packet to PC
-    udp.beginPacket(targetPC, udpPort);
-    udp.write((const uint8_t*)jsonBuffer, strlen(jsonBuffer));
-    udp.endPacket();
+    portENTER_CRITICAL_ISR(&csiMux);
+    memcpy(csiCopyBuf, info->buf, len);
+    csiCopyLen  = len;
+    csiCopyRssi = info->rx_ctrl.rssi;
+    hasNewCsi   = true;
+    portEXIT_CRITICAL_ISR(&csiMux);
 }
 
 void setup() {
     Serial.begin(115200);
     delay(1000);
-    Serial.println("\n[ESP32] Starting WiFi CSI Node...");
+    Serial.println("\n[ESP32] Starting Wi-Fi CSI Node...");
 
     WiFi.mode(WIFI_STA);
+    WiFi.setSleep(false); // Keep radio awake for low-latency CSI
     WiFi.begin(ssid, password);
 
     while (WiFi.status() != WL_CONNECTED) {
@@ -118,28 +115,61 @@ void setup() {
     Serial.print("[ESP32] ESP32 IP: ");
     Serial.println(WiFi.localIP());
 
-    // Initialize CSI Collection
-    wifi_csi_config_t csi_config = {
-        .lltf_en = true,
-        .htltf_en = true,
-        .stbc_htltf2_en = true,
-        .ltf_merge_en = true,
-        .channel_filter_en = false,
-        .manu_scale = false,
-        .shift = false
-    };
+    // Configure CSI on ESP32 (ESP-IDF 5.x / Arduino-ESP32 3.x)
+    wifi_csi_config_t csi_config = {};
+    csi_config.lltf_en           = true;
+    csi_config.htltf_en          = true;
+    csi_config.stbc_htltf2_en    = true;
+    csi_config.ltf_merge_en      = true;
+    csi_config.channel_filter_en = false;
+    csi_config.manu_scale        = false;
+    csi_config.shift             = false;
 
     ESP_ERROR_CHECK(esp_wifi_set_csi_config(&csi_config));
     ESP_ERROR_CHECK(esp_wifi_set_csi_rx_cb(_wifi_csi_cb, NULL));
     ESP_ERROR_CHECK(esp_wifi_set_csi(true));
 
-    Serial.println("[ESP32] CSI Capture Active! Streaming UDP to PC on port 5566...");
+    Serial.printf("[ESP32] CSI Capture Active! Streaming UDP to %s:%d\n", targetPC, udpPort);
 }
 
 void loop() {
-    // Keep Wi-Fi active by pinging gateway / sending periodic packets
-    WiFi.ping(WiFi.gatewayIP());
-    delay(50); // ~20 Hz ping cycle creates steady multipath reflections
+    // 1. If a new CSI frame arrived, copy safely and send over UDP
+    if (hasNewCsi) {
+        int8_t localBuf[128];
+        int localLen = 0;
+        int8_t localRssi = 0;
+
+        portENTER_CRITICAL(&csiMux);
+        localLen  = csiCopyLen;
+        localRssi = csiCopyRssi;
+        memcpy(localBuf, csiCopyBuf, localLen);
+        hasNewCsi = false;
+        portEXIT_CRITICAL(&csiMux);
+
+        int offset = snprintf(jsonBuffer, sizeof(jsonBuffer),
+            "{\"type\":\"CSI_DATA\",\"rssi\":%d,\"len\":%d,\"csi\":[",
+            (int)localRssi, localLen);
+
+        for (int i = 0; i < localLen; i++) {
+            offset += snprintf(jsonBuffer + offset, sizeof(jsonBuffer) - offset,
+                (i == localLen - 1) ? "%d" : "%d,", (int)localBuf[i]);
+            if (offset >= (int)sizeof(jsonBuffer) - 10) break;
+        }
+        snprintf(jsonBuffer + offset, sizeof(jsonBuffer) - offset, "]}");
+
+        udp.beginPacket(targetPC, udpPort);
+        udp.write((const uint8_t*)jsonBuffer, strlen(jsonBuffer));
+        udp.endPacket();
+    }
+
+    // 2. Periodically send a tiny UDP probe (~20 Hz) to keep router RF traffic flowing
+    unsigned long now = millis();
+    if (now - lastStimulusMs >= 50) {
+        lastStimulusMs = now;
+        udp.beginPacket(WiFi.gatewayIP(), 9); // Discard port on router to trigger Wi-Fi frames
+        udp.write((const uint8_t*)"p", 1);
+        udp.endPacket();
+    }
 }
 ```
 
@@ -156,19 +186,22 @@ void loop() {
 
 Now that the ESP32 is broadcasting UDP:
 
-1. **Launch `wifi-3d-fusion`**:
+1. **Launch the Built-In ESP32 CSI Bridge** (Terminal 1):
    ```bash
-   cd "d:\Fun_projects\New Year\wifi-3d-fusion"
-   python run_js_visualizer.py --device esp32
+   cd "d:\Fun_projects\New Year\New-Year-Journey"
+   npm run wifi:esp32
    ```
-   You will see:
-   ```
-   [ESP32] UDP listening on 0.0.0.0:5566
-   [detect] movement score active
-   Server started at http://localhost:5000
-   ```
+   *(Or directly: `python wifi_bridge/esp32_csi_server.py`. To test without hardware, run `npm run wifi:sim`.)*
 
-2. **Launch `New-Year-Journey`**:
+   You will see:
+   ```text
+   [UDP] Listening for ESP32 CSI JSON on 0.0.0.0:5566
+   [HTTP] Serving live CSI API at http://localhost:5000/data
+   [HTTP] Diagnostics dashboard at http://localhost:5000/
+   ```
+   As soon as the ESP32 starts streaming, you'll see `[UDP] Receiving live CSI packets from ESP32...` and you can inspect the live subcarrier spectrum & recalibrate baseline at `http://localhost:5000/`.
+
+2. **Launch `New-Year-Journey`** (Terminal 2):
    ```bash
    cd "d:\Fun_projects\New Year\New-Year-Journey"
    npm run dev
@@ -176,8 +209,8 @@ Now that the ESP32 is broadcasting UDP:
    Open `http://localhost:3000`.
 
 3. **Check In-Game Radar**:
-   - The HUD pill at the top-left will turn green: **`🟢 1 Person (20 FPS)`**.
-   - Walk around in your room: watch the 2D Radar track your physical coordinates and motion energy!
+   - The HUD pill at the top-left will turn green: **`🟢 1 Person(s) (20 FPS)`**.
+   - Stand still for 2 seconds for auto-calibration, then wave or walk in front of the ESP32 and watch the 2D Radar and Motion Energy react live!
 
 ---
 

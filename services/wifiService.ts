@@ -125,14 +125,20 @@ const fetchWiFiData = async () => {
       roomZ = Math.max(0, Math.min(1, rawZ / 3.5));
     }
 
-    const rawMovement = data.environmental_analysis?.doppler_shift != null
+    const rawMovement = data.movement_score != null
+      ? Number(data.movement_score)
+      : data.environmental_analysis?.doppler_shift != null
       ? Math.abs(data.environmental_analysis.doppler_shift) / 5.0
       : (data.fps > 0 ? 0.35 : 0.0);
 
+    const isWaitingForEsp32 = data.status === 'waiting_for_esp32';
+
     currentTelemetry = {
-      connected: true,
-      statusText: `WiFi CSI Active (${persons.length} person${persons.length === 1 ? '' : 's'} tracked)`,
-      fps: Math.round(data.fps || 15),
+      connected: !isWaitingForEsp32,
+      statusText: isWaitingForEsp32
+        ? 'Bridge Ready — Waiting for ESP32 UDP on :5566'
+        : `WiFi CSI Active (${persons.length} person${persons.length === 1 ? '' : 's'} tracked)`,
+      fps: Math.round(data.fps || 0),
       persons,
       primaryPerson: primary,
       movementScore: Math.min(1.0, Math.max(0, rawMovement)),
@@ -144,11 +150,11 @@ const fetchWiFiData = async () => {
       lastUpdated: Date.now()
     };
   } catch (err: any) {
-    // If wifi-3d-fusion server is offline or unreachable
+    // If CSI bridge server is offline or unreachable
     currentTelemetry = {
       ...currentTelemetry,
       connected: false,
-      statusText: 'WiFi Daemon Offline (Run python run_js_visualizer.py or use Sim)',
+      statusText: 'WiFi Bridge Offline (Run npm run wifi:esp32 or enable Sim)',
       fps: 0,
       movementScore: 0,
       isSimulated: false,
