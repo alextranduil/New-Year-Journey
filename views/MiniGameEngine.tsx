@@ -1,5 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { DetectedInput, GestureType } from '../types';
+import {
+  playMidnightBellsGame,
+  playShieldBridgeGame,
+  playIceStatuesGame,
+  playAuroraForgeGame,
+  playFrostDragonGame,
+} from './RelicMiniGames';
 
 interface MiniGameEngineProps {
   locationId: string;
@@ -142,15 +149,20 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
       switch (locationId) {
         case 'home': playHomeGame(ctx, canvas, input); break;
         case 'snowman': playSnowmanGame(ctx, canvas, input); break;
+        case 'midnight_bells': playMidnightBellsGame(ctx, canvas, input, gameState.current, onScore, pointsPerAction); break;
         case 'narnia': playNarniaGame(ctx, canvas, input); break;
         case 'troll': playTrollGame(ctx, canvas, input); break;
+        case 'shield_bridge': playShieldBridgeGame(ctx, canvas, input, gameState.current, onScore, pointsPerAction); break;
         case 'arendelle': playArendelleGame(ctx, canvas, input); break;
+        case 'ice_statues': playIceStatuesGame(ctx, canvas, input, gameState.current, onScore, pointsPerAction); break;
         case 'giant': playGiantGame(ctx, canvas, input); break;
         case 'polar': playPolarGame(ctx, canvas, input); break;
         case 'yeti': playYetiGame(ctx, canvas, input); break;
         case 'elf': playElfGame(ctx, canvas, input); break;
+        case 'aurora_forge': playAuroraForgeGame(ctx, canvas, input, gameState.current, onScore, pointsPerAction); break;
         case 'snowmaiden': playSnowmaidenGame(ctx, canvas, input); break;
         case 'father_frost': playFatherFrostGame(ctx, canvas, input); break;
+        case 'frost_dragon': playFrostDragonGame(ctx, canvas, input, gameState.current, onScore, pointsPerAction); break;
         case 'castle': playCastleGame(ctx, canvas, input); break;
       }
 
@@ -1123,7 +1135,7 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           gameState.current.cursor = { x: cursorX / canvas.width, y: cursorY / canvas.height };
 
           const g = input.gestures[0];
-          const isShooting = g === GestureType.POINTING || g === GestureType.GUN;
+          const isShooting = g === GestureType.POINTING || g === GestureType.GUN || Boolean(input.relic?.boot || input.relic?.bootTap);
           cursors.push({ x: cursorX, y: cursorY, shooting: isShooting, color: isShooting ? 'red' : 'cyan' });
       } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
           const playersToAim =

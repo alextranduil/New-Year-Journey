@@ -1,4 +1,4 @@
-import { WiFiTelemetry, WiFiPerson } from '../types';
+import { WiFiTelemetry, WiFiPerson, RelicState } from '../types';
 
 let isTracking = false;
 let isFetching = false;
@@ -11,11 +11,88 @@ let simulationAngle = 0;
 let selectedPersonIds: number[] = []; // Empty = Auto; [1] or [1, 2] = lock group
 let humanOnlyEnabled = true;
 
+// Keyboard fallback mirrors physical ESP32 Relic buttons (Space=BOOT, A/Shift=Touch1, D/E=Touch2)
+const kbRelic = {
+  boot: false,
+  touch1: false,
+  touch2: false,
+  tapCount: 0,
+  doubleCount: 0,
+  bootDownMs: 0,
+  lastTapMs: 0,
+};
+let kbBound = false;
+
+const emptyRelic = (): RelicState => ({
+  connected: false,
+  boot: false,
+  bootTap: false,
+  bootDouble: false,
+  touch1: false,
+  touch2: false,
+  holdMs: 0,
+  tapCount: 0,
+  doubleCount: 0,
+});
+
+const bindKeyboardRelic = () => {
+  if (kbBound || typeof window === 'undefined') return;
+  kbBound = true;
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    if (e.code === 'Space') {
+      const now = Date.now();
+      kbRelic.boot = true;
+      kbRelic.bootDownMs = now;
+      kbRelic.tapCount++;
+      if (now - kbRelic.lastTapMs <= 340) {
+        kbRelic.doubleCount++;
+        kbRelic.lastTapMs = 0;
+      } else {
+        kbRelic.lastTapMs = now;
+      }
+    } else if (e.code === 'KeyA' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      kbRelic.touch1 = true;
+    } else if (e.code === 'KeyD' || e.code === 'KeyE') {
+      kbRelic.touch2 = true;
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') {
+      kbRelic.boot = false;
+    } else if (e.code === 'KeyA' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      kbRelic.touch1 = false;
+    } else if (e.code === 'KeyD' || e.code === 'KeyE') {
+      kbRelic.touch2 = false;
+    }
+  });
+};
+
+export const getMergedRelicState = (base?: RelicState): RelicState => {
+  const b = base || currentTelemetry.relic || emptyRelic();
+  const kbHold = kbRelic.boot ? Date.now() - kbRelic.bootDownMs : 0;
+  return {
+    connected: b.connected,
+    senderIp: b.senderIp,
+    boot: b.boot || kbRelic.boot,
+    bootTap: false,
+    bootDouble: false,
+    touch1: b.touch1 || kbRelic.touch1,
+    touch2: b.touch2 || kbRelic.touch2,
+    holdMs: Math.max(b.holdMs || 0, kbHold),
+    tapCount: (b.tapCount || 0) + kbRelic.tapCount,
+    doubleCount: (b.doubleCount || 0) + kbRelic.doubleCount,
+    rssi: b.rssi,
+    ageMs: b.ageMs,
+  };
+};
+
 let currentTelemetry: WiFiTelemetry = {
   connected: false,
   statusText: 'Connecting to Real-Time WiFi CSI Stream...',
   dataSourceLabel: 'OFFLINE (No CSI Data)',
   sourceType: 'offline',
+  relic: emptyRelic(),
   packetsReceived: 0,
   fps: 0,
   persons: [],
@@ -199,17 +276,40 @@ const applyBridgePayload = (data: any) => {
   // Strictly discard stale motion (> 350ms old) or non-human rejected motion
   const freshMotion = ageMs > 350 || rejectedObject ? 0 : Math.min(1.0, Math.max(0, rawMotion));
 
+  const relicRaw = data.relic || {};
+  const relicState: RelicState = {
+    connected: Boolean(relicRaw.connected),
+    senderIp: relicRaw.sender_ip || undefined,
+    boot: Boolean(relicRaw.boot),
+    bootTap: false,
+    bootDouble: false,
+    touch1: Boolean(relicRaw.touch1),
+    touch2: Boolean(relicRaw.touch2),
+    holdMs: Number(relicRaw.hold_ms || 0),
+    tapCount: Number(relicRaw.tap_count || 0),
+    doubleCount: Number(relicRaw.double_count || 0),
+    rssi: relicRaw.rssi != null ? Number(relicRaw.rssi) : undefined,
+    ageMs: relicRaw.age_ms != null ? Number(relicRaw.age_ms) : undefined,
+  };
+
+  const isRelicOnly = relicState.connected && persons.length === 0;
+
   currentTelemetry = {
-    connected: !isWaitingForEsp32,
-    statusText: isWaitingForEsp32
+    connected: !isWaitingForEsp32 || relicState.connected,
+    statusText: isRelicOnly
+      ? `🪄 Relic Connected (${relicState.senderIp || 'ESP32'})`
+      : isWaitingForEsp32
       ? 'Bridge Ready — Waiting for ESP32 UDP on :5566'
       : rejectedObject
       ? `Non-Human Filtered (${data.rejection_reason || 'Object'})`
       : `LIVE (${trackedPersons.length}/${persons.length} tracked · ${Math.round(data.fps || 0)} FPS)`,
-    dataSourceLabel: isWaitingForEsp32
+    dataSourceLabel: isRelicOnly
+      ? `ESP32 RELIC (${relicState.senderIp || 'UDP'})`
+      : isWaitingForEsp32
       ? 'WAITING FOR ESP32 (UDP :5566)'
       : `LIVE ESP32 (${data.last_sender || 'UDP'})`,
-    sourceType: isWaitingForEsp32 ? 'offline' : 'esp32_udp',
+    sourceType: isRelicOnly ? 'esp32_relic' : isWaitingForEsp32 ? 'offline' : 'esp32_udp',
+    relic: relicState,
     esp32Ip: data.last_sender || undefined,
     apName: data.ap_name || 'TP-LINK_A70C08',
     packetsReceived: Number(data.packets_received || 0),
@@ -305,6 +405,7 @@ const generateSimulatedData = (): WiFiTelemetry => {
     statusText: `3D Sim (${trackedPersons.length}/3 Tracked)`,
     dataSourceLabel: 'VIRTUAL SIMULATOR (Synthetic Data)',
     sourceType: 'simulator',
+    relic: getMergedRelicState(emptyRelic()),
     esp32Ip: 'virtual-sim',
     apName: 'Virtual AP',
     packetsReceived: Math.floor(simulationAngle * 20),
@@ -405,6 +506,7 @@ const connectSSE = () => {
 };
 
 export const startWiFiTracking = (intervalMs = 33) => {
+  bindKeyboardRelic();
   if (isTracking) return;
   isTracking = true;
 

@@ -50,11 +50,27 @@ export interface TrackedPlayerPoint {
   action: boolean;
 }
 
+export interface RelicState {
+  connected: boolean;
+  senderIp?: string;
+  boot: boolean;        // Physical BOOT button (GPIO 0) held
+  bootTap: boolean;     // Rising-edge single tap (true for 1 frame)
+  bootDouble: boolean;  // Rising-edge double-tap (true for 1 frame)
+  touch1: boolean;      // Touch Pin 1 (GPIO 14 — Shield / Left Bell)
+  touch2: boolean;      // Touch Pin 2 (GPIO 27 — Spark / Right Bell)
+  holdMs: number;
+  tapCount: number;
+  doubleCount: number;
+  rssi?: number;
+  ageMs?: number;
+}
+
 export interface WiFiTelemetry {
   connected: boolean;
   statusText: string;
   dataSourceLabel: string; // e.g. "LIVE ESP32 (192.168.31.161)" or "VIRTUAL SIMULATOR"
-  sourceType: 'esp32_udp' | 'simulator' | 'offline';
+  sourceType: 'esp32_udp' | 'esp32_relic' | 'simulator' | 'offline';
+  relic: RelicState;
   esp32Ip?: string;
   apName?: string;
   packetsReceived: number;
@@ -108,6 +124,8 @@ export interface GameSettings {
 export interface LocationData {
   id: string;
   name: string;
+  chapter?: 1 | 2 | 3;
+  badge?: string; // e.g. "NEW · RELIC" or "CO-OP" or "BOSS"
   description: string;
   icon: string; // Emoji or simple id
   gameInstructions: string;
@@ -123,8 +141,9 @@ export interface DetectedInput {
   headX?: number; // -1 to 1
   mouthOpen?: boolean;
 
-  // WiFi CSI and Sensor Fusion extensions
+  // WiFi CSI, Relic Controller, and Sensor Fusion extensions
   wifi?: WiFiTelemetry;
+  relic?: RelicState;
   activeMode: InputMode;
   effectiveX: number; // Unified horizontal position (-1 left to 1 right)
   effectiveY: number; // Unified vertical position (0 down/bottom to 1 up/top)

@@ -1,11 +1,14 @@
-import { DetectedInput, GestureType, InputMode, TrackedPlayerPoint, WiFiTelemetry } from '../types';
+import { DetectedInput, GestureType, InputMode, RelicState, TrackedPlayerPoint, WiFiTelemetry } from '../types';
+import { getMergedRelicState } from './wifiService';
 
 let previousMovementScore = 0;
 let lastActionTriggerMs = 0;
+let lastRelicTapCount = -1;
+let lastRelicDoubleCount = -1;
 
 /**
- * Real-Time Sensor Fusion with Human-Only Gate, Freshness Check, and Multi-Person Support.
- * Strictly drops stale frames (> 350ms) and rejected mechanical object vibrations (3D printer/fan).
+ * Real-Time Sensor Fusion with ESP32 Relic Controller (BOOT + Touch1 + Touch2),
+ * Human-Only CSI Gate, Freshness Check, and Multi-Person Support.
  */
 export const fuseSensors = (
   camInput: DetectedInput | null,
@@ -13,6 +16,21 @@ export const fuseSensors = (
   mode: InputMode
 ): DetectedInput => {
   const now = Date.now();
+  const mergedRelic = getMergedRelicState(wifiTelemetry.relic);
+  if (lastRelicTapCount < 0) lastRelicTapCount = mergedRelic.tapCount;
+  if (lastRelicDoubleCount < 0) lastRelicDoubleCount = mergedRelic.doubleCount;
+
+  const bootTap = mergedRelic.tapCount > lastRelicTapCount;
+  const bootDouble = mergedRelic.doubleCount > lastRelicDoubleCount;
+  lastRelicTapCount = mergedRelic.tapCount;
+  lastRelicDoubleCount = mergedRelic.doubleCount;
+
+  const relic: RelicState = {
+    ...mergedRelic,
+    bootTap,
+    bootDouble,
+  };
+
   const isCameraActive = Boolean(camInput && (camInput.landmarks?.length > 0 || camInput.faceLandmarks));
   const isFreshWiFi =
     wifiTelemetry.isSimulated || (now - wifiTelemetry.lastUpdated < 350 && (wifiTelemetry.ageMs ?? 0) < 350);
@@ -160,13 +178,22 @@ export const fuseSensors = (
     }
   }
 
+  // ESP32 Relic BOOT button always boosts instant action & motion
+  if (relic.boot || relic.bootTap || relic.touch2) {
+    actionTriggered = true;
+  }
+  if (relic.bootTap) {
+    motionEnergy = Math.max(motionEnergy, 0.85);
+  }
+
   return {
     gestures,
     landmarks: rawLandmarks,
     faceLandmarks,
     headX: effectiveX,
-    mouthOpen,
+    mouthOpen: mouthOpen || relic.boot,
     wifi: wifiTelemetry,
+    relic,
     activeMode: mode,
     effectiveX,
     effectiveY,

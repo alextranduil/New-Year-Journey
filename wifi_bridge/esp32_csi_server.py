@@ -394,6 +394,21 @@ class ESP32CSIManager:
         self.human_only: bool = True
         self.selected_ids: List[int] = []  # Empty = Auto
 
+        # Handheld ESP32 "Crystal of Midnight" Relic Controller state
+        self.relic: Dict[str, Any] = {
+            "connected": False,
+            "sender_ip": None,
+            "boot": False,
+            "touch1": False,
+            "touch2": False,
+            "hold_ms": 0,
+            "tap_count": 0,
+            "double_count": 0,
+            "rssi": -60.0,
+            "last_time": 0.0,
+            "packets": 0,
+        }
+
         # SSE subscribers notified immediately on every new packet
         self._sse_cond = threading.Condition()
         self._latest_seq: int = 0
@@ -419,17 +434,54 @@ class ESP32CSIManager:
             obj = json.loads(raw_bytes.decode("utf-8", errors="ignore"))
             if not isinstance(obj, dict):
                 return None
-            if not str(obj.get("type", "")).upper().startswith("CSI"):
+            pkt_type = str(obj.get("type", "")).upper()
+            if pkt_type.startswith("RELIC"):
+                return {
+                    "kind": "relic",
+                    "boot": bool(obj.get("boot", 0)),
+                    "tap": bool(obj.get("tap", 0)),
+                    "double": bool(obj.get("double", 0)),
+                    "touch1": bool(obj.get("touch1", 0)),
+                    "touch2": bool(obj.get("touch2", 0)),
+                    "hold_ms": int(obj.get("hold_ms", 0)),
+                    "rssi": float(obj.get("rssi", -50)),
+                }
+            if not pkt_type.startswith("CSI"):
                 return None
             csi = obj.get("csi") or obj.get("csi_data") or obj.get("data")
             if not csi or len(csi) < 4:
                 return None
             return {
+                "kind": "csi",
                 "rssi": float(obj.get("rssi", -55)),
                 "csi": np.asarray(csi, dtype=np.float32),
             }
         except Exception:
             return None
+
+    def ingest_relic(self, sender_ip: str, parsed: Dict[str, Any]):
+        now = time.time()
+        with self.lock:
+            was_connected = self.relic["connected"]
+            self.relic["connected"] = True
+            self.relic["sender_ip"] = sender_ip
+            self.relic["boot"] = parsed["boot"]
+            self.relic["touch1"] = parsed["touch1"]
+            self.relic["touch2"] = parsed["touch2"]
+            self.relic["hold_ms"] = parsed["hold_ms"]
+            self.relic["rssi"] = parsed["rssi"]
+            self.relic["last_time"] = now
+            self.relic["packets"] += 1
+            if parsed.get("tap"):
+                self.relic["tap_count"] += 1
+            if parsed.get("double"):
+                self.relic["double_count"] += 1
+            if not was_connected:
+                print(f"[RELIC] Crystal of Midnight connected from {sender_ip}!")
+
+        with self._sse_cond:
+            self._latest_seq += 1
+            self._sse_cond.notify_all()
 
     def get_known_ips(self) -> List[str]:
         with self.lock:
@@ -551,12 +603,28 @@ class ESP32CSIManager:
                 else "FAIR"
             )
 
+            relic_age = (now - self.relic["last_time"]) if self.relic["last_time"] > 0 else 999.0
+            relic_live = relic_age < 2.5 and self.relic["packets"] > 0
+
             return {
                 "frame_id": self.frame_id,
                 "timestamp": now,
-                "status": "active" if active else "waiting_for_esp32",
-                "source": "esp32_udp",
+                "status": "active" if (active or relic_live) else "waiting_for_esp32",
+                "source": "esp32_relic" if (relic_live and not active) else "esp32_udp",
                 "ap_name": "TP-LINK_A70C08",
+                "relic": {
+                    "connected": relic_live,
+                    "sender_ip": self.relic["sender_ip"],
+                    "boot": self.relic["boot"] if relic_live else False,
+                    "touch1": self.relic["touch1"] if relic_live else False,
+                    "touch2": self.relic["touch2"] if relic_live else False,
+                    "hold_ms": self.relic["hold_ms"] if relic_live else 0,
+                    "tap_count": self.relic["tap_count"],
+                    "double_count": self.relic["double_count"],
+                    "rssi": round(self.relic["rssi"], 1),
+                    "age_ms": round(relic_age * 1000.0, 1) if self.relic["last_time"] > 0 else None,
+                    "packets": self.relic["packets"],
+                },
                 "packets_received": total_packets,
                 "last_sender": last_sender,
                 "calibrated": calibrated,
@@ -818,7 +886,10 @@ def udp_listener_loop(manager: ESP32CSIManager, host: str, port: int, stop_event
         parsed = manager.parse_packet(data)
         if parsed is None:
             continue
-        manager.ingest(addr[0], parsed["rssi"], parsed["csi"])
+        if parsed.get("kind") == "relic":
+            manager.ingest_relic(addr[0], parsed)
+        else:
+            manager.ingest(addr[0], parsed["rssi"], parsed["csi"])
 
     sock.close()
 

@@ -37,11 +37,12 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
   onModeChange,
   telemetry,
 }) => {
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [isFullModal, setIsFullModal] = useState(false);
   const [calibrating, setCalibrating] = useState(false);
   const [sensorLayout, setSensorLayout] = useState<RoomSensorLayout>('LEFT_RIGHT');
   const isSim = getWiFiSimulation();
+  const relic = telemetry.relic;
 
   const cycleMode = () => {
     if (mode === 'HYBRID') onModeChange('WIFI_ONLY');
@@ -90,6 +91,39 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
             {mode === 'CAMERA_ONLY' && <Camera size={14} />}
             <span>{mode.replace('_', ' ')}</span>
           </button>
+
+          {/* ESP32 Relic Live Crystal Pill */}
+          <div
+            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[10px] ${
+              relic?.connected
+                ? 'bg-amber-950/90 text-amber-200 border-amber-500/70'
+                : 'bg-slate-800/80 text-slate-400 border-slate-700'
+            }`}
+            title="ESP32 Crystal of Midnight Relic (BOOT + Touch1 + Touch2, or Space / A / D)"
+          >
+            <span>🪄 {relic?.connected ? 'Relic' : 'Keys'}</span>
+            <span
+              className={`px-1 rounded font-bold ${
+                relic?.boot ? 'bg-amber-400 text-slate-950' : 'bg-slate-900/80 text-slate-500'
+              }`}
+            >
+              BOOT
+            </span>
+            <span
+              className={`px-1 rounded font-bold ${
+                relic?.touch1 ? 'bg-cyan-400 text-slate-950' : 'bg-slate-900/80 text-slate-500'
+              }`}
+            >
+              T1
+            </span>
+            <span
+              className={`px-1 rounded font-bold ${
+                relic?.touch2 ? 'bg-fuchsia-400 text-slate-950' : 'bg-slate-900/80 text-slate-500'
+              }`}
+            >
+              T2
+            </span>
+          </div>
 
           {/* WiFi Status & 3D Map Toggle Pill */}
           <button

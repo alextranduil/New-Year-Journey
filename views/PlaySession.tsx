@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { LocationData, GameSettings, PlayerResult, DetectedInput, PlayerProfile, InputMode, WiFiTelemetry } from '../types';
 import { initializeVision, detectWebcam } from '../services/visionService';
-import { startWiFiTracking, stopWiFiTracking, getLatestWiFiTelemetry, subscribeWiFiTelemetry, setWiFiSimulation } from '../services/wifiService';
+import { startWiFiTracking, stopWiFiTracking, getLatestWiFiTelemetry, subscribeWiFiTelemetry } from '../services/wifiService';
 import { fuseSensors } from '../services/sensorFusion';
+import { isSoundMuted, setSoundMuted, playChime } from '../services/soundService';
 import MiniGameEngine from './MiniGameEngine';
 import Button from '../components/Button';
 import WiFiStatusHUD from '../components/WiFiStatusHUD';
-import { X, Pause, Play, Wifi } from 'lucide-react';
+import { X, Pause, Play, Wifi, Volume2, VolumeX } from 'lucide-react';
 
 interface PlaySessionProps {
   location: LocationData;
@@ -27,7 +28,13 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
   // Multi-modal input mode (Hybrid by default, with WiFi-only and Camera-only options)
   const [inputMode, setInputMode] = useState<InputMode>(settings.inputMode || 'HYBRID');
   const [wifiTelemetry, setWifiTelemetry] = useState<WiFiTelemetry>(getLatestWiFiTelemetry());
+  const [muted, setMuted] = useState<boolean>(isSoundMuted());
   const inputModeRef = useRef<InputMode>(inputMode);
+  const phaseRef = useRef(phase);
+
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
 
   // Keep inputModeRef synced with state for loop execution
   useEffect(() => {
@@ -127,7 +134,14 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
       }
 
       const latestWiFi = getLatestWiFiTelemetry();
-      detectedRef.current = fuseSensors(camResult, latestWiFi, inputModeRef.current);
+      const fused = fuseSensors(camResult, latestWiFi, inputModeRef.current);
+      detectedRef.current = fused;
+
+      // Hands-free start: tapping ESP32 BOOT button (or Space) starts the turn!
+      if (phaseRef.current === 'READY' && fused.relic?.bootTap) {
+        playChime(2);
+        setPhase('PLAYING');
+      }
 
       rafRef.current = requestAnimationFrame(loop);
     };
@@ -228,6 +242,17 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
         </div>
 
         <div className="flex gap-2">
+            <button
+              onClick={() => {
+                const next = !muted;
+                setMuted(next);
+                setSoundMuted(next);
+              }}
+              className="p-2 bg-slate-800 rounded-full text-white hover:bg-slate-700"
+              title={muted ? 'Unmute Holiday Sound Effects' : 'Mute Holiday Sound Effects'}
+            >
+                {muted ? <VolumeX size={24} /> : <Volume2 size={24} />}
+            </button>
             <button onClick={togglePause} className="p-2 bg-slate-800 rounded-full text-white hover:bg-slate-700">
                 {phase === 'PAUSED' ? <Play size={24} /> : <Pause size={24} />}
             </button>
@@ -293,14 +318,17 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
                   </span>
                 </div>
 
-                <Button onClick={() => setPhase('PLAYING')} className="text-2xl px-12 py-6">
+                <Button onClick={() => { playChime(2); setPhase('PLAYING'); }} className="text-2xl px-12 py-6">
                     START
                 </Button>
-                <div className="mt-8 bg-black/50 px-6 py-3 rounded-lg border border-white/10 text-center">
-                    <p className="text-sm text-slate-400 uppercase tracking-widest mb-1">Gesture / RF Hint</p>
+                <p className="mt-3 text-xs text-amber-300/90 font-mono">
+                  🪄 Pass the ESP32 Relic &amp; tap <strong>BOOT</strong> (or press <strong>Space</strong>) to start hands-free!
+                </p>
+                <div className="mt-6 bg-black/50 px-6 py-3 rounded-lg border border-white/10 text-center max-w-xl">
+                    <p className="text-sm text-slate-400 uppercase tracking-widest mb-1">Controls &amp; Relic Hint</p>
                     <p className="text-lg text-white">{location.gestureHint}</p>
                     <p className="text-xs text-cyan-300 mt-1">
-                      {inputMode !== 'CAMERA_ONLY' ? '📡 WiFi Motion & Room navigation active!' : ''}
+                      ESP32 Relic: BOOT (Main) · GPIO14 (Touch1 / A) · GPIO27 (Touch2 / D) · Keyboard: Space / A / D
                     </p>
                 </div>
              </div>
