@@ -17,10 +17,14 @@ interface MiniGameEngineProps {
   pointsPerAction: number;
 }
 
+const PIP_EXPANDED_KEY = 'nyj_pip_expanded_v1';
+
 const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, detectedInputRef, onScore, videoElement, pointsPerAction }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameState = useRef<any>({});
   const lastTimeRef = useRef<number>(0);
+  const pipExpandedRef = useRef<boolean>(localStorage.getItem(PIP_EXPANDED_KEY) === '1');
+  const pipRectRef = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
 
   // Helper for fair random distribution
   const createFairGrid = (cols: number, rows: number, targetType: string, fillType: string, percentage: number) => {
@@ -249,32 +253,85 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
   };
 
   // ==========================================
-  // ==========================================
-  // HELPER: Camera PIP
+  // HELPER: Camera PIP (true camera aspect ratio + click to expand)
   // ==========================================
   const drawPipCamera = (
     ctx: CanvasRenderingContext2D,
     canvas: HTMLCanvasElement,
     video: HTMLVideoElement | null
   ) => {
-    if (!video || video.videoWidth <= 0) return;
-    const camW = 160;
-    const camH = 120;
-    const pad = 10;
+    if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) {
+      pipRectRef.current = null;
+      return;
+    }
+
+    const srcW = video.videoWidth;
+    const srcH = video.videoHeight;
+    const expanded = pipExpandedRef.current;
+
+    // Preserve exact camera aspect ratio (landscape 16:9, 4:3, portrait 9:16, etc.)
+    const maxW = expanded
+      ? Math.min(760, Math.round(canvas.width * 0.6))
+      : Math.min(420, Math.round(canvas.width * 0.34));
+    const maxH = expanded
+      ? Math.min(520, Math.round(canvas.height * 0.58))
+      : Math.min(300, Math.round(canvas.height * 0.34));
+
+    const scale = Math.min(maxW / srcW, maxH / srcH);
+    const camW = Math.max(1, Math.round(srcW * scale));
+    const camH = Math.max(1, Math.round(srcH * scale));
+
+    const pad = 12;
     const x = canvas.width - camW - pad;
-    const y = pad + 60;
+    const y = pad + 64;
+    pipRectRef.current = { x, y, w: camW, h: camH };
 
     ctx.save();
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(x, y, camW, camH);
     ctx.beginPath();
     ctx.rect(x, y, camW, camH);
     ctx.clip();
     ctx.translate(x + camW, y);
     ctx.scale(-1, 1);
-    ctx.drawImage(video, 0, 0, camW, camH);
+    ctx.drawImage(video, 0, 0, srcW, srcH, 0, 0, camW, camH);
     ctx.restore();
+
+    // Border + subtle resolution badge
+    ctx.save();
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x, y, camW, camH);
+
+    const badgeText = `${srcW}×${srcH} · ${expanded ? 'Shrink' : 'Expand'}`;
+    ctx.font = '11px monospace';
+    const textW = ctx.measureText(badgeText).width;
+    const badgeW = textW + 12;
+    const badgeH = 18;
+    const badgeX = x + camW - badgeW - 6;
+    const badgeY = y + camH - badgeH - 6;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
+    ctx.fillStyle = '#fde68a';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(badgeText, badgeX + 6, badgeY + badgeH / 2);
+    ctx.restore();
+  };
+
+  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = pipRectRef.current;
+    if (!rect) return;
+    const bounds = e.currentTarget.getBoundingClientRect();
+    const clickX = e.clientX - bounds.left;
+    const clickY = e.clientY - bounds.top;
+    if (
+      clickX >= rect.x &&
+      clickX <= rect.x + rect.w &&
+      clickY >= rect.y &&
+      clickY <= rect.y + rect.h
+    ) {
+      pipExpandedRef.current = !pipExpandedRef.current;
+      localStorage.setItem(PIP_EXPANDED_KEY, pipExpandedRef.current ? '1' : '0');
+    }
   };
 
   // ==========================================
@@ -1111,7 +1168,13 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
       gameState.current.objects = gameState.current.objects.filter((o:any) => o.active || o.isPlaced);
   };
 
-  return <canvas ref={canvasRef} className="absolute inset-0 z-10 w-full h-full" />;
+  return (
+    <canvas
+      ref={canvasRef}
+      onClick={handleCanvasClick}
+      className="absolute inset-0 z-10 w-full h-full"
+    />
+  );
 };
 
 export default MiniGameEngine;
