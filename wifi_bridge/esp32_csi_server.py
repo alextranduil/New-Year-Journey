@@ -25,6 +25,7 @@ import collections
 import http.server
 import json
 import math
+import os
 import socket
 import socketserver
 import threading
@@ -32,6 +33,27 @@ import time
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
+
+KNOWN_IPS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".last_esp32_ips.json")
+
+
+def _load_saved_ips() -> List[str]:
+    try:
+        if os.path.exists(KNOWN_IPS_FILE):
+            data = json.loads(open(KNOWN_IPS_FILE, "r", encoding="utf-8").read())
+            if isinstance(data, list):
+                return [str(ip) for ip in data if ip]
+    except Exception:
+        pass
+    return []
+
+
+def _save_known_ips(ips: List[str]):
+    try:
+        with open(KNOWN_IPS_FILE, "w", encoding="utf-8") as f:
+            json.dump(sorted(set(ips)), f)
+    except Exception:
+        pass
 
 
 class NodeTracker:
@@ -397,6 +419,8 @@ class ESP32CSIManager:
                 self.next_id += 1
                 self.nodes[sender_ip] = node
                 print(f"[UDP] Registered ESP32 node P{node.node_id} at {sender_ip}")
+                if not sender_ip.startswith("sim_"):
+                    _save_known_ips([ip for ip in self.nodes.keys() if not ip.startswith("sim_")])
 
             ok = node.process_frame(rssi, raw_csi, self.human_only)
             if ok:
@@ -787,8 +811,9 @@ def rf_stimulus_loop(
     last_bcast = 0.0
     logged: set = set()
 
+    saved_ips = _load_saved_ips()
     while not stop_event.is_set():
-        targets = set(manager.get_known_ips())
+        targets = set(manager.get_known_ips()) | set(saved_ips)
         if esp32_ip:
             targets.add(esp32_ip)
 
@@ -806,10 +831,11 @@ def rf_stimulus_loop(
             now = time.time()
             if now - last_bcast >= 0.5:
                 last_bcast = now
-                try:
-                    sock.sendto(b"w", ("255.255.255.255", 5567))
-                except OSError:
-                    pass
+                for bcast in ("255.255.255.255", "192.168.31.255", "192.168.1.255", "192.168.0.255"):
+                    try:
+                        sock.sendto(b"w", (bcast, 5567))
+                    except OSError:
+                        pass
             time.sleep(0.1)
 
     sock.close()

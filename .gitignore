@@ -11,6 +11,7 @@ node_modules
 dist
 dist-ssr
 *.local
+wifi_bridge/.last_esp32_ips.json
 
 # Editor directories and files
 .vscode/*
