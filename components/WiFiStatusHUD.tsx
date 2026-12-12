@@ -4,7 +4,9 @@ import {
   setWiFiSimulation,
   getWiFiSimulation,
   recalibrateWiFiBaseline,
-  setLockedPersonId,
+  setSelectedPersonIds,
+  toggleSelectedPersonId,
+  setHumanOnlyMode,
 } from '../services/wifiService';
 import {
   Wifi,
@@ -18,6 +20,8 @@ import {
   X,
   Lock,
   Users,
+  ShieldCheck,
+  ShieldAlert,
 } from 'lucide-react';
 import Room3DMap from './Room3DMap';
 
@@ -50,18 +54,14 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
   const handleCalibrate = async () => {
     setCalibrating(true);
     await recalibrateWiFiBaseline();
-    setTimeout(() => setCalibrating(false), 1800);
+    setTimeout(() => setCalibrating(false), 1600);
   };
 
-  const handleSelectPerson = (personId: number) => {
-    if (telemetry.lockedPersonId === personId) {
-      setLockedPersonId(null); // Click again to unlock (Auto)
-    } else {
-      setLockedPersonId(personId);
-    }
+  const handleToggleHumanOnly = () => {
+    setHumanOnlyMode(!telemetry.humanOnly);
   };
 
-  const activePersonId = telemetry.primaryPerson?.id ?? null;
+  const selIds = telemetry.selectedPersonIds || [];
 
   return (
     <>
@@ -88,7 +88,9 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
           {/* WiFi Status & 3D Map Toggle Pill */}
           <button
             className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md cursor-pointer ${
-              telemetry.connected
+              telemetry.rejectedObject
+                ? 'bg-amber-950 text-amber-300 border border-amber-700'
+                : telemetry.connected
                 ? telemetry.isSimulated
                   ? 'bg-blue-950 text-blue-300 border border-blue-800'
                   : 'bg-emerald-950 text-emerald-300 border border-emerald-800'
@@ -99,10 +101,12 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
           >
             <Radio size={12} className={telemetry.connected ? 'animate-pulse' : ''} />
             <span>
-              {telemetry.connected
+              {telemetry.rejectedObject
+                ? 'Object Ignored'
+                : telemetry.connected
                 ? telemetry.isSimulated
-                  ? `3D Sim (${telemetry.persons.length}P)`
-                  : `${telemetry.persons.length}P · ${telemetry.fps} FPS`
+                  ? `Sim (${telemetry.trackedPersons.length}/${telemetry.persons.length}P)`
+                  : `${telemetry.trackedPersons.length}/${telemetry.persons.length}P · ${telemetry.fps} FPS`
                 : 'CSI Offline'}
             </span>
             <Box size={11} className="opacity-75" />
@@ -116,49 +120,75 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
                 ? 'bg-cyan-600 text-white hover:bg-cyan-500'
                 : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
             }`}
-            title="Toggle built-in simulated 3D WiFi CSI frames (2 persons)"
+            title="Toggle built-in 3-person 3D simulation"
           >
             {isSim ? 'Sim: ON' : 'Sim: OFF'}
           </button>
         </div>
 
-        {/* Expanded Interactive 3D Room Map & Person Selector */}
+        {/* Expanded Interactive 3D Room Map, Multi-Person Selector & Human Shield */}
         {isExpanded && mode !== 'CAMERA_ONLY' && (
           <div className="bg-slate-900/95 backdrop-blur-lg border border-slate-700/80 p-3 rounded-xl shadow-2xl text-xs w-72 animate-fade-in">
             <div className="flex justify-between items-center mb-2 pb-1 border-b border-slate-800 text-slate-300">
               <span className="font-bold flex items-center gap-1.5 text-cyan-400">
-                <Box size={13} /> 3D Room Map
+                <Box size={13} /> 3D Live Map
+                {telemetry.ageMs != null && telemetry.connected && (
+                  <span className="text-[9px] text-slate-400 font-normal">
+                    {Math.round(telemetry.ageMs)}ms
+                  </span>
+                )}
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={handleToggleHumanOnly}
+                  className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                    telemetry.humanOnly
+                      ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
+                      : 'bg-slate-800 text-slate-400 border-slate-700'
+                  }`}
+                  title="Filter out non-human mechanical objects (3D printer, fan, vibrations)"
+                >
+                  {telemetry.rejectedObject ? (
+                    <ShieldAlert size={10} className="text-amber-400" />
+                  ) : (
+                    <ShieldCheck size={10} />
+                  )}
+                  <span>{telemetry.humanOnly ? 'Human' : 'All'}</span>
+                </button>
                 <button
                   onClick={handleCalibrate}
                   className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-cyan-300 border border-slate-700"
-                  title="Stand still and click to re-center 3D baseline"
+                  title="Stand still and click to zero 3D baseline"
                 >
                   <RefreshCw size={10} className={calibrating ? 'animate-spin' : ''} />
-                  <span>{calibrating ? 'Zeroing' : 'Zero'}</span>
                 </button>
                 <button
                   onClick={() => setIsFullModal(true)}
                   className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
-                  title="Open Full-Room 3D View & Player Picker"
+                  title="Open Full-Room 3D Group Selector"
                 >
                   <Maximize2 size={11} />
                 </button>
               </div>
             </div>
 
-            {/* Interactive 3D Perspective Map */}
+            {/* Object Rejection Banner */}
+            {telemetry.rejectedObject && (
+              <div className="mb-2 px-2 py-1 rounded bg-amber-950/90 border border-amber-700/80 text-[10px] text-amber-200">
+                🤖 Filtered non-human motion: {telemetry.rejectionReason || 'Mechanical object'}
+              </div>
+            )}
+
+            {/* Interactive 3D Perspective Map (Zero Stale Trail) */}
             <div className="mb-2">
               <Room3DMap
                 persons={telemetry.persons}
-                activePersonId={activePersonId}
-                lockedPersonId={telemetry.lockedPersonId}
+                selectedPersonIds={selIds}
                 motionEnergy={telemetry.movementScore}
                 connected={telemetry.connected}
-                onSelectPerson={handleSelectPerson}
+                onTogglePerson={toggleSelectedPersonId}
                 width={260}
-                height={165}
+                height={160}
               />
             </div>
 
@@ -166,19 +196,19 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
             <div className="mb-2">
               <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1">
                 <span className="flex items-center gap-1">
-                  <Users size={10} /> Tracked Person (Click to Lock)
+                  <Users size={10} /> Select Player(s) in Room
                 </span>
-                {telemetry.lockedPersonId !== null && (
+                {selIds.length > 0 && (
                   <span className="text-amber-400 flex items-center gap-0.5">
-                    <Lock size={9} /> P{telemetry.lockedPersonId}
+                    <Lock size={9} /> {selIds.map((id) => `P${id}`).join('+')}
                   </span>
                 )}
               </div>
               <div className="flex flex-wrap gap-1">
                 <button
-                  onClick={() => setLockedPersonId(null)}
+                  onClick={() => setSelectedPersonIds([])}
                   className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
-                    telemetry.lockedPersonId === null
+                    selIds.length === 0
                       ? 'bg-cyan-600/80 text-white border-cyan-400'
                       : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
                   }`}
@@ -186,17 +216,14 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
                   Auto
                 </button>
                 {telemetry.persons.map((p) => {
-                  const isLocked = telemetry.lockedPersonId === p.id;
-                  const isActive = activePersonId === p.id;
+                  const isLocked = selIds.includes(p.id);
                   return (
                     <button
                       key={p.id}
-                      onClick={() => handleSelectPerson(p.id)}
+                      onClick={() => toggleSelectedPersonId(p.id)}
                       className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
                         isLocked
                           ? 'bg-amber-500 text-slate-950 border-amber-300 shadow'
-                          : isActive
-                          ? 'bg-slate-700 text-cyan-300 border-cyan-500/60'
                           : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
                       }`}
                     >
@@ -204,13 +231,22 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
                     </button>
                   );
                 })}
+                {telemetry.persons.length > 1 && (
+                  <button
+                    onClick={() => setSelectedPersonIds(telemetry.persons.map((p) => p.id))}
+                    className="px-2 py-0.5 rounded text-[10px] font-bold border bg-slate-800 text-cyan-300 border-slate-700 hover:bg-slate-700"
+                    title="Track all detected people simultaneously"
+                  >
+                    All ({telemetry.persons.length})
+                  </button>
+                )}
                 {telemetry.persons.length === 0 && (
                   <span className="text-[10px] text-slate-500 italic">No persons yet</span>
                 )}
               </div>
             </div>
 
-            {/* Live 3D Axis Bars (X: L/R, Y: UP/DOWN, Z: DEPTH) */}
+            {/* Live 3D Axis Bars */}
             <div className="grid grid-cols-3 gap-1.5 mb-2 text-[10px]">
               <div className="bg-slate-950/90 rounded p-1.5 border border-slate-800">
                 <div className="flex justify-between text-rose-400">
@@ -219,7 +255,7 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
                 </div>
                 <div className="h-1 bg-slate-800 rounded-full mt-1 overflow-hidden">
                   <div
-                    className="h-full bg-rose-400 transition-all duration-100"
+                    className="h-full bg-rose-400"
                     style={{ width: `${((telemetry.roomX + 1) / 2) * 100}%` }}
                   />
                 </div>
@@ -232,7 +268,7 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
                 </div>
                 <div className="h-1 bg-slate-800 rounded-full mt-1 overflow-hidden">
                   <div
-                    className="h-full bg-emerald-400 transition-all duration-100"
+                    className="h-full bg-emerald-400"
                     style={{ width: `${telemetry.roomY * 100}%` }}
                   />
                 </div>
@@ -245,24 +281,24 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
                 </div>
                 <div className="h-1 bg-slate-800 rounded-full mt-1 overflow-hidden">
                   <div
-                    className="h-full bg-sky-400 transition-all duration-100"
+                    className="h-full bg-sky-400"
                     style={{ width: `${telemetry.roomZ * 100}%` }}
                   />
                 </div>
               </div>
             </div>
 
-            {/* Motion Energy Meter */}
+            {/* Instant Human Motion Energy Meter */}
             <div className="space-y-1">
               <div className="flex justify-between text-[10px] text-slate-400">
                 <span className="flex items-center gap-1">
-                  <Activity size={10} /> Motion Energy
+                  <Activity size={10} /> Human Motion
                 </span>
                 <span>{Math.round(telemetry.movementScore * 100)}%</span>
               </div>
               <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-cyan-400 to-amber-400 transition-all duration-150"
+                  className="h-full bg-gradient-to-r from-cyan-400 to-amber-400"
                   style={{ width: `${Math.min(100, telemetry.movementScore * 100)}%` }}
                 />
               </div>
@@ -271,17 +307,17 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
         )}
       </div>
 
-      {/* Full-Room 3D Explorer & Multi-Person Picker Modal */}
+      {/* Full-Room 3D Group Picker Modal */}
       {isFullModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono">
           <div className="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-2xl p-5">
             <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
               <div>
                 <h3 className="text-base font-bold text-cyan-400 flex items-center gap-2">
-                  <Box size={18} /> Full 3D Room Scanner & Player Selector
+                  <Box size={18} /> Full 3D Room · Multi-Person Selector
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Drag to orbit around the room · Click any person in 3D or below to lock tracking on them
+                  Click one or multiple people in the 3D room (or below) to track ONLY them in real time
                 </p>
               </div>
               <button
@@ -294,11 +330,10 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
 
             <Room3DMap
               persons={telemetry.persons}
-              activePersonId={activePersonId}
-              lockedPersonId={telemetry.lockedPersonId}
+              selectedPersonIds={selIds}
               motionEnergy={telemetry.movementScore}
               connected={telemetry.connected}
-              onSelectPerson={handleSelectPerson}
+              onTogglePerson={toggleSelectedPersonId}
               width={640}
               height={360}
             />
@@ -306,21 +341,21 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <button
-                  onClick={() => setLockedPersonId(null)}
+                  onClick={() => setSelectedPersonIds([])}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${
-                    telemetry.lockedPersonId === null
+                    selIds.length === 0
                       ? 'bg-cyan-600 text-white border-cyan-400'
                       : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
                   }`}
                 >
-                  Auto Select
+                  Auto
                 </button>
                 {telemetry.persons.map((p) => {
-                  const isLocked = telemetry.lockedPersonId === p.id;
+                  const isLocked = selIds.includes(p.id);
                   return (
                     <button
                       key={p.id}
-                      onClick={() => handleSelectPerson(p.id)}
+                      onClick={() => toggleSelectedPersonId(p.id)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 ${
                         isLocked
                           ? 'bg-amber-500 text-slate-950 border-amber-300'
@@ -329,7 +364,7 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
                     >
                       {isLocked && <Lock size={12} />}
                       <span>
-                        Person #{p.id} ({p.position[0].toFixed(1)}, {p.position[1].toFixed(1)},{' '}
+                        P{p.id} ({p.position[0].toFixed(1)}, {p.position[1].toFixed(1)},{' '}
                         {p.position[2].toFixed(1)}m)
                       </span>
                     </button>
@@ -337,13 +372,26 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
                 })}
               </div>
 
-              <button
-                onClick={handleCalibrate}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 border border-slate-700 flex items-center gap-1.5"
-              >
-                <RefreshCw size={12} className={calibrating ? 'animate-spin' : ''} />
-                <span>{calibrating ? 'Calibrating...' : 'Recalibrate Room Baseline'}</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleToggleHumanOnly}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 ${
+                    telemetry.humanOnly
+                      ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
+                      : 'bg-slate-800 text-slate-400 border-slate-700'
+                  }`}
+                >
+                  <ShieldCheck size={13} />
+                  <span>{telemetry.humanOnly ? 'Human-Only: ON' : 'Human-Only: OFF'}</span>
+                </button>
+                <button
+                  onClick={handleCalibrate}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 border border-slate-700 flex items-center gap-1.5"
+                >
+                  <RefreshCw size={12} className={calibrating ? 'animate-spin' : ''} />
+                  <span>{calibrating ? 'Zeroing...' : 'Zero Room'}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

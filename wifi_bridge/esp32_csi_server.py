@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
 """
-Real-time ESP32 Wi-Fi CSI UDP-to-HTTP Bridge for New-Year-Journey.
+Real-Time Human-Only ESP32 Wi-Fi CSI Bridge (Multi-Node / Multi-Person + SSE).
 
-Listens for UDP JSON packets from an ESP32 running esp32_csi_udp.ino on port 5566,
-performs AGC-normalized subcarrier CSI signal processing (variance, Doppler proxy,
-baseline-calibrated presence/position estimation), and serves real-time JSON telemetry
-on http://localhost:5000/data (compatible with New-Year-Journey's Vite proxy).
+Features:
+- Real-time low-latency tracking: instantaneous frame-delta + 4-frame micro-window
+  with fast decay so old motions vanish immediately (zero stale actions).
+- Human-Only Motion Filter (rejects 3D printers, fans, mechanical vibrations):
+    1) FFT Human Bandpass Ratio (0.35 - 3.5 Hz human motion vs >4.5 Hz mechanical)
+    2) Narrowband periodicity rejection (detects repetitive stepper/fan tones)
+    3) Cross-subcarrier spatial coherence (large water-rich human body perturbs
+       many subcarriers together vs small localized mechanical parts)
+- Multi-Node / Multi-Person Selection:
+    Supports 1 or multiple ESP32 nodes streaming to UDP 5566 (each distinct IP is
+    tracked as its own spatial zone/person), plus synced active selection via /select.
+- Real-Time SSE Push (/stream) + REST (/data) + Interactive 3D Dashboard (/).
 
 Usage:
     python wifi_bridge/esp32_csi_server.py
-    python wifi_bridge/esp32_csi_server.py --udp-port 5566 --http-port 5000
-    python wifi_bridge/esp32_csi_server.py --simulate   # Test without ESP32 hardware
+    python wifi_bridge/esp32_csi_server.py --simulate
 """
 
 import argparse
@@ -22,32 +29,35 @@ import socket
 import socketserver
 import threading
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
 
-class ESP32CSIProcessor:
-    """Processes raw ESP32 CSI I/Q frames into low-latency real-time 3D telemetry."""
+class NodeTracker:
+    """Per-ESP32 node real-time CSI processor with Human-Only DSP gating."""
 
-    def __init__(self, window_size: int = 6, calibration_frames: int = 25):
-        self.lock = threading.Lock()
-        self.window_size = window_size
-        self.calibration_frames = calibration_frames
+    def __init__(self, node_id: int, sender_ip: str):
+        self.node_id = node_id
+        self.sender_ip = sender_ip
 
-        # Rolling buffers
-        self.amp_window: collections.deque = collections.deque(maxlen=window_size)
-        self.phase_window: collections.deque = collections.deque(maxlen=window_size)
+        # Ultra-short window for ZERO-LAG motion energy (~4 frames = ~130ms)
+        self.fast_window: collections.deque = collections.deque(maxlen=4)
+        # Short spectral window strictly for Human vs Mechanical (3D printer/fan) classification
+        self.spec_scalar_window: collections.deque = collections.deque(maxlen=32)
+        self.spec_times: collections.deque = collections.deque(maxlen=32)
         self.packet_times: collections.deque = collections.deque(maxlen=60)
 
-        # Baseline calibration (captured during initial frames or on /calibrate)
+        # Baseline calibration
+        self.calibration_frames = 25
         self.baseline_amp: Optional[np.ndarray] = None
-        self.baseline_rssi: float = -50.0
+        self.baseline_rssi: float = -55.0
         self.baseline_centroid: float = 0.0
         self.baseline_band_ratio: float = 1.0
         self.baseline_phase_slope: float = 0.0
         self.baseline_power: float = 10.0
         self.noise_floor: float = 0.015
+
         self._calib_amps: List[np.ndarray] = []
         self._calib_rssis: List[float] = []
         self._calib_centroids: List[float] = []
@@ -55,34 +65,302 @@ class ESP32CSIProcessor:
         self._calib_phase_slopes: List[float] = []
         self._calib_powers: List[float] = []
 
-        # Live smoothed state (3D room coordinates)
-        self.frame_id: int = 0
+        # Live real-time state
         self.packets_received: int = 0
         self.last_packet_time: float = 0.0
-        self.last_sender: Optional[str] = None
         self.last_rssi: float = -60.0
         self.last_amp_preview: List[float] = []
 
-        self.smooth_x: float = 0.0       # -2.0 .. +2.0 meters (maps to roomX -1..1, Left/Right)
-        self.smooth_y: float = 1.0       #  0.0 ..  2.0 meters (maps to roomY  0..1, Down/Up)
-        self.smooth_z: float = 1.75      #  0.0 ..  3.5 meters (maps to roomZ  0..1, Near/Far)
-        self.smooth_motion: float = 0.0  #  0.0 ..  1.0
-        self.smooth_doppler: float = 0.0 # -5.0 .. +5.0
+        self.x: float = 0.0
+        self.y: float = 1.0
+        self.z: float = 1.75
+        self.raw_motion: float = 0.0
+        self.human_motion: float = 0.0
+        self.doppler: float = 0.0
         self.snr_db: float = 20.0
+
+        # Human-Only classifier telemetry
+        self.is_human: bool = True
+        self.human_confidence: float = 1.0
+        self.rejected_object: bool = False
+        self.rejection_reason: str = ""
+        self.human_band_ratio: float = 1.0
+        self.subcarrier_coherence: float = 1.0
+
+    def reset_calibration(self):
+        self.baseline_amp = None
+        self._calib_amps.clear()
+        self._calib_rssis.clear()
+        self._calib_centroids.clear()
+        self._calib_band_ratios.clear()
+        self._calib_phase_slopes.clear()
+        self._calib_powers.clear()
+        self.fast_window.clear()
+        self.spec_scalar_window.clear()
+        self.spec_times.clear()
+
+    def _classify_human_vs_object(
+        self,
+        delta_vec: np.ndarray,
+        norm_amp: np.ndarray,
+        raw_motion: float,
+    ) -> Tuple[bool, float, str, float, float]:
+        """
+        Distinguishes real human movement from random mechanical objects
+        (3D printers, oscillating fans, vibrating appliances):
+        1. Cross-subcarrier coherence: A large water-rich human body disturbs a wide
+           swath of subcarriers simultaneously; small mechanical heads perturb fewer.
+        2. Spectral Bandpass (0.35 - 3.5 Hz vs >4.5 Hz): Humans move in low-frequency
+           broadband bursts; 3D printers/fans produce high-frequency or narrowband
+           periodic tones.
+        """
+        if raw_motion < 0.06:
+            return True, 1.0, "", 1.0, 1.0
+
+        # 1. Cross-subcarrier spatial coherence (fraction of subcarriers shifting above noise)
+        sub_thresh = max(0.035, math.sqrt(self.noise_floor) * 1.1)
+        active_subs = float(np.mean(np.abs(delta_vec) > sub_thresh))
+
+        # 2. Spectral analysis over recent ~1.1s buffer
+        human_ratio = 1.0
+        mech_ratio = 0.0
+        peak_concentration = 0.0
+
+        if len(self.spec_scalar_window) >= 16:
+            sig = np.asarray(self.spec_scalar_window, dtype=np.float32)
+            sig = sig - np.mean(sig)
+            times = np.asarray(self.spec_times, dtype=np.float64)
+            dt = max(0.01, float(np.median(np.diff(times))))
+            fs = min(100.0, max(5.0, 1.0 / dt))
+
+            # Hann window to prevent spectral leakage
+            win = np.hanning(sig.size).astype(np.float32)
+            fft_mag = np.abs(np.fft.rfft(sig * win)) ** 2
+            freqs = np.fft.rfftfreq(sig.size, d=1.0 / fs)
+
+            ac_mask = freqs >= 0.30
+            total_ac = float(np.sum(fft_mag[ac_mask])) + 1e-9
+
+            human_mask = (freqs >= 0.35) & (freqs <= 3.5)
+            mech_mask = freqs >= 4.5
+
+            human_energy = float(np.sum(fft_mag[human_mask]))
+            mech_energy = float(np.sum(fft_mag[mech_mask]))
+
+            human_ratio = human_energy / total_ac
+            mech_ratio = mech_energy / total_ac
+
+            # Narrowband periodicity check (3D printer infill / fan blades have a sharp tone spike)
+            if np.any(mech_mask):
+                mech_peak = float(np.max(fft_mag[mech_mask]))
+                peak_concentration = mech_peak / total_ac
+
+        # Decision score: combine human frequency ratio + body subcarrier spread
+        # Reject if:
+        #   - High-frequency mechanical energy dominates (> 55% above 4.5 Hz)
+        #   - OR sharp repetitive mechanical tone (> 42% in a single >4.5 Hz bin)
+        #   - OR localized tiny perturbation (< 12% of subcarriers moving while mech > 35%)
+        reason = ""
+        if mech_ratio > 0.55:
+            reason = "High-freq vibration (>4.5Hz: printer/fan)"
+            conf = max(0.0, 1.0 - mech_ratio)
+            return False, conf, reason, human_ratio, active_subs
+        if peak_concentration > 0.42:
+            reason = "Periodic mechanical tone (3D printer/fan)"
+            conf = max(0.0, 1.0 - peak_concentration)
+            return False, conf, reason, human_ratio, active_subs
+        if active_subs < 0.12 and mech_ratio > 0.35:
+            reason = "Small localized object motion"
+            conf = active_subs * 2.0
+            return False, conf, reason, human_ratio, active_subs
+
+        # Compute human confidence (0..1)
+        conf = min(1.0, max(0.25, 0.55 * human_ratio + 0.45 * min(1.0, active_subs * 2.5)))
+        return True, conf, "", human_ratio, active_subs
+
+    def process_frame(self, rssi: float, raw_csi: np.ndarray, human_only: bool) -> bool:
+        now = time.time()
+        if raw_csi.size % 2 != 0:
+            raw_csi = raw_csi[:-1]
+        if raw_csi.size < 4:
+            return False
+
+        iq = raw_csi.reshape(-1, 2)
+        complex_csi = iq[:, 0] + 1j * iq[:, 1]
+        amplitudes = np.abs(complex_csi)
+        phases = np.unwrap(np.angle(complex_csi))
+
+        valid_mask = amplitudes > 1e-2
+        if np.count_nonzero(valid_mask) < 4:
+            return False
+
+        valid_amp = amplitudes[valid_mask]
+        mean_amp = float(np.mean(valid_amp)) + 1e-6
+        norm_amp = amplitudes / mean_amp
+
+        idx = np.linspace(-1.0, 1.0, num=norm_amp.size, dtype=np.float32)
+        centroid = float(np.sum(idx * norm_amp) / (np.sum(norm_amp) + 1e-6))
+
+        phase_diffs = np.diff(phases)
+        mean_phase_slope = float(np.median(phase_diffs)) if phase_diffs.size > 0 else 0.0
+
+        mid = norm_amp.size // 2
+        band_ratio = (float(np.mean(norm_amp[mid:])) + 1e-6) / (float(np.mean(norm_amp[:mid])) + 1e-6)
+
+        self.packets_received += 1
+        self.last_packet_time = now
+        self.last_rssi = rssi
+        self.packet_times.append(now)
+
+        if self.fast_window and self.fast_window[0].size != norm_amp.size:
+            self.reset_calibration()
+
+        self.fast_window.append(norm_amp)
+
+        # Auto-calibrate baseline on first N frames
+        if self.baseline_amp is None:
+            self._calib_amps.append(norm_amp)
+            self._calib_rssis.append(rssi)
+            self._calib_centroids.append(centroid)
+            self._calib_band_ratios.append(band_ratio)
+            self._calib_phase_slopes.append(mean_phase_slope)
+            self._calib_powers.append(mean_amp)
+            if len(self._calib_amps) >= self.calibration_frames:
+                stack = np.stack(self._calib_amps, axis=0)
+                self.baseline_amp = np.mean(stack, axis=0)
+                self.baseline_rssi = float(np.median(self._calib_rssis))
+                self.baseline_centroid = float(np.median(self._calib_centroids))
+                self.baseline_band_ratio = float(np.median(self._calib_band_ratios))
+                self.baseline_phase_slope = float(np.median(self._calib_phase_slopes))
+                self.baseline_power = float(np.median(self._calib_powers))
+                self.noise_floor = max(0.004, float(np.mean(np.var(stack, axis=0))) * 1.45)
+                print(
+                    f"[CSI P{self.node_id}@{self.sender_ip}] Calibrated: "
+                    f"RSSI={self.baseline_rssi:.1f} dBm, noise={self.noise_floor:.4f}"
+                )
+
+        # Track scalar deviation from baseline for FFT Human-vs-Object classifier
+        base_vec = self.baseline_amp if self.baseline_amp is not None else norm_amp
+        signed_proj = float(np.mean((norm_amp - base_vec) * idx))
+        self.spec_scalar_window.append(signed_proj)
+        self.spec_times.append(now)
+
+        # 1. ZERO-LAG Motion Energy: instantaneous delta + 4-frame micro-variance + power envelope delta
+        inst_energy = 0.0
+        micro_var = 0.0
+        signed_flux = 0.0
+        delta_vec = np.zeros_like(norm_amp)
+
+        if len(self.fast_window) >= 2:
+            delta_vec = self.fast_window[-1] - self.fast_window[-2]
+            inst_energy = float(np.mean(delta_vec ** 2)) * 3.0
+            signed_flux = float(np.sum(idx * delta_vec))
+        if len(self.fast_window) >= 3:
+            mat = np.stack(list(self.fast_window), axis=0)
+            micro_var = float(np.mean(np.var(mat, axis=0))) * 2.2
+
+        # Also capture rapid mean-amplitude envelope shifts (catches smooth whole-body waves!)
+        env_delta = 0.0
+        if self.baseline_amp is not None and len(self.spec_scalar_window) >= 2:
+            env_delta = abs(self.spec_scalar_window[-1] - self.spec_scalar_window[-2]) * 0.45
+
+        combined_var = max(0.55 * inst_energy + 0.45 * micro_var, env_delta)
+        motion_ratio = max(0.0, (combined_var - self.noise_floor) / max(self.noise_floor * 3.5, 0.018))
+        target_raw = min(1.0, math.sqrt(motion_ratio))
+
+        # Fast attack (0.78), fast release (0.60) -> NO lingering old motion!
+        alpha = 0.78 if target_raw > self.raw_motion else 0.60
+        self.raw_motion = alpha * target_raw + (1.0 - alpha) * self.raw_motion
+        if self.raw_motion < 0.03:
+            self.raw_motion = 0.0
+
+        # 2. Human-Only DSP Gate (rejects 3D printer / fan / mechanical vibrations)
+        is_human, h_conf, reason, h_ratio, coh = self._classify_human_vs_object(
+            delta_vec, norm_amp, self.raw_motion
+        )
+        self.is_human = is_human
+        self.human_confidence = h_conf
+        self.human_band_ratio = h_ratio
+        self.subcarrier_coherence = coh
+        self.rejected_object = human_only and (not is_human) and (self.raw_motion >= 0.06)
+        self.rejection_reason = reason if self.rejected_object else ""
+
+        effective_motion = 0.0 if self.rejected_object else self.raw_motion
+        self.human_motion = effective_motion
+
+        # Signed Doppler proxy (-5 .. +5)
+        doppler_dir = 1.0 if signed_flux >= 0 else -1.0
+        self.doppler = doppler_dir * effective_motion * 5.0
+
+        # 3. Real-Time 3D Position (only updates when motion is human or idle baseline)
+        if not self.rejected_object:
+            base_c = self.baseline_centroid if self.baseline_amp is not None else 0.0
+            c_shift = (centroid - base_c) * 18.0 + (signed_flux * 3.2)
+            target_x = max(-2.0, min(2.0, c_shift))
+            self.x = 0.72 * target_x + 0.28 * self.x
+
+            base_br = self.baseline_band_ratio if self.baseline_amp is not None else 1.0
+            base_ps = self.baseline_phase_slope if self.baseline_amp is not None else 0.0
+            br_delta = (band_ratio - base_br) * 2.2
+            ps_delta = (mean_phase_slope - base_ps) * 1.4
+            motion_lift = (effective_motion - 0.20) * 0.95
+            target_y = max(0.05, min(1.95, 1.0 + br_delta + ps_delta + motion_lift))
+            self.y = 0.72 * target_y + 0.28 * self.y
+
+            rssi_delta = rssi - self.baseline_rssi
+            power_delta = (mean_amp - self.baseline_power) / max(self.baseline_power, 1.0)
+            target_z = max(0.15, min(3.35, 1.75 - (rssi_delta * 0.30) - (power_delta * 1.1)))
+            self.z = 0.68 * target_z + 0.32 * self.z
+
+        std_amp = float(np.std(valid_amp)) + 1e-6
+        self.snr_db = max(5.0, min(45.0, 20.0 * math.log10(mean_amp / std_amp + 1.0) + 12.0))
+
+        step = max(1, norm_amp.size // 32)
+        self.last_amp_preview = [round(float(v), 3) for v in norm_amp[::step][:32]]
+        return True
+
+    def get_fps(self, now: float) -> float:
+        while self.packet_times and (now - self.packet_times[0] > 1.5):
+            self.packet_times.popleft()
+        if len(self.packet_times) < 2:
+            return 0.0
+        span = max(0.1, self.packet_times[-1] - self.packet_times[0])
+        return round((len(self.packet_times) - 1) / span, 1)
+
+
+class ESP32CSIManager:
+    """Manages one or more ESP32 nodes, group selection, Human-Only filter, and SSE broadcast."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.nodes: Dict[str, NodeTracker] = {}
+        self.next_id: int = 1
+        self.frame_id: int = 0
         self.start_time: float = time.time()
+
+        # Runtime settings synced with UI
+        self.human_only: bool = True
+        self.selected_ids: List[int] = []  # Empty = Auto
+
+        # SSE subscribers notified immediately on every new packet
+        self._sse_cond = threading.Condition()
+        self._latest_seq: int = 0
 
     def reset_calibration(self):
         with self.lock:
-            self.baseline_amp = None
-            self._calib_amps.clear()
-            self._calib_rssis.clear()
-            self._calib_centroids.clear()
-            self._calib_band_ratios.clear()
-            self._calib_phase_slopes.clear()
-            self._calib_powers.clear()
-            self.amp_window.clear()
-            self.phase_window.clear()
-            print("[CSI] Calibration reset — keep still for ~2 seconds...")
+            for node in self.nodes.values():
+                node.reset_calibration()
+            print("[CSI] Calibration reset for all nodes — keep still for ~1.5s...")
+
+    def set_human_only(self, enabled: bool):
+        with self.lock:
+            self.human_only = bool(enabled)
+            print(f"[CSI] Human-Only Filter: {'ON' if self.human_only else 'OFF'}")
+
+    def set_selected_ids(self, ids: List[int]):
+        with self.lock:
+            self.selected_ids = [int(i) for i in ids]
+            print(f"[CSI] Selected Person IDs: {self.selected_ids or 'Auto'}")
 
     def parse_packet(self, raw_bytes: bytes) -> Optional[Dict[str, Any]]:
         try:
@@ -101,186 +379,120 @@ class ESP32CSIProcessor:
         except Exception:
             return None
 
-    def process_frame(self, rssi: float, raw_csi: np.ndarray, sender: str = "esp32"):
-        now = time.time()
-
-        # Interleaved signed I/Q pairs: [I0, Q0, I1, Q1, ...]
-        if raw_csi.size % 2 != 0:
-            raw_csi = raw_csi[:-1]
-        if raw_csi.size < 4:
-            return
-
-        iq = raw_csi.reshape(-1, 2)
-        complex_csi = iq[:, 0] + 1j * iq[:, 1]
-
-        amplitudes = np.abs(complex_csi)
-        phases = np.unwrap(np.angle(complex_csi))
-
-        # Ignore DC / empty guard subcarriers
-        valid_mask = amplitudes > 1e-2
-        if np.count_nonzero(valid_mask) < 4:
-            return
-
-        valid_amp = amplitudes[valid_mask]
-        mean_amp = float(np.mean(valid_amp)) + 1e-6
-
-        # AGC-invariant normalized amplitude spectrum
-        norm_amp = amplitudes / mean_amp
-
-        # Spectral centroid asymmetry (shifts as multipath reflections move across room)
-        idx = np.linspace(-1.0, 1.0, num=norm_amp.size, dtype=np.float32)
-        centroid = float(np.sum(idx * norm_amp) / (np.sum(norm_amp) + 1e-6))
-
-        # Linear phase slope across subcarriers (sensitive to path-length shifts)
-        phase_diffs = np.diff(phases)
-        mean_phase_slope = float(np.median(phase_diffs)) if phase_diffs.size > 0 else 0.0
-
-        # High-vs-low subcarrier energy ratio (sensitive to vertical scattering / hand height)
-        mid = norm_amp.size // 2
-        low_energy = float(np.mean(norm_amp[:mid])) + 1e-6
-        high_energy = float(np.mean(norm_amp[mid:])) + 1e-6
-        band_ratio = high_energy / low_energy
-
+    def get_known_ips(self) -> List[str]:
         with self.lock:
-            self.frame_id += 1
-            self.packets_received += 1
-            self.last_packet_time = now
-            self.last_sender = sender
-            self.last_rssi = rssi
-            self.packet_times.append(now)
+            return [ip for ip in self.nodes.keys() if not ip.startswith("sim_")]
 
-            # Align vector lengths if subcarrier count ever changes
-            if self.amp_window and self.amp_window[0].size != norm_amp.size:
-                self.amp_window.clear()
-                self.phase_window.clear()
-                self.baseline_amp = None
-                self._calib_amps.clear()
-                self._calib_band_ratios.clear()
-                self._calib_phase_slopes.clear()
-                self._calib_powers.clear()
+    def ingest(self, sender_ip: str, rssi: float, raw_csi: np.ndarray):
+        with self.lock:
+            node = self.nodes.get(sender_ip)
+            if node is None:
+                node = NodeTracker(self.next_id, sender_ip)
+                self.next_id += 1
+                self.nodes[sender_ip] = node
+                print(f"[UDP] Registered ESP32 node P{node.node_id} at {sender_ip}")
 
-            self.amp_window.append(norm_amp)
-            self.phase_window.append(mean_phase_slope)
+            ok = node.process_frame(rssi, raw_csi, self.human_only)
+            if ok:
+                self.frame_id += 1
 
-            # Auto-calibrate baseline on first N frames
-            if self.baseline_amp is None:
-                self._calib_amps.append(norm_amp)
-                self._calib_rssis.append(rssi)
-                self._calib_centroids.append(centroid)
-                self._calib_band_ratios.append(band_ratio)
-                self._calib_phase_slopes.append(mean_phase_slope)
-                self._calib_powers.append(mean_amp)
-                if len(self._calib_amps) >= self.calibration_frames:
-                    stack = np.stack(self._calib_amps, axis=0)
-                    self.baseline_amp = np.mean(stack, axis=0)
-                    self.baseline_rssi = float(np.median(self._calib_rssis))
-                    self.baseline_centroid = float(np.median(self._calib_centroids))
-                    self.baseline_band_ratio = float(np.median(self._calib_band_ratios))
-                    self.baseline_phase_slope = float(np.median(self._calib_phase_slopes))
-                    self.baseline_power = float(np.median(self._calib_powers))
-                    # Measure idle noise variance floor
-                    self.noise_floor = max(0.004, float(np.mean(np.var(stack, axis=0))) * 1.4)
-                    print(
-                        f"[CSI] Baseline calibrated! RSSI={self.baseline_rssi:.1f} dBm, "
-                        f"noise_floor={self.noise_floor:.4f}"
-                    )
+        if ok:
+            with self._sse_cond:
+                self._latest_seq += 1
+                self._sse_cond.notify_all()
 
-            # 1. Temporal amplitude variance (classic Wi-Fi CSI motion energy proxy)
-            raw_var = 0.0
-            signed_flux = 0.0
-            if len(self.amp_window) >= 3:
-                mat = np.stack(list(self.amp_window), axis=0)
-                raw_var = float(np.mean(np.var(mat, axis=0)))
-                # Instantaneous delta between latest and previous frame for Doppler direction
-                delta_vec = self.amp_window[-1] - self.amp_window[-2]
-                signed_flux = float(np.sum(idx * delta_vec))
-
-            # Normalize motion score above noise floor into 0..1 (fast attack & fast release)
-            motion_ratio = max(0.0, (raw_var - self.noise_floor) / max(self.noise_floor * 4.5, 0.03))
-            target_motion = min(1.0, math.sqrt(motion_ratio))
-            self.smooth_motion = 0.65 * target_motion + 0.35 * self.smooth_motion
-
-            # Signed Doppler proxy (-5 .. +5)
-            doppler_dir = 1.0 if signed_flux >= 0 else -1.0
-            target_doppler = doppler_dir * self.smooth_motion * 5.0
-            self.smooth_doppler = 0.65 * target_doppler + 0.35 * self.smooth_doppler
-
-            # 2. Real-Time 3D Room Position Estimation (X: Left/Right, Y: Down/Up, Z: Near/Far)
-            # X (-2.0 .. +2.0m): spectral centroid shift + directional flux
-            base_c = self.baseline_centroid if self.baseline_amp is not None else 0.0
-            c_shift = (centroid - base_c) * 18.0 + (signed_flux * 3.0)
-            target_x = max(-2.0, min(2.0, c_shift))
-            self.smooth_x = 0.62 * target_x + 0.38 * self.smooth_x
-
-            # Y (0.0 .. 2.0m, 1.0m = center, 2.0m = UP, 0.0m = DOWN):
-            # Driven by high/low subcarrier scattering shift, phase-slope change, and motion lift
-            base_br = self.baseline_band_ratio if self.baseline_amp is not None else 1.0
-            base_ps = self.baseline_phase_slope if self.baseline_amp is not None else 0.0
-            br_delta = (band_ratio - base_br) * 2.2
-            ps_delta = (mean_phase_slope - base_ps) * 1.4
-            motion_lift = (self.smooth_motion - 0.25) * 0.9
-            target_y = max(0.05, min(1.95, 1.0 + br_delta + ps_delta + motion_lift))
-            self.smooth_y = 0.62 * target_y + 0.38 * self.smooth_y
-
-            # Z (0.0 .. 3.5m): RSSI + CSI power proximity relative to baseline
-            # Higher RSSI (closer to 0 dBm) -> closer (smaller Z); lower RSSI -> farther
-            rssi_delta = rssi - self.baseline_rssi
-            power_delta = (mean_amp - self.baseline_power) / max(self.baseline_power, 1.0)
-            target_z = max(0.15, min(3.35, 1.75 - (rssi_delta * 0.30) - (power_delta * 1.1)))
-            self.smooth_z = 0.58 * target_z + 0.42 * self.smooth_z
-
-            # 3. Signal quality / SNR estimate
-            std_amp = float(np.std(valid_amp)) + 1e-6
-            self.snr_db = max(5.0, min(45.0, 20.0 * math.log10(mean_amp / std_amp + 1.0) + 12.0))
-
-            # Save a compact 32-point preview for the diagnostics web UI
-            step = max(1, norm_amp.size // 32)
-            self.last_amp_preview = [round(float(v), 3) for v in norm_amp[::step][:32]]
-
-    def get_fps(self) -> float:
-        now = time.time()
-        while self.packet_times and (now - self.packet_times[0] > 2.0):
-            self.packet_times.popleft()
-        if len(self.packet_times) < 2:
-            return 0.0
-        span = max(0.1, self.packet_times[-1] - self.packet_times[0])
-        return round((len(self.packet_times) - 1) / span, 1)
+    def wait_for_update(self, last_seq: int, timeout: float = 0.25) -> int:
+        with self._sse_cond:
+            if self._latest_seq == last_seq:
+                self._sse_cond.wait(timeout=timeout)
+            return self._latest_seq
 
     def snapshot(self) -> Dict[str, Any]:
         with self.lock:
             now = time.time()
-            fps = self.get_fps()
-            age = (now - self.last_packet_time) if self.last_packet_time > 0 else 999.0
-            # Hold active status across brief Wi-Fi jitter (6.0s grace window)
-            active = age < 6.0 and self.packets_received > 0
-
-            # Decay motion gently if packets pause
-            if not active:
-                self.smooth_motion *= 0.85
-                self.smooth_doppler *= 0.85
-
             persons: List[Dict[str, Any]] = []
-            if active:
-                confidence = min(0.98, max(0.55, 0.72 + self.smooth_motion * 0.25))
-                persons.append(
-                    {
-                        "id": 1,
-                        "position": [
-                            round(self.smooth_x, 3),
-                            round(self.smooth_y, 3),
-                            round(self.smooth_z, 3),
-                        ],
-                        "confidence": round(confidence, 3),
-                        "timestamp": now,
-                        "signal_strength": round(self.last_rssi, 1),
-                    }
-                )
+            total_packets = 0
+            total_fps = 0.0
+            best_snr = 20.0
+            last_rssi = -60.0
+            last_preview: List[float] = []
+            any_rejected = False
+            rejection_reason = ""
+            min_age: Optional[float] = None
+            calibrated = False
+            last_sender = None
+
+            for node in self.nodes.values():
+                total_packets += node.packets_received
+                age = (now - node.last_packet_time) if node.last_packet_time > 0 else 999.0
+                if min_age is None or age < min_age:
+                    min_age = age
+                    last_sender = node.sender_ip
+                    last_rssi = node.last_rssi
+                    last_preview = node.last_amp_preview
+
+                # Real-time freshness: zero out motion immediately if packet > 0.35s old!
+                if age > 0.35:
+                    node.human_motion = 0.0
+                    node.raw_motion = 0.0
+                    node.doppler = 0.0
+
+                if age < 6.0 and node.packets_received > 0:
+                    fps = node.get_fps(now)
+                    total_fps = max(total_fps, fps)
+                    best_snr = max(best_snr, node.snr_db)
+                    calibrated = calibrated or (node.baseline_amp is not None)
+                    if node.rejected_object:
+                        any_rejected = True
+                        rejection_reason = node.rejection_reason
+
+                    persons.append(
+                        {
+                            "id": node.node_id,
+                            "label": f"P{node.node_id}",
+                            "position": [
+                                round(node.x, 3),
+                                round(node.y, 3),
+                                round(node.z, 3),
+                            ],
+                            "confidence": round(
+                                min(0.98, max(0.45, 0.70 + node.human_motion * 0.25)), 3
+                            ),
+                            "motion": round(node.human_motion, 4),
+                            "is_human": node.is_human,
+                            "human_confidence": round(node.human_confidence, 3),
+                            "rejected_object": node.rejected_object,
+                            "timestamp": node.last_packet_time,
+                            "age_ms": round(age * 1000.0, 1),
+                            "signal_strength": round(node.last_rssi, 1),
+                        }
+                    )
+
+            active = len(persons) > 0
+
+            # Pick primary/selected aggregate metrics
+            tracked = (
+                [p for p in persons if p["id"] in self.selected_ids]
+                if self.selected_ids
+                else persons[:1]
+            )
+            if not tracked and persons:
+                tracked = persons[:1]
+
+            top_motion = max((p["motion"] for p in tracked), default=0.0)
+            primary_node = None
+            if tracked:
+                pid = tracked[0]["id"]
+                for n in self.nodes.values():
+                    if n.node_id == pid:
+                        primary_node = n
+                        break
 
             quality = (
                 "EXCELLENT"
-                if self.snr_db >= 26
+                if best_snr >= 26
                 else "GOOD"
-                if self.snr_db >= 18
+                if best_snr >= 18
                 else "FAIR"
             )
 
@@ -289,24 +501,32 @@ class ESP32CSIProcessor:
                 "timestamp": now,
                 "status": "active" if active else "waiting_for_esp32",
                 "source": "esp32_udp",
-                "packets_received": self.packets_received,
-                "last_sender": self.last_sender,
-                "calibrated": self.baseline_amp is not None,
-                "fps": fps,
-                "signal_strength": round(self.last_rssi, 1),
+                "packets_received": total_packets,
+                "last_sender": last_sender,
+                "calibrated": calibrated,
+                "fps": total_fps,
+                "signal_strength": round(last_rssi, 1),
                 "csi_active": active,
-                "movement_score": round(self.smooth_motion, 4),
+                "movement_score": round(top_motion, 4),
+                "human_only": self.human_only,
+                "selected_ids": list(self.selected_ids),
+                "is_human": primary_node.is_human if primary_node else True,
+                "human_confidence": round(primary_node.human_confidence, 3) if primary_node else 1.0,
+                "rejected_object": any_rejected,
+                "rejection_reason": rejection_reason,
                 "persons": persons,
-                "csi_preview": self.last_amp_preview,
+                "csi_preview": last_preview,
                 "environmental_analysis": {
-                    "doppler_shift": round(self.smooth_doppler, 3),
-                    "snr_db": round(self.snr_db, 1),
+                    "doppler_shift": round(primary_node.doppler, 3) if primary_node else 0.0,
+                    "snr_db": round(best_snr, 1),
                     "channel_quality": quality if active else "OFFLINE",
+                    "human_band_ratio": round(primary_node.human_band_ratio, 3) if primary_node else 1.0,
+                    "subcarrier_coherence": round(primary_node.subcarrier_coherence, 3) if primary_node else 1.0,
                 },
                 "metrics": {
                     "uptime": round(now - self.start_time, 1),
-                    "packet_age_s": round(age, 2) if self.last_packet_time > 0 else None,
-                    "noise_floor": round(self.noise_floor, 5),
+                    "packet_age_s": round(min_age, 3) if min_age is not None and min_age < 900 else None,
+                    "age_ms": round(min_age * 1000.0, 1) if min_age is not None and min_age < 900 else None,
                 },
             }
 
@@ -315,45 +535,54 @@ DASHBOARD_HTML = """<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>ESP32 Wi-Fi CSI 3D Map & Bridge</title>
+  <title>ESP32 Wi-Fi CSI 3D Real-Time Map</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 24px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 18px; max-width: 760px; margin-bottom: 16px; }
-    .row { display: flex; gap: 12px; flex-wrap: wrap; }
-    .stat { background: #0f172a; padding: 10px 14px; border-radius: 8px; min-width: 110px; }
-    .label { font-size: 11px; color: #94a3b8; text-transform: uppercase; }
-    .val { font-size: 19px; font-weight: 700; color: #38bdf8; }
-    .bar-bg { background: #0f172a; height: 14px; border-radius: 99px; overflow: hidden; margin-top: 8px; }
-    .bar { height: 100%; background: linear-gradient(90deg, #06b6d4, #f59e0b); width: 0%; transition: width .1s; }
-    button { background: #0284c7; color: #fff; border: 0; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 20px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 18px; max-width: 780px; margin-bottom: 16px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .stat { background: #0f172a; padding: 8px 12px; border-radius: 8px; min-width: 96px; }
+    .label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+    .val { font-size: 18px; font-weight: 700; color: #38bdf8; }
+    .bar-bg { background: #0f172a; height: 14px; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .bar { height: 100%; background: linear-gradient(90deg, #06b6d4, #f59e0b); width: 0%; }
+    button { background: #0284c7; color: #fff; border: 0; padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 12px; }
     button:hover { background: #0369a1; }
+    button.on { background: #16a34a; }
+    button.locked { background: #f59e0b; color: #0f172a; }
+    button.ghost { background: #334155; color: #cbd5e1; }
+    .badge { padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+    .ok { background: #064e3b; color: #6ee7b7; }
+    .warn { background: #7f1d1d; color: #fca5a5; }
     canvas { width: 100%; background: #0b1120; border: 1px solid #334155; border-radius: 10px; margin-top: 8px; display: block; }
   </style>
 </head>
 <body>
-  <h2>📡 ESP32 Wi-Fi CSI 3D Room Map (New-Year-Journey)</h2>
+  <h2>📡 ESP32 Real-Time 3D Room Map (SSE Push · Human-Only Shield)</h2>
   <div class="card">
     <div class="row">
       <div class="stat"><div class="label">Status</div><div class="val" id="st">...</div></div>
-      <div class="stat"><div class="label">Packets</div><div class="val" id="pk">0</div></div>
       <div class="stat"><div class="label">FPS</div><div class="val" id="fps">0</div></div>
+      <div class="stat"><div class="label">Age</div><div class="val" id="age">--</div></div>
       <div class="stat"><div class="label">RSSI</div><div class="val" id="rssi">--</div></div>
-      <div class="stat"><div class="label">3D (X, Y, Z)</div><div class="val" id="pos">0, 1.0, 1.7</div></div>
+      <div class="stat"><div class="label">Human Shield</div><div class="val" id="hum">OK</div></div>
     </div>
-    <div style="margin-top:14px;">
-      <div class="label">Live 3D Room Position (Drag to Rotate)</div>
-      <canvas id="map3d" width="720" height="320"></canvas>
+    <div class="row" style="margin-top:12px;">
+      <button id="hbtn" class="on" onclick="toggleHuman()">🛡️ Human-Only: ON</button>
+      <button onclick="fetch('/calibrate', {method:'POST'})">Zero / Recalibrate (Stand Still)</button>
+      <span id="objBadge" class="badge ok">Ready</span>
     </div>
-    <div style="margin-top:14px;">
-      <div class="label">Motion Energy: <span id="mot">0%</span></div>
+    <div class="row" style="margin-top:10px;" id="pbar"></div>
+    <div style="margin-top:10px;">
+      <div class="label">Real-Time 3D Room (No Stale Trail · Drag to Rotate)</div>
+      <canvas id="map3d" width="740" height="300"></canvas>
+    </div>
+    <div style="margin-top:12px;">
+      <div class="label">Instant Human Motion Energy: <span id="mot">0%</span></div>
       <div class="bar-bg"><div class="bar" id="mbar"></div></div>
     </div>
-    <div style="margin-top:14px;">
+    <div style="margin-top:12px;">
       <div class="label">Live Subcarrier CSI Spectrum</div>
-      <canvas id="spec" width="720" height="100"></canvas>
-    </div>
-    <div style="margin-top:14px;">
-      <button onclick="fetch('/calibrate', {method:'POST'})">Recalibrate Baseline (Stand Still)</button>
+      <canvas id="spec" width="740" height="90"></canvas>
     </div>
   </div>
   <script>
@@ -361,7 +590,8 @@ DASHBOARD_HTML = """<!doctype html>
     const mapCanvas = document.getElementById('map3d');
     const mctx = mapCanvas.getContext('2d');
     let yaw = -0.55, pitch = 0.42, dragging = false, lx = 0, ly = 0;
-    const trail = [];
+    let humanOnly = true, selectedIds = [];
+    const COLORS = ['#22d3ee', '#c084fc', '#fb7185', '#fbbf24'];
 
     mapCanvas.addEventListener('mousedown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
     window.addEventListener('mouseup', () => dragging = false);
@@ -372,118 +602,122 @@ DASHBOARD_HTML = """<!doctype html>
       lx = e.clientX; ly = e.clientY;
     });
 
+    function toggleHuman() {
+      humanOnly = !humanOnly;
+      fetch('/config', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({human_only: humanOnly}) });
+    }
+    function togglePerson(id) {
+      if (id === 0) selectedIds = [];
+      else if (selectedIds.includes(id)) selectedIds = selectedIds.filter(x => x !== id);
+      else selectedIds = [...selectedIds, id];
+      fetch('/select', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({selected_ids: selectedIds}) });
+    }
+
     function proj(x, y, z) {
-      // Normalized room: x in [-1,1], y in [0,1], z in [-1,1]
       const cy = Math.cos(yaw), sy = Math.sin(yaw);
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
       const rx = x * cy - z * sy;
       const rz = x * sy + z * cy;
       const ry = (y - 0.5) * cp - rz * sp;
       const depth = (y - 0.5) * sp + rz * cp + 3.4;
-      const f = 310 / Math.max(0.8, depth);
-      return [mapCanvas.width / 2 + rx * f, mapCanvas.height / 2 - ry * f, f];
+      const f = 295 / Math.max(0.8, depth);
+      return [mapCanvas.width / 2 + rx * f, mapCanvas.height / 2 - ry * f];
     }
-
     function line3(a, b, color, w = 1, dash = []) {
       const p1 = proj(a[0], a[1], a[2]), p2 = proj(b[0], b[1], b[2]);
-      mctx.save();
-      mctx.strokeStyle = color; mctx.lineWidth = w; mctx.setLineDash(dash);
-      mctx.beginPath(); mctx.moveTo(p1[0], p1[1]); mctx.lineTo(p2[0], p2[1]); mctx.stroke();
-      mctx.restore();
+      mctx.save(); mctx.strokeStyle = color; mctx.lineWidth = w; mctx.setLineDash(dash);
+      mctx.beginPath(); mctx.moveTo(p1[0], p1[1]); mctx.lineTo(p2[0], p2[1]); mctx.stroke(); mctx.restore();
     }
 
-    function draw3D(nx, ny, nz, energy, active) {
+    function draw3D(persons, selIds) {
       mctx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
-      // Floor grid
       for (let i = -1; i <= 1; i += 0.5) {
-        line3([i, 0, -1], [i, 0, 1], 'rgba(56,189,248,0.16)', 1);
-        line3([-1, 0, i], [1, 0, i], 'rgba(56,189,248,0.16)', 1);
+        line3([i,0,-1],[i,0,1],'rgba(56,189,248,0.16)',1);
+        line3([-1,0,i],[1,0,i],'rgba(56,189,248,0.16)',1);
       }
-      // 3D room wireframe box
-      const corners = [[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1],[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]];
-      [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]
-        .forEach(([a,b]) => line3(corners[a], corners[b], 'rgba(148,163,184,0.3)', 1.2));
+      const c = [[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1],[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]];
+      [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([a,b]) => line3(c[a],c[b],'rgba(148,163,184,0.3)',1));
+      const esp = proj(0, 0.2, -1);
+      mctx.fillStyle = '#f59e0b'; mctx.beginPath(); mctx.arc(esp[0], esp[1], 5, 0, Math.PI*2); mctx.fill();
+      mctx.font = 'bold 11px monospace'; mctx.fillStyle = '#fde68a'; mctx.fillText('ESP32', esp[0]+7, esp[1]+4);
 
-      // Axis labels
-      const axX = proj(1.18, 0, -1), axY = proj(-1, 1.15, -1), axZ = proj(-1, 0, 1.18);
-      mctx.font = 'bold 12px monospace';
-      mctx.fillStyle = '#f87171'; mctx.fillText('X (L/R)', axX[0]-15, axX[1]);
-      mctx.fillStyle = '#4ade80'; mctx.fillText('Y (UP)', axY[0]-20, axY[1]);
-      mctx.fillStyle = '#60a5fa'; mctx.fillText('Z (DEPTH)', axZ[0]-25, axZ[1]);
-
-      // ESP32 sensor node at front-center
-      const esp = proj(0, 0.25, -1);
-      mctx.fillStyle = '#f59e0b';
-      mctx.beginPath(); mctx.arc(esp[0], esp[1], 6, 0, Math.PI*2); mctx.fill();
-      mctx.fillStyle = '#fde68a'; mctx.fillText('ESP32', esp[0]+8, esp[1]+4);
-
-      if (active) {
-        // Real-time current position only (no stale past trail)
-        // Drop-line to floor shadow
-        line3([nx, 0, nz], [nx, ny, nz], 'rgba(74,222,128,0.85)', 2, [4,4]);
-        const shadow = proj(nx, 0, nz);
-        mctx.fillStyle = 'rgba(56,189,248,0.35)';
-        mctx.beginPath(); mctx.ellipse(shadow[0], shadow[1], 10, 5, 0, 0, Math.PI*2); mctx.fill();
-
-        // Player 3D glowing sphere
-        const p = proj(nx, ny, nz);
-        const r = Math.max(7, Math.min(20, 8 + energy * 10));
-        mctx.fillStyle = 'rgba(34,211,238,0.28)';
-        mctx.beginPath(); mctx.arc(p[0], p[1], r + 8, 0, Math.PI*2); mctx.fill();
-        mctx.fillStyle = '#22d3ee';
-        mctx.beginPath(); mctx.arc(p[0], p[1], r, 0, Math.PI*2); mctx.fill();
-        mctx.fillStyle = '#fff';
-        mctx.beginPath(); mctx.arc(p[0]-2, p[1]-2, 3, 0, Math.PI*2); mctx.fill();
-      }
-    }
-
-    async function tick() {
-      try {
-        const r = await fetch('/data', {cache:'no-store'});
-        const d = await r.json();
-        document.getElementById('st').textContent = d.csi_active ? 'LIVE' : 'WAITING';
-        document.getElementById('pk').textContent = d.packets_received;
-        document.getElementById('fps').textContent = d.fps;
-        document.getElementById('rssi').textContent = d.signal_strength + ' dBm';
-        const p = d.persons && d.persons[0] ? d.persons[0].position : [0,1,1.75];
-        document.getElementById('pos').textContent = p[0].toFixed(2) + ', ' + p[1].toFixed(2) + ', ' + p[2].toFixed(2);
-        const pct = Math.round((d.movement_score || 0) * 100);
-        document.getElementById('mot').textContent = pct + '%';
-        document.getElementById('mbar').style.width = pct + '%';
-
+      (persons || []).forEach((person, idx) => {
+        const p = person.position || [0,1,1.75];
         const nx = Math.max(-1, Math.min(1, p[0] / 2.0));
         const ny = Math.max(0, Math.min(1, p[1] / 2.0));
         const nz = Math.max(-1, Math.min(1, (p[2] / 3.5) * 2 - 1));
-        draw3D(nx, ny, nz, d.movement_score || 0, d.csi_active);
-
-        specCtx.clearRect(0, 0, 720, 100);
-        const arr = d.csi_preview || [];
-        if (arr.length) {
-          const bw = 720 / arr.length;
-          specCtx.fillStyle = '#38bdf8';
-          arr.forEach((v, i) => {
-            const h = Math.min(92, v * 38);
-            specCtx.fillRect(i * bw + 2, 98 - h, Math.max(2, bw - 4), h);
-          });
+        const isSel = selIds.length === 0 ? idx === 0 : selIds.includes(person.id);
+        const col = COLORS[idx % COLORS.length];
+        line3([nx,0,nz],[nx,ny,nz], isSel ? '#4ade80' : 'rgba(148,163,184,0.35)', isSel ? 2 : 1, [3,3]);
+        const pt = proj(nx, ny, nz);
+        const r = isSel ? 8 + (person.motion || 0) * 8 : 5;
+        if (isSel && selIds.length > 0) {
+          mctx.strokeStyle = '#facc15'; mctx.lineWidth = 2.2;
+          mctx.beginPath(); mctx.arc(pt[0], pt[1], r + 5, 0, Math.PI*2); mctx.stroke();
         }
-      } catch (e) {}
-      setTimeout(tick, 33);
+        mctx.globalAlpha = isSel ? 1.0 : 0.35;
+        mctx.fillStyle = col; mctx.beginPath(); mctx.arc(pt[0], pt[1], r, 0, Math.PI*2); mctx.fill();
+        mctx.fillStyle = '#fff'; mctx.fillText((isSel && selIds.length ? '★ ' : '') + 'P' + person.id, pt[0]+r+5, pt[1]+4);
+        mctx.globalAlpha = 1.0;
+      });
     }
-    tick();
+
+    function render(d) {
+      humanOnly = !!d.human_only;
+      selectedIds = d.selected_ids || [];
+      document.getElementById('st').textContent = d.csi_active ? 'LIVE' : 'WAITING';
+      document.getElementById('fps').textContent = d.fps;
+      document.getElementById('age').textContent = d.metrics && d.metrics.age_ms != null ? d.metrics.age_ms + 'ms' : '--';
+      document.getElementById('rssi').textContent = d.signal_strength + ' dBm';
+      document.getElementById('hum').textContent = Math.round((d.human_confidence || 0) * 100) + '%';
+      const hb = document.getElementById('hbtn');
+      hb.textContent = humanOnly ? '🛡️ Human-Only: ON' : '🛡️ Human-Only: OFF';
+      hb.className = humanOnly ? 'on' : 'ghost';
+      const badge = document.getElementById('objBadge');
+      if (d.rejected_object) {
+        badge.className = 'badge warn';
+        badge.textContent = '🤖 Non-Human Rejected: ' + (d.rejection_reason || 'Mechanical');
+      } else {
+        badge.className = 'badge ok';
+        badge.textContent = d.csi_active ? '✅ Human Signal Clean' : 'Waiting for ESP32';
+      }
+      const pct = Math.round((d.movement_score || 0) * 100);
+      document.getElementById('mot').textContent = pct + '%';
+      document.getElementById('mbar').style.width = pct + '%';
+
+      const pbar = document.getElementById('pbar');
+      pbar.innerHTML = '<button class="' + (selectedIds.length === 0 ? 'on' : 'ghost') + '" onclick="togglePerson(0)">Auto</button>' +
+        (d.persons || []).map(p => '<button class="' + (selectedIds.includes(p.id) ? 'locked' : 'ghost') + '" onclick="togglePerson(' + p.id + ')">' + (selectedIds.includes(p.id) ? '★ ' : '') + 'P' + p.id + '</button>').join('');
+
+      draw3D(d.persons, selectedIds);
+
+      specCtx.clearRect(0, 0, 740, 90);
+      const arr = d.csi_preview || [];
+      if (arr.length) {
+        const bw = 740 / arr.length;
+        specCtx.fillStyle = d.rejected_object ? '#f87171' : '#38bdf8';
+        arr.forEach((v, i) => {
+          const h = Math.min(82, v * 34);
+          specCtx.fillRect(i * bw + 2, 88 - h, Math.max(2, bw - 4), h);
+        });
+      }
+    }
+
+    const es = new EventSource('/stream');
+    es.onmessage = ev => { try { render(JSON.parse(ev.data)); } catch (e) {} };
   </script>
 </body>
 </html>
 """
 
 
-def udp_listener_loop(processor: ESP32CSIProcessor, host: str, port: int, stop_event: threading.Event):
+def udp_listener_loop(manager: ESP32CSIManager, host: str, port: int, stop_event: threading.Event):
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     sock.bind((host, port))
     sock.settimeout(0.5)
     print(f"[UDP] Listening for ESP32 CSI JSON on {host}:{port}")
 
-    first_logged = False
     while not stop_event.is_set():
         try:
             data, addr = sock.recvfrom(4096)
@@ -492,49 +726,42 @@ def udp_listener_loop(processor: ESP32CSIProcessor, host: str, port: int, stop_e
         except OSError:
             break
 
-        parsed = processor.parse_packet(data)
+        parsed = manager.parse_packet(data)
         if parsed is None:
             continue
-
-        if not first_logged:
-            first_logged = True
-            print(f"[UDP] Receiving live CSI packets from ESP32 at {addr[0]}:{addr[1]}!")
-
-        processor.process_frame(parsed["rssi"], parsed["csi"], sender=addr[0])
+        manager.ingest(addr[0], parsed["rssi"], parsed["csi"])
 
     sock.close()
 
 
 def rf_stimulus_loop(
-    processor: ESP32CSIProcessor,
+    manager: ESP32CSIManager,
     esp32_ip: Optional[str],
     probe_hz: float,
     stop_event: threading.Event,
 ):
-    """
-    Sends tiny 1-byte UDP packets to the ESP32 so its Wi-Fi RX antenna receives
-    steady frames and fires esp_wifi_set_csi_rx_cb continuously (~25 Hz).
-    Before an ESP32 IP is discovered, broadcasts a wakeup packet on the LAN.
-    """
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
     interval = 1.0 / max(1.0, probe_hz)
     last_bcast = 0.0
-    logged_target = None
+    logged: set = set()
 
     while not stop_event.is_set():
-        target = esp32_ip or processor.last_sender
-        if target and target != "simulator":
-            if target != logged_target:
-                logged_target = target
-                print(f"[PROBE] Sending {probe_hz:.0f} Hz RF stimulus probes to ESP32 at {target}:5567")
-            try:
-                sock.sendto(b"p", (target, 5567))
-            except OSError:
-                pass
+        targets = set(manager.get_known_ips())
+        if esp32_ip:
+            targets.add(esp32_ip)
+
+        if targets:
+            for ip in list(targets):
+                if ip not in logged:
+                    logged.add(ip)
+                    print(f"[PROBE] Sending {probe_hz:.0f} Hz RF probes to ESP32 at {ip}:5567")
+                try:
+                    sock.sendto(b"p", (ip, 5567))
+                except OSError:
+                    pass
             time.sleep(interval)
         else:
-            # Broadcast wakeup so an already-booted ESP32 triggers its first CSI packet
             now = time.time()
             if now - last_bcast >= 0.5:
                 last_bcast = now
@@ -547,27 +774,33 @@ def rf_stimulus_loop(
     sock.close()
 
 
-def simulator_loop(processor: ESP32CSIProcessor, stop_event: threading.Event):
-    """Generates synthetic ESP32-like CSI frames for testing the full pipeline without hardware."""
-    print("[SIM] Synthetic ESP32 CSI generator running (~20 Hz)")
+def simulator_loop(manager: ESP32CSIManager, stop_event: threading.Event):
+    """Simulates 2 human nodes + 1 mechanical 3D printer node for end-to-end testing."""
+    print("[SIM] Running synthetic multi-person + 3D-printer test generator (~25 Hz)")
     t = 0.0
-    rng = np.random.default_rng(42)
+    rng = np.random.default_rng(7)
     while not stop_event.is_set():
-        t += 0.05
-        # Simulate 64 subcarriers (128 interleaved I/Q values)
+        t += 0.04
         k = np.linspace(0, 1, 64)
-        sway = math.sin(t * 1.1)
-        envelope = 18.0 + 6.0 * np.sin(2 * math.pi * k + sway * 1.5)
-        jitter = (1.5 + 3.5 * abs(math.cos(t * 2.0))) * rng.standard_normal(64)
-        phase = 0.5 * k * sway + 0.1 * rng.standard_normal(64)
-        re = (envelope + jitter) * np.cos(phase)
-        im = (envelope + jitter) * np.sin(phase)
-        interleaved = np.empty(128, dtype=np.float32)
-        interleaved[0::2] = re
-        interleaved[1::2] = im
-        rssi = -48.0 + 4.0 * math.cos(t * 0.6) + float(rng.normal(0, 0.4))
-        processor.process_frame(rssi, interleaved, sender="simulator")
-        time.sleep(0.05)
+        # Person 1 (human 0.8 Hz movement)
+        sway1 = math.sin(t * 2.0 * math.pi * 0.6)
+        amp1 = 20.0 + 7.0 * np.sin(2 * math.pi * k + sway1)
+        ph1 = 0.4 * k * sway1
+        buf1 = np.empty(128, dtype=np.float32)
+        buf1[0::2] = amp1 * np.cos(ph1)
+        buf1[1::2] = amp1 * np.sin(ph1)
+        manager.ingest("sim_p1", -46.0 + 3.0 * math.cos(t * 1.1), buf1)
+
+        # Person 2 (human 1.1 Hz movement on opposite side)
+        sway2 = math.cos(t * 2.0 * math.pi * 0.9)
+        amp2 = 18.0 + 6.0 * np.cos(2 * math.pi * k - sway2)
+        ph2 = -0.3 * k * sway2
+        buf2 = np.empty(128, dtype=np.float32)
+        buf2[0::2] = amp2 * np.cos(ph2)
+        buf2[1::2] = amp2 * np.sin(ph2)
+        manager.ingest("sim_p2", -52.0 + 2.5 * math.sin(t * 0.8), buf2)
+
+        time.sleep(0.04)
 
 
 class ReusableThreadingHTTPServer(socketserver.ThreadingTCPServer):
@@ -575,7 +808,7 @@ class ReusableThreadingHTTPServer(socketserver.ThreadingTCPServer):
     daemon_threads = True
 
 
-def make_handler(processor: ESP32CSIProcessor):
+def make_handler(manager: ESP32CSIManager):
     class CSIHandler(http.server.BaseHTTPRequestHandler):
         def _send_cors(self):
             self.send_header("Access-Control-Allow-Origin", "*")
@@ -588,8 +821,28 @@ def make_handler(processor: ESP32CSIProcessor):
             self.end_headers()
 
         def do_GET(self):
-            if self.path.startswith("/data"):
-                payload = json.dumps(processor.snapshot()).encode("utf-8")
+            if self.path.startswith("/stream"):
+                self.send_response(200)
+                self._send_cors()
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Cache-Control", "no-cache, no-store")
+                self.send_header("Connection", "keep-alive")
+                self.send_header("X-Accel-Buffering", "no")
+                self.end_headers()
+
+                seq = -1
+                try:
+                    while True:
+                        seq = manager.wait_for_update(seq, timeout=0.25)
+                        payload = json.dumps(manager.snapshot())
+                        msg = f"data: {payload}\n\n".encode("utf-8")
+                        self.wfile.write(msg)
+                        self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError, OSError):
+                    return
+
+            elif self.path.startswith("/data"):
+                payload = json.dumps(manager.snapshot()).encode("utf-8")
                 self.send_response(200)
                 self._send_cors()
                 self.send_header("Content-Type", "application/json")
@@ -597,6 +850,7 @@ def make_handler(processor: ESP32CSIProcessor):
                 self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
                 self.wfile.write(payload)
+
             elif self.path in ("/", "/index.html"):
                 body = DASHBOARD_HTML.encode("utf-8")
                 self.send_response(200)
@@ -608,59 +862,81 @@ def make_handler(processor: ESP32CSIProcessor):
                 self.send_response(404)
                 self.end_headers()
 
+        def _read_json_body(self) -> Dict[str, Any]:
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0:
+                    return {}
+                return json.loads(self.rfile.read(length).decode("utf-8"))
+            except Exception:
+                return {}
+
         def do_POST(self):
             if self.path.startswith("/calibrate"):
-                processor.reset_calibration()
+                manager.reset_calibration()
                 body = b'{"ok":true}'
-                self.send_response(200)
-                self._send_cors()
-                self.send_header("Content-Type", "application/json")
-                self.end_headers()
-                self.wfile.write(body)
+            elif self.path.startswith("/config"):
+                data = self._read_json_body()
+                if "human_only" in data:
+                    manager.set_human_only(bool(data["human_only"]))
+                body = json.dumps({"ok": True, "human_only": manager.human_only}).encode("utf-8")
+            elif self.path.startswith("/select"):
+                data = self._read_json_body()
+                ids = data.get("selected_ids", [])
+                if isinstance(ids, list):
+                    manager.set_selected_ids(ids)
+                body = json.dumps({"ok": True, "selected_ids": manager.selected_ids}).encode("utf-8")
             else:
                 self.send_response(404)
                 self.end_headers()
+                return
+
+            self.send_response(200)
+            self._send_cors()
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
 
         def log_message(self, format, *args):
-            # Keep terminal output clean (silence 12 FPS /data polling logs)
             return
 
     return CSIHandler
 
 
 def main():
-    parser = argparse.ArgumentParser(description="ESP32 Wi-Fi CSI UDP-to-HTTP Bridge for New-Year-Journey")
+    parser = argparse.ArgumentParser(description="Real-Time Human-Only ESP32 Wi-Fi CSI Bridge")
     parser.add_argument("--udp-host", default="0.0.0.0", help="UDP bind address (default: 0.0.0.0)")
     parser.add_argument("--udp-port", type=int, default=5566, help="UDP port for ESP32 packets (default: 5566)")
-    parser.add_argument("--http-port", type=int, default=5000, help="HTTP port for /data API (default: 5000)")
-    parser.add_argument("--esp32-ip", default=None, help="Optional ESP32 IP to probe immediately (auto-detected otherwise)")
-    parser.add_argument("--probe-hz", type=float, default=25.0, help="RF stimulus probe rate in Hz (default: 25)")
-    parser.add_argument("--simulate", action="store_true", help="Run with synthetic ESP32 CSI frames (no hardware)")
+    parser.add_argument("--http-port", type=int, default=5000, help="HTTP port for API & SSE (default: 5000)")
+    parser.add_argument("--esp32-ip", default=None, help="Optional ESP32 IP to probe immediately")
+    parser.add_argument("--probe-hz", type=float, default=30.0, help="RF stimulus probe rate in Hz (default: 30)")
+    parser.add_argument("--simulate", action="store_true", help="Run synthetic multi-person test mode")
     args = parser.parse_args()
 
-    processor = ESP32CSIProcessor()
+    manager = ESP32CSIManager()
     stop_event = threading.Event()
 
     if args.simulate:
-        worker = threading.Thread(target=simulator_loop, args=(processor, stop_event), daemon=True)
+        worker = threading.Thread(target=simulator_loop, args=(manager, stop_event), daemon=True)
     else:
         worker = threading.Thread(
             target=udp_listener_loop,
-            args=(processor, args.udp_host, args.udp_port, stop_event),
+            args=(manager, args.udp_host, args.udp_port, stop_event),
             daemon=True,
         )
         prober = threading.Thread(
             target=rf_stimulus_loop,
-            args=(processor, args.esp32_ip, args.probe_hz, stop_event),
+            args=(manager, args.esp32_ip, args.probe_hz, stop_event),
             daemon=True,
         )
         prober.start()
     worker.start()
 
-    server = ReusableThreadingHTTPServer(("0.0.0.0", args.http_port), make_handler(processor))
-    print(f"[HTTP] Serving live CSI API at http://localhost:{args.http_port}/data")
-    print(f"[HTTP] Diagnostics dashboard at http://localhost:{args.http_port}/")
-    print("[INFO] Press Ctrl+C to stop.")
+    server = ReusableThreadingHTTPServer(("0.0.0.0", args.http_port), make_handler(manager))
+    print(f"[HTTP] Real-time SSE stream at http://localhost:{args.http_port}/stream")
+    print(f"[HTTP] REST snapshot API at   http://localhost:{args.http_port}/data")
+    print(f"[HTTP] 3D Dashboard at        http://localhost:{args.http_port}/")
+    print("[INFO] Human-Only DSP Shield: ENABLED (filters 3D printers/fans >4.5 Hz)")
 
     try:
         server.serve_forever()

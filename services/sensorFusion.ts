@@ -1,22 +1,43 @@
-import { DetectedInput, GestureType, InputMode, WiFiTelemetry } from '../types';
+import { DetectedInput, GestureType, InputMode, TrackedPlayerPoint, WiFiTelemetry } from '../types';
 
 let previousMovementScore = 0;
+let lastActionTriggerMs = 0;
 
 /**
- * Fuse Camera and WiFi inputs according to the selected mode
+ * Real-Time Sensor Fusion with Human-Only Gate, Freshness Check, and Multi-Person Support.
+ * Strictly drops stale frames (> 350ms) and rejected mechanical object vibrations (3D printer/fan).
  */
 export const fuseSensors = (
   camInput: DetectedInput | null,
   wifiTelemetry: WiFiTelemetry,
   mode: InputMode
 ): DetectedInput => {
-  const isCameraActive = camInput && (camInput.landmarks?.length > 0 || camInput.faceLandmarks);
-  const isWiFiActive = wifiTelemetry.connected && (wifiTelemetry.persons.length > 0 || wifiTelemetry.isSimulated);
+  const now = Date.now();
+  const isCameraActive = Boolean(camInput && (camInput.landmarks?.length > 0 || camInput.faceLandmarks));
+  const isFreshWiFi =
+    wifiTelemetry.isSimulated || (now - wifiTelemetry.lastUpdated < 350 && (wifiTelemetry.ageMs ?? 0) < 350);
+  const isHumanValid = !wifiTelemetry.humanOnly || (!wifiTelemetry.rejectedObject && wifiTelemetry.isHuman);
+  const isWiFiActive =
+    wifiTelemetry.connected &&
+    isFreshWiFi &&
+    (wifiTelemetry.trackedPersons.length > 0 || wifiTelemetry.isSimulated);
 
-  // Compute WiFi burst (sudden movement change indicates an intentional action/gesture)
-  const movementDelta = Math.max(0, wifiTelemetry.movementScore - previousMovementScore);
-  previousMovementScore = wifiTelemetry.movementScore;
-  const wifiActionBurst = wifiTelemetry.movementScore > 0.6 || movementDelta > 0.25;
+  // Instant human-verified motion (zero if stale or mechanical object!)
+  const liveWiFiMotion = isWiFiActive && isHumanValid ? wifiTelemetry.movementScore : 0;
+
+  // Real-time rising-edge burst detection (prevents old actions from repeating forever)
+  const movementDelta = Math.max(0, liveWiFiMotion - previousMovementScore);
+  previousMovementScore = liveWiFiMotion;
+  const cooldownReady = now - lastActionTriggerMs > 160;
+  const wifiActionBurst =
+    isWiFiActive &&
+    isHumanValid &&
+    cooldownReady &&
+    (movementDelta > 0.18 || liveWiFiMotion > 0.62);
+
+  if (wifiActionBurst) {
+    lastActionTriggerMs = now;
+  }
 
   let effectiveX = 0;
   let effectiveY = 0.5;
@@ -27,32 +48,48 @@ export const fuseSensors = (
   let gestures: GestureType[] = [GestureType.NONE, GestureType.NONE];
   let rawLandmarks: any = [];
   let faceLandmarks: any = undefined;
+  let trackedPlayers: TrackedPlayerPoint[] = [];
 
   const camHandY =
     camInput?.landmarks && camInput.landmarks.length > 0 && camInput.landmarks[0]?.[8]
       ? Math.max(0, Math.min(1, 1 - camInput.landmarks[0][8].y))
       : undefined;
 
+  const buildWiFiPlayers = (): TrackedPlayerPoint[] => {
+    if (!isWiFiActive) return [];
+    return wifiTelemetry.trackedPersons.map((p) => {
+      const pHumanOk = !wifiTelemetry.humanOnly || (!p.rejectedObject && p.isHuman !== false);
+      const pMotion = pHumanOk ? (p.motion ?? liveWiFiMotion) : 0;
+      const pZ = p.roomZ ?? 0.5;
+      return {
+        id: p.id,
+        x: p.roomX ?? 0,
+        y: p.roomY ?? 0.5,
+        z: pZ,
+        motion: pMotion,
+        action: pHumanOk && (pMotion > 0.55 || pZ < 0.34),
+      };
+    });
+  };
+
   switch (mode) {
     case 'WIFI_ONLY': {
       effectiveX = wifiTelemetry.roomX;
       effectiveY = wifiTelemetry.roomY;
       effectiveZ = wifiTelemetry.roomZ;
-      motionEnergy = wifiTelemetry.movementScore;
-      actionTriggered = wifiActionBurst || wifiTelemetry.roomZ < 0.35;
+      motionEnergy = liveWiFiMotion;
+      actionTriggered = wifiActionBurst || (isWiFiActive && isHumanValid && wifiTelemetry.roomZ < 0.34);
+      trackedPlayers = buildWiFiPlayers();
 
-      // In WiFi-only mode, simulate gestures based on RF dynamics:
-      // High motion energy simulates waving/palms; stillness simulates fist
-      if (wifiTelemetry.movementScore > 0.5) {
+      if (liveWiFiMotion > 0.48) {
         gestures = [GestureType.OPEN_PALM, GestureType.OPEN_PALM];
-      } else if (wifiTelemetry.movementScore > 0.2) {
+      } else if (liveWiFiMotion > 0.18) {
         gestures = [GestureType.POINTING, GestureType.NONE];
       } else {
         gestures = [GestureType.CLOSED_FIST, GestureType.NONE];
       }
 
-      // Stepping forward into near RF zone (roomZ < 0.35) acts as mouthOpen/reach action
-      mouthOpen = wifiTelemetry.roomZ < 0.35 || wifiActionBurst;
+      mouthOpen = isWiFiActive && isHumanValid && (wifiTelemetry.roomZ < 0.35 || wifiActionBurst);
       break;
     }
 
@@ -66,64 +103,59 @@ export const fuseSensors = (
         rawLandmarks = camInput.landmarks || [];
         faceLandmarks = camInput.faceLandmarks;
 
-        // Action trigger based on active gestures
-        actionTriggered = gestures.some(g => 
-          g === GestureType.POINTING || 
-          g === GestureType.CLOSED_FIST || 
-          g === GestureType.GUN || 
-          g === GestureType.THUMB_UP
+        actionTriggered = gestures.some(
+          (g) =>
+            g === GestureType.POINTING ||
+            g === GestureType.CLOSED_FIST ||
+            g === GestureType.GUN ||
+            g === GestureType.THUMB_UP
         );
-        motionEnergy = gestures.some(g => g !== GestureType.NONE) ? 0.7 : 0.1;
+        motionEnergy = gestures.some((g) => g !== GestureType.NONE) ? 0.7 : 0.1;
       }
       break;
     }
 
     case 'HYBRID':
     default: {
-      // Sensor fusion across full 3D space (X, Y, Z):
       if (isCameraActive && camInput?.headX !== undefined) {
         effectiveX = isWiFiActive
-          ? (camInput.headX * 0.6) + (wifiTelemetry.roomX * 0.4)
+          ? camInput.headX * 0.6 + wifiTelemetry.roomX * 0.4
           : camInput.headX;
       } else if (isWiFiActive) {
         effectiveX = wifiTelemetry.roomX;
       }
 
       if (camHandY !== undefined) {
-        effectiveY = isWiFiActive
-          ? (camHandY * 0.65) + (wifiTelemetry.roomY * 0.35)
-          : camHandY;
+        effectiveY = isWiFiActive ? camHandY * 0.65 + wifiTelemetry.roomY * 0.35 : camHandY;
       } else if (isWiFiActive) {
         effectiveY = wifiTelemetry.roomY;
       }
 
       effectiveZ = isWiFiActive ? wifiTelemetry.roomZ : 0.5;
+      trackedPlayers = buildWiFiPlayers();
 
-      // 2. Gestures:
-      // High-precision finger gestures from Camera
       if (camInput && camInput.gestures) {
         gestures = camInput.gestures;
         rawLandmarks = camInput.landmarks;
         faceLandmarks = camInput.faceLandmarks;
       }
 
-      // 3. Mouth / Action:
-      // Triggered if camera sees mouth open OR if player does a rapid WiFi physical movement
-      mouthOpen = (camInput?.mouthOpen ?? false) || (isWiFiActive && wifiTelemetry.roomZ < 0.35);
+      mouthOpen =
+        (camInput?.mouthOpen ?? false) || (isWiFiActive && isHumanValid && wifiTelemetry.roomZ < 0.34);
 
-      const hasCameraAction = gestures.some(g => 
-        g === GestureType.POINTING || 
-        g === GestureType.CLOSED_FIST || 
-        g === GestureType.GUN || 
-        g === GestureType.THUMB_UP
+      const hasCameraAction = gestures.some(
+        (g) =>
+          g === GestureType.POINTING ||
+          g === GestureType.CLOSED_FIST ||
+          g === GestureType.GUN ||
+          g === GestureType.THUMB_UP
       );
-      actionTriggered = hasCameraAction || (isWiFiActive && (wifiActionBurst || wifiTelemetry.roomZ < 0.35));
+      actionTriggered =
+        hasCameraAction ||
+        (isWiFiActive && isHumanValid && (wifiActionBurst || wifiTelemetry.roomZ < 0.34));
 
-      // 4. Motion Energy:
-      // Boosted by WiFi Doppler shift & RF variance
-      const camEnergy = hasCameraAction ? 0.5 : 0.1;
-      const wifiEnergy = isWiFiActive ? wifiTelemetry.movementScore : 0;
-      motionEnergy = Math.min(1.0, camEnergy + wifiEnergy);
+      const camEnergy = hasCameraAction ? 0.5 : 0.0;
+      motionEnergy = Math.min(1.0, camEnergy + liveWiFiMotion);
       break;
     }
   }
@@ -139,7 +171,8 @@ export const fuseSensors = (
     effectiveX,
     effectiveY,
     effectiveZ,
+    trackedPlayers,
     actionTriggered,
-    motionEnergy
+    motionEnergy,
   };
 };

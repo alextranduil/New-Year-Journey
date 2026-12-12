@@ -1,44 +1,142 @@
 import { WiFiTelemetry, WiFiPerson } from '../types';
 
-let isPolling = false;
+let isTracking = false;
 let isFetching = false;
 let pollTimer: any = null;
+let eventSource: EventSource | null = null;
+let sseConnected = false;
+
 let simulationMode = false;
 let simulationAngle = 0;
-let lockedPersonId: number | null = null;
+let selectedPersonIds: number[] = []; // Empty = Auto; [1] or [1, 2] = lock group
+let humanOnlyEnabled = true;
 
 let currentTelemetry: WiFiTelemetry = {
   connected: false,
-  statusText: 'Connecting to WiFi CSI Daemon...',
+  statusText: 'Connecting to Real-Time WiFi CSI Stream...',
   fps: 0,
   persons: [],
-  lockedPersonId: null,
+  trackedPersons: [],
+  selectedPersonIds: [],
   movementScore: 0,
   roomX: 0,
   roomY: 0.5,
   roomZ: 0.5,
+  humanOnly: true,
+  isHuman: true,
+  humanConfidence: 1.0,
+  rejectedObject: false,
   isSimulated: false,
-  lastUpdated: Date.now()
+  lastUpdated: Date.now(),
 };
 
 const listeners: Array<(data: WiFiTelemetry) => void> = [];
 
-// Base endpoint using Vite reverse proxy (/wifi-api -> http://localhost:5000)
-const WIFI_ENDPOINT = '/wifi-api/data';
-const WIFI_CALIBRATE_ENDPOINT = '/wifi-api/calibrate';
+const WIFI_DATA_URL = '/wifi-api/data';
+const WIFI_STREAM_URL = '/wifi-api/stream';
+const WIFI_CALIBRATE_URL = '/wifi-api/calibrate';
+const WIFI_SELECT_URL = '/wifi-api/select';
+const WIFI_CONFIG_URL = '/wifi-api/config';
 
-export const setLockedPersonId = (personId: number | null) => {
-  lockedPersonId = personId;
-  currentTelemetry = { ...currentTelemetry, lockedPersonId };
-  notifyListeners();
+const notifyListeners = () => {
+  listeners.forEach((fn) => fn(currentTelemetry));
 };
 
-export const getLockedPersonId = () => lockedPersonId;
+const normalizePerson = (p: any): WiFiPerson => {
+  const pos: [number, number, number] = Array.isArray(p.position)
+    ? [Number(p.position[0] ?? 0), Number(p.position[1] ?? 1.0), Number(p.position[2] ?? 1.75)]
+    : [0, 1.0, 1.75];
+
+  const roomX = Math.max(-1, Math.min(1, pos[0] / 2.0));
+  const roomY = Math.max(0, Math.min(1, pos[1] / 2.0));
+  const roomZ = Math.max(0, Math.min(1, pos[2] / 3.5));
+
+  return {
+    id: Number(p.id ?? 1),
+    label: p.label || `P${p.id ?? 1}`,
+    position: pos,
+    confidence: Number(p.confidence ?? 0.8),
+    motion: Number(p.motion ?? 0),
+    isHuman: p.is_human !== undefined ? Boolean(p.is_human) : true,
+    humanConfidence: Number(p.human_confidence ?? 1.0),
+    rejectedObject: Boolean(p.rejected_object),
+    ageMs: p.age_ms != null ? Number(p.age_ms) : 0,
+    timestamp: p.timestamp,
+    signal_strength: Number(p.signal_strength ?? -50),
+    skeleton: p.skeleton,
+    roomX,
+    roomY,
+    roomZ,
+  };
+};
+
+const filterTrackedPersons = (persons: WiFiPerson[]): WiFiPerson[] => {
+  if (!persons.length) return [];
+  if (selectedPersonIds.length > 0) {
+    const matched = persons.filter((p) => selectedPersonIds.includes(p.id));
+    return matched; // Strictly ignore unselected people in the room!
+  }
+  return [persons[0]];
+};
+
+export const setSelectedPersonIds = (ids: number[]) => {
+  selectedPersonIds = Array.from(new Set(ids));
+  const trackedPersons = filterTrackedPersons(currentTelemetry.persons);
+  const primary = trackedPersons[0];
+  currentTelemetry = {
+    ...currentTelemetry,
+    selectedPersonIds: [...selectedPersonIds],
+    trackedPersons,
+    primaryPerson: primary,
+    roomX: primary?.roomX ?? 0,
+    roomY: primary?.roomY ?? 0.5,
+    roomZ: primary?.roomZ ?? 0.5,
+  };
+  notifyListeners();
+
+  if (!simulationMode) {
+    fetch(WIFI_SELECT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ selected_ids: selectedPersonIds }),
+    }).catch(() => {});
+  }
+};
+
+export const toggleSelectedPersonId = (personId: number) => {
+  if (selectedPersonIds.includes(personId)) {
+    setSelectedPersonIds(selectedPersonIds.filter((id) => id !== personId));
+  } else {
+    setSelectedPersonIds([...selectedPersonIds, personId]);
+  }
+};
+
+export const getSelectedPersonIds = () => [...selectedPersonIds];
+
+export const setHumanOnlyMode = async (enabled: boolean): Promise<void> => {
+  humanOnlyEnabled = enabled;
+  currentTelemetry = { ...currentTelemetry, humanOnly: enabled };
+  notifyListeners();
+
+  if (!simulationMode) {
+    try {
+      await fetch(WIFI_CONFIG_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ human_only: enabled }),
+      });
+    } catch {
+      // ignore if offline
+    }
+  }
+};
+
+export const getHumanOnlyMode = () => humanOnlyEnabled;
 
 export const recalibrateWiFiBaseline = async (): Promise<boolean> => {
   if (simulationMode) return true;
   try {
-    const res = await fetch(WIFI_CALIBRATE_ENDPOINT, { method: 'POST' });
+    const res = await fetch(WIFI_CALIBRATE_URL, { method: 'POST' });
     return res.ok;
   } catch {
     return false;
@@ -47,16 +145,27 @@ export const recalibrateWiFiBaseline = async (): Promise<boolean> => {
 
 export const setWiFiSimulation = (enabled: boolean) => {
   simulationMode = enabled;
-  currentTelemetry.isSimulated = enabled;
-  if (enabled) {
-    currentTelemetry.connected = true;
-    currentTelemetry.statusText = 'WiFi CSI Simulated (Virtual RF)';
-  }
+  currentTelemetry = {
+    ...currentTelemetry,
+    isSimulated: enabled,
+    connected: enabled ? true : sseConnected,
+    statusText: enabled ? 'WiFi CSI Simulation (3 Persons in Room)' : 'Connecting to Live ESP32...',
+  };
+  notifyListeners();
 };
 
 export const getWiFiSimulation = () => simulationMode;
 
 export const getLatestWiFiTelemetry = (): WiFiTelemetry => {
+  // Real-time freshness check: never return old motion energy if frame > 350ms stale
+  const staleMs = Date.now() - currentTelemetry.lastUpdated;
+  if (!simulationMode && staleMs > 350 && currentTelemetry.movementScore > 0) {
+    return {
+      ...currentTelemetry,
+      movementScore: 0,
+      trackedPersons: currentTelemetry.trackedPersons.map((p) => ({ ...p, motion: 0 })),
+    };
+  }
   return currentTelemetry;
 };
 
@@ -68,175 +177,219 @@ export const subscribeWiFiTelemetry = (listener: (data: WiFiTelemetry) => void) 
   };
 };
 
-const notifyListeners = () => {
-  listeners.forEach(fn => fn(currentTelemetry));
-};
+const applyBridgePayload = (data: any) => {
+  const persons = (data.persons || []).map(normalizePerson);
+  const trackedPersons = filterTrackedPersons(persons);
+  const primary = trackedPersons[0];
 
-const selectPrimaryPerson = (persons: WiFiPerson[]): WiFiPerson | undefined => {
-  if (!persons.length) return undefined;
-  if (lockedPersonId !== null) {
-    const locked = persons.find(p => p.id === lockedPersonId);
-    if (locked) return locked;
-  }
-  return persons[0];
-};
+  const isWaitingForEsp32 = data.status === 'waiting_for_esp32';
+  const rejectedObject = Boolean(data.rejected_object);
 
-const extractNormalizedCoords = (person?: WiFiPerson) => {
-  let roomX = 0;
-  let roomY = 0.5;
-  let roomZ = 0.5;
-  if (person && Array.isArray(person.position)) {
-    roomX = Math.max(-1, Math.min(1, Number(person.position[0] ?? 0) / 2.0));
-    roomY = Math.max(0, Math.min(1, Number(person.position[1] ?? 1.0) / 2.0));
-    roomZ = Math.max(0, Math.min(1, Number(person.position[2] ?? 1.75) / 3.5));
-  }
-  return { roomX, roomY, roomZ };
+  const rawMotion =
+    trackedPersons.length > 0
+      ? Math.max(...trackedPersons.map((p) => p.motion ?? 0))
+      : data.movement_score != null
+      ? Number(data.movement_score)
+      : 0;
+
+  const ageMs = data.metrics?.age_ms != null ? Number(data.metrics.age_ms) : 0;
+  // Strictly discard stale motion (> 350ms old) or non-human rejected motion
+  const freshMotion = ageMs > 350 || rejectedObject ? 0 : Math.min(1.0, Math.max(0, rawMotion));
+
+  currentTelemetry = {
+    connected: !isWaitingForEsp32,
+    statusText: isWaitingForEsp32
+      ? 'Bridge Ready — Waiting for ESP32 UDP on :5566'
+      : rejectedObject
+      ? `Non-Human Filtered (${data.rejection_reason || 'Object'})`
+      : `LIVE (${trackedPersons.length}/${persons.length} tracked · ${Math.round(data.fps || 0)} FPS)`,
+    fps: Math.round(data.fps || 0),
+    persons,
+    trackedPersons,
+    primaryPerson: primary,
+    selectedPersonIds: [...selectedPersonIds],
+    movementScore: freshMotion,
+    roomX: primary?.roomX ?? 0,
+    roomY: primary?.roomY ?? 0.5,
+    roomZ: primary?.roomZ ?? 0.5,
+    snrDb: data.environmental_analysis?.snr_db ?? 25,
+    channelQuality: data.environmental_analysis?.channel_quality ?? 'GOOD',
+    humanOnly: data.human_only !== undefined ? Boolean(data.human_only) : humanOnlyEnabled,
+    isHuman: data.is_human !== undefined ? Boolean(data.is_human) : true,
+    humanConfidence: Number(data.human_confidence ?? 1.0),
+    rejectedObject,
+    rejectionReason: data.rejection_reason || undefined,
+    ageMs,
+    isSimulated: false,
+    lastUpdated: Date.now(),
+  };
+
+  notifyListeners();
 };
 
 const generateSimulatedData = (): WiFiTelemetry => {
-  simulationAngle += 0.05;
-  // Person 1: Full 3D figure-8 / vertical wave motion in the room
-  const simX1 = Math.sin(simulationAngle) * 0.85;
-  const simY1 = 0.5 + Math.sin(simulationAngle * 1.4) * 0.42;
-  const simZ1 = 0.45 + Math.cos(simulationAngle * 0.6) * 0.3;
+  simulationAngle += 0.055;
+  // Simulate 3 distinct people in the room (so user can select 1 or 2 and ignore P3!)
+  const p1 = normalizePerson({
+    id: 1,
+    label: 'P1',
+    position: [
+      Math.sin(simulationAngle) * 1.6,
+      1.0 + Math.sin(simulationAngle * 1.5) * 0.8,
+      1.5 + Math.cos(simulationAngle * 0.7) * 0.9,
+    ],
+    confidence: 0.95,
+    motion: 0.25 + Math.abs(Math.cos(simulationAngle * 2.1)) * 0.65,
+    is_human: true,
+    human_confidence: 0.94,
+    signal_strength: -44,
+  });
 
-  // Person 2: Secondary person walking on opposite side of the room (for testing target lock!)
-  const simX2 = Math.cos(simulationAngle * 0.7) * 0.75;
-  const simY2 = 0.5 + Math.cos(simulationAngle * 1.1) * 0.35;
-  const simZ2 = 0.65 + Math.sin(simulationAngle * 0.5) * 0.25;
+  const p2 = normalizePerson({
+    id: 2,
+    label: 'P2',
+    position: [
+      Math.cos(simulationAngle * 0.8) * 1.5,
+      1.0 + Math.cos(simulationAngle * 1.2) * 0.75,
+      2.1 + Math.sin(simulationAngle * 0.6) * 0.8,
+    ],
+    confidence: 0.91,
+    motion: 0.2 + Math.abs(Math.sin(simulationAngle * 1.7)) * 0.65,
+    is_human: true,
+    human_confidence: 0.9,
+    signal_strength: -51,
+  });
 
-  const movement = 0.25 + Math.abs(Math.cos(simulationAngle * 2)) * 0.65;
+  const p3 = normalizePerson({
+    id: 3,
+    label: 'P3',
+    position: [
+      -1.35 + Math.sin(simulationAngle * 0.35) * 0.4,
+      0.85,
+      2.85 + Math.cos(simulationAngle * 0.4) * 0.35,
+    ],
+    confidence: 0.84,
+    motion: 0.15,
+    is_human: true,
+    human_confidence: 0.86,
+    signal_strength: -59,
+  });
 
-  const persons: WiFiPerson[] = [
-    {
-      id: 1,
-      position: [simX1 * 2.0, simY1 * 2.0, simZ1 * 3.5],
-      confidence: 0.94,
-      signal_strength: -45,
-      timestamp: Date.now() / 1000
-    },
-    {
-      id: 2,
-      position: [simX2 * 2.0, simY2 * 2.0, simZ2 * 3.5],
-      confidence: 0.87,
-      signal_strength: -54,
-      timestamp: Date.now() / 1000
-    }
-  ];
-
-  const primary = selectPrimaryPerson(persons);
-  const { roomX, roomY, roomZ } = extractNormalizedCoords(primary);
+  const persons = [p1, p2, p3];
+  const trackedPersons = filterTrackedPersons(persons);
+  const primary = trackedPersons[0];
+  const motion = trackedPersons.length
+    ? Math.max(...trackedPersons.map((p) => p.motion ?? 0))
+    : 0;
 
   return {
     connected: true,
-    statusText: 'WiFi CSI Simulation Mode (2 Persons)',
-    fps: 20,
+    statusText: `3D Sim (${trackedPersons.length}/3 Tracked)`,
+    fps: 30,
     persons,
+    trackedPersons,
     primaryPerson: primary,
-    lockedPersonId,
-    movementScore: movement,
-    roomX,
-    roomY,
-    roomZ,
-    snrDb: 28.5,
+    selectedPersonIds: [...selectedPersonIds],
+    movementScore: motion,
+    roomX: primary?.roomX ?? 0,
+    roomY: primary?.roomY ?? 0.5,
+    roomZ: primary?.roomZ ?? 0.5,
+    snrDb: 29.0,
     channelQuality: 'EXCELLENT',
+    humanOnly: humanOnlyEnabled,
+    isHuman: true,
+    humanConfidence: 0.94,
+    rejectedObject: false,
+    ageMs: 5,
     isSimulated: true,
-    lastUpdated: Date.now()
+    lastUpdated: Date.now(),
   };
 };
 
-const fetchWiFiData = async () => {
+const fetchWiFiFallback = async () => {
   if (simulationMode) {
     currentTelemetry = generateSimulatedData();
     notifyListeners();
     return;
   }
 
-  // Prevent overlapping requests from queueing stale frames
+  // If live SSE stream is pushing fresh frames, no fallback HTTP fetch needed!
+  if (sseConnected && Date.now() - currentTelemetry.lastUpdated < 400) {
+    return;
+  }
+
   if (isFetching) return;
   isFetching = true;
-
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 1200);
-
-    const res = await fetch(WIFI_ENDPOINT, {
-      signal: controller.signal,
-      cache: 'no-store'
-    });
-    clearTimeout(timeoutId);
-
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
-    }
-
+    const tid = setTimeout(() => controller.abort(), 900);
+    const res = await fetch(WIFI_DATA_URL, { signal: controller.signal, cache: 'no-store' });
+    clearTimeout(tid);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    const persons: WiFiPerson[] = (data.persons || []).map((p: any) => ({
-      id: Number(p.id ?? 1),
-      position: Array.isArray(p.position) ? p.position : [0, 0, 0],
-      confidence: Number(p.confidence ?? 0.8),
-      signal_strength: Number(p.signal_strength ?? -50),
-      timestamp: p.timestamp,
-      skeleton: p.skeleton
-    }));
-
-    const primary = selectPrimaryPerson(persons);
-    const { roomX, roomY, roomZ } = extractNormalizedCoords(primary);
-
-    const rawMovement = data.movement_score != null
-      ? Number(data.movement_score)
-      : data.environmental_analysis?.doppler_shift != null
-      ? Math.abs(data.environmental_analysis.doppler_shift) / 5.0
-      : (data.fps > 0 ? 0.35 : 0.0);
-
-    const isWaitingForEsp32 = data.status === 'waiting_for_esp32';
-
-    currentTelemetry = {
-      connected: !isWaitingForEsp32,
-      statusText: isWaitingForEsp32
-        ? 'Bridge Ready — Waiting for ESP32 UDP on :5566'
-        : `WiFi CSI Active (${persons.length} person${persons.length === 1 ? '' : 's'} tracked)`,
-      fps: Math.round(data.fps || 0),
-      persons,
-      primaryPerson: primary,
-      lockedPersonId,
-      movementScore: Math.min(1.0, Math.max(0, rawMovement)),
-      roomX,
-      roomY,
-      roomZ,
-      snrDb: data.environmental_analysis?.snr_db ?? 25,
-      channelQuality: data.environmental_analysis?.channel_quality ?? 'GOOD',
-      isSimulated: false,
-      lastUpdated: Date.now()
-    };
-  } catch (err: any) {
-    // If CSI bridge server is offline or unreachable
+    applyBridgePayload(data);
+  } catch {
     currentTelemetry = {
       ...currentTelemetry,
       connected: false,
       statusText: 'WiFi Bridge Offline (Run npm run wifi:esp32 or enable Sim)',
       fps: 0,
       movementScore: 0,
+      trackedPersons: [],
       isSimulated: false,
-      lastUpdated: Date.now()
+      lastUpdated: Date.now(),
     };
+    notifyListeners();
   } finally {
     isFetching = false;
   }
+};
 
-  notifyListeners();
+const connectSSE = () => {
+  if (typeof EventSource === 'undefined' || eventSource) return;
+  try {
+    const es = new EventSource(WIFI_STREAM_URL);
+    eventSource = es;
+
+    es.onopen = () => {
+      sseConnected = true;
+    };
+
+    es.onmessage = (ev) => {
+      if (simulationMode) return;
+      sseConnected = true;
+      try {
+        const data = JSON.parse(ev.data);
+        applyBridgePayload(data);
+      } catch {
+        // ignore malformed chunk
+      }
+    };
+
+    es.onerror = () => {
+      sseConnected = false;
+    };
+  } catch {
+    sseConnected = false;
+  }
 };
 
 export const startWiFiTracking = (intervalMs = 33) => {
-  if (isPolling) return;
-  isPolling = true;
+  if (isTracking) return;
+  isTracking = true;
 
-  fetchWiFiData();
-  pollTimer = setInterval(fetchWiFiData, intervalMs);
+  connectSSE();
+  fetchWiFiFallback();
+  pollTimer = setInterval(fetchWiFiFallback, intervalMs);
 };
 
 export const stopWiFiTracking = () => {
-  isPolling = false;
+  isTracking = false;
+  sseConnected = false;
+  if (eventSource) {
+    eventSource.close();
+    eventSource = null;
+  }
   if (pollTimer) {
     clearInterval(pollTimer);
     pollTimer = null;

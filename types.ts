@@ -24,11 +24,30 @@ export type InputMode = 'HYBRID' | 'CAMERA_ONLY' | 'WIFI_ONLY';
 
 export interface WiFiPerson {
   id: number;
-  position: [number, number, number]; // [x, y, z] in 3D coordinates
+  label?: string;
+  position: [number, number, number]; // [x, y, z] in meters
   confidence: number;
+  motion?: number; // 0 to 1 instant human motion energy
+  isHuman?: boolean;
+  humanConfidence?: number;
+  rejectedObject?: boolean;
+  ageMs?: number;
   timestamp?: number;
   signal_strength?: number;
   skeleton?: any[];
+  // Normalized room coordinates
+  roomX?: number; // -1 (left) to 1 (right)
+  roomY?: number; // 0 (down) to 1 (up)
+  roomZ?: number; // 0 (near) to 1 (far)
+}
+
+export interface TrackedPlayerPoint {
+  id: number;
+  x: number; // -1 to 1
+  y: number; // 0 (down) to 1 (up)
+  z: number; // 0 (near) to 1 (far)
+  motion: number; // 0 to 1
+  action: boolean;
 }
 
 export interface WiFiTelemetry {
@@ -36,14 +55,21 @@ export interface WiFiTelemetry {
   statusText: string;
   fps: number;
   persons: WiFiPerson[];
+  trackedPersons: WiFiPerson[]; // Active filtered group (selected person/persons)
   primaryPerson?: WiFiPerson;
-  lockedPersonId: number | null;
-  movementScore: number; // 0 to 1+
+  selectedPersonIds: number[]; // Empty = Auto; [1] or [1, 2] = locked group
+  movementScore: number; // 0 to 1 instant human motion
   roomX: number; // -1 (left) to 1 (right)
   roomY: number; // 0 (down/low) to 1 (up/high)
   roomZ: number; // 0 (near) to 1 (far)
   snrDb?: number;
   channelQuality?: string;
+  humanOnly: boolean;
+  isHuman: boolean;
+  humanConfidence: number;
+  rejectedObject: boolean;
+  rejectionReason?: string;
+  ageMs?: number;
   isSimulated?: boolean;
   lastUpdated: number;
 }
@@ -86,13 +112,14 @@ export interface DetectedInput {
   faceLandmarks?: any;
   headX?: number; // -1 to 1
   mouthOpen?: boolean;
-  
+
   // WiFi CSI and Sensor Fusion extensions
   wifi?: WiFiTelemetry;
   activeMode: InputMode;
   effectiveX: number; // Unified horizontal position (-1 left to 1 right)
   effectiveY: number; // Unified vertical position (0 down/bottom to 1 up/top)
   effectiveZ: number; // Unified depth (0 near to 1 far)
-  actionTriggered: boolean; // Unified trigger (snowball fire, fruit bite, etc.)
-  motionEnergy: number; // Unified motion intensity (for shoveling, shaking)
+  trackedPlayers: TrackedPlayerPoint[]; // Real-time positions for 1 or multiple selected persons
+  actionTriggered: boolean; // Unified real-time rising-edge trigger
+  motionEnergy: number; // Unified human-verified motion intensity
 }

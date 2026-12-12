@@ -48,6 +48,7 @@ export const detectWebcam = (video: HTMLVideoElement): DetectedInput => {
     effectiveX: 0,
     effectiveY: 0.5,
     effectiveZ: 0.5,
+    trackedPlayers: [],
     actionTriggered: false,
     motionEnergy: 0,
   };
