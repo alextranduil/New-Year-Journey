@@ -92,18 +92,25 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
       streamRef.current = null;
     }
 
-    const videoConstraint: MediaTrackConstraints = deviceId
-      ? { deviceId: { exact: deviceId }, width: 1280, height: 720 }
-      : { width: 1280, height: 720, facingMode: 'user' };
-
     let stream: MediaStream;
     try {
+      const videoConstraint: MediaTrackConstraints = deviceId
+        ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        : { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' };
       stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint });
     } catch {
-      // Fallback to default camera if saved deviceId is no longer plugged in
-      stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: 1280, height: 720, facingMode: 'user' },
-      });
+      if (deviceId) {
+        // Virtual cameras like OmniCam may use custom aspect/resolutions — retry with deviceId only
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { deviceId: { exact: deviceId } },
+          });
+        } catch {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        }
+      } else {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      }
     }
 
     streamRef.current = stream;

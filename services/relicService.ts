@@ -149,7 +149,7 @@ const applyPayload = (data: any) => {
 };
 
 const pollFallback = async () => {
-  if (sseConnected && Date.now() - lastRemoteUpdate < 1200) return;
+  if (sseConnected && Date.now() - lastRemoteUpdate < 2000) return;
   try {
     const res = await fetch(RELIC_DATA_URL, { cache: 'no-store' });
     if (!res.ok) throw new Error('offline');
@@ -191,7 +191,7 @@ export const startRelicTracking = () => {
   }
 
   pollFallback();
-  pollTimer = setInterval(pollFallback, 1000);
+  pollTimer = setInterval(pollFallback, 4000);
 };
 
 export const stopRelicTracking = () => {
