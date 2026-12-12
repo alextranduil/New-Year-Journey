@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 wifi_bridge/.last_esp32_ips.json
+__pycache__/
+*.pyc
+**/secrets.h
 
 # Editor directories and files
 .vscode/*
