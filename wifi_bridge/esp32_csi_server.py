@@ -37,21 +37,28 @@ import numpy as np
 KNOWN_IPS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".last_esp32_ips.json")
 
 
+def _is_valid_esp32_ip(ip: str) -> bool:
+    return bool(ip) and not ip.startswith("sim_") and not ip.startswith("127.") and ip != "0.0.0.0"
+
+
 def _load_saved_ips() -> List[str]:
     try:
         if os.path.exists(KNOWN_IPS_FILE):
             data = json.loads(open(KNOWN_IPS_FILE, "r", encoding="utf-8").read())
             if isinstance(data, list):
-                return [str(ip) for ip in data if ip]
+                return [str(ip) for ip in data if _is_valid_esp32_ip(str(ip))]
     except Exception:
         pass
     return []
 
 
 def _save_known_ips(ips: List[str]):
+    valid = sorted(set(ip for ip in ips if _is_valid_esp32_ip(ip)))
+    if not valid:
+        return
     try:
         with open(KNOWN_IPS_FILE, "w", encoding="utf-8") as f:
-            json.dump(sorted(set(ips)), f)
+            json.dump(valid, f)
     except Exception:
         pass
 
