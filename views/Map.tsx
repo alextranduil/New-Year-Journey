@@ -1,15 +1,21 @@
 import React, { useState } from 'react';
 import { LocationData } from '../types';
 import { LOCATIONS } from '../constants';
-import { Trophy, Unlock, Lock } from 'lucide-react';
+import { Trophy, Unlock, Lock, RotateCcw } from 'lucide-react';
 
 interface MapProps {
   currentLocationId: string;
   onSelectLocation: (location: LocationData) => void;
   onOpenLeaderboard: () => void;
+  onResetGame?: () => void;
 }
 
-const Map: React.FC<MapProps> = ({ currentLocationId, onSelectLocation, onOpenLeaderboard }) => {
+const Map: React.FC<MapProps> = ({
+  currentLocationId,
+  onSelectLocation,
+  onOpenLeaderboard,
+  onResetGame,
+}) => {
   // Party Unlock toggle lets players jump straight to any new Relic / Boss / Co-op scenario
   const [partyUnlockAll, setPartyUnlockAll] = useState(true);
   const currentIndex = LOCATIONS.findIndex((l) => l.id === currentLocationId);
@@ -55,6 +61,17 @@ const Map: React.FC<MapProps> = ({ currentLocationId, onSelectLocation, onOpenLe
           <Trophy size={20} />
           <span className="font-fantasy font-bold">Leaderboard</span>
         </button>
+
+        {onResetGame && (
+          <button
+            onClick={onResetGame}
+            className="bg-rose-950/80 border border-rose-700/70 text-rose-200 px-3 py-2 rounded-lg flex items-center gap-1.5 hover:bg-rose-900 transition shadow-lg text-xs font-bold"
+            title="Start a brand-new game and clear saved progress"
+          >
+            <RotateCcw size={15} />
+            <span>New Game</span>
+          </button>
+        )}
       </div>
 
       <div className="relative w-[1100px] h-[820px] md:w-full md:h-full mx-auto my-auto p-10">

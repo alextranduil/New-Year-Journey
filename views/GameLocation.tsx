@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { LocationData, GameSettings, PlayerResult, PlayerProfile } from '../types';
 import { DEFAULT_SETTINGS } from '../constants';
 import Button from '../components/Button';
 import PlaySession from './PlaySession';
 import { ArrowLeft, Users, CheckCircle, SkipForward } from 'lucide-react';
+
+const LOC_MODE_KEY = 'nyj_location_mode_v1';
 
 interface GameLocationProps {
   location: LocationData;
@@ -13,9 +15,42 @@ interface GameLocationProps {
 }
 
 const GameLocation: React.FC<GameLocationProps> = ({ location, players, onBack, onComplete }) => {
-  const [mode, setMode] = useState<'MENU' | 'PLAY' | 'RESULTS'>('MENU');
-  const [settings, setSettings] = useState<GameSettings>(DEFAULT_SETTINGS);
+  const [mode, setMode] = useState<'MENU' | 'PLAY' | 'RESULTS'>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LOC_MODE_KEY) || 'null');
+      if (saved && saved.locationId === location.id && saved.mode === 'PLAY') {
+        return 'PLAY';
+      }
+    } catch {
+      // ignore
+    }
+    return 'MENU';
+  });
+  const [settings, setSettings] = useState<GameSettings>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LOC_MODE_KEY) || 'null');
+      if (saved && saved.settings) return { ...DEFAULT_SETTINGS, ...saved.settings };
+    } catch {
+      // ignore
+    }
+    return DEFAULT_SETTINGS;
+  });
   const [results, setResults] = useState<PlayerResult[]>([]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        LOC_MODE_KEY,
+        JSON.stringify({
+          locationId: location.id,
+          mode: mode === 'PLAY' ? 'PLAY' : 'MENU',
+          settings,
+        })
+      );
+    } catch {
+      // ignore
+    }
+  }, [location.id, mode, settings]);
 
   const handleStart = () => {
     setMode('PLAY');

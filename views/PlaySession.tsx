@@ -12,7 +12,7 @@ import { isSoundMuted, setSoundMuted, playChime } from '../services/soundService
 import MiniGameEngine from './MiniGameEngine';
 import Button from '../components/Button';
 import RelicStatusBar from '../components/RelicStatusBar';
-import { X, Pause, Play, Volume2, VolumeX, Camera } from 'lucide-react';
+import { X, Pause, Play, Volume2, VolumeX, Camera, RefreshCw } from 'lucide-react';
 
 const CAMERA_STORAGE_KEY = 'nyj_camera_device_id';
 
@@ -34,6 +34,7 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
 
   // Camera device selector state
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
+  const [isScanningCameras, setIsScanningCameras] = useState(false);
   const [selectedCameraId, setSelectedCameraId] = useState<string>(
     () => localStorage.getItem(CAMERA_STORAGE_KEY) || ''
   );
@@ -122,6 +123,15 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
     }
     setCameraError(null);
     await refreshCameraList(stream);
+  };
+
+  const handleRescanCameras = async () => {
+    setIsScanningCameras(true);
+    try {
+      await refreshCameraList(streamRef.current);
+    } finally {
+      setTimeout(() => setIsScanningCameras(false), 350);
+    }
   };
 
   const handleSelectCamera = async (deviceId: string) => {
@@ -328,6 +338,7 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
         cameras={cameras}
         selectedCameraId={selectedCameraId}
         onSelectCamera={handleSelectCamera}
+        onRefreshCameras={handleRescanCameras}
       />
 
       {/* Main Game Area */}
@@ -366,10 +377,10 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
             )}
 
             {/* Quick Camera Selector right on the Ready Screen */}
-            {cameras.length > 0 && (
-              <div className="mb-5 flex items-center gap-2 bg-slate-900/90 px-4 py-2 rounded-full border border-slate-700 text-sm">
-                <Camera size={16} className="text-amber-400" />
-                <span className="text-slate-400 text-xs">Camera:</span>
+            <div className="mb-5 flex items-center gap-2 bg-slate-900/90 px-4 py-2 rounded-full border border-slate-700 text-sm">
+              <Camera size={16} className="text-amber-400 shrink-0" />
+              <span className="text-slate-400 text-xs">Camera:</span>
+              {cameras.length > 0 ? (
                 <select
                   value={selectedCameraId}
                   onChange={(e) => handleSelectCamera(e.target.value)}
@@ -381,8 +392,19 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
                     </option>
                   ))}
                 </select>
-              </div>
-            )}
+              ) : (
+                <span className="text-slate-400 text-xs font-mono">No cameras detected</span>
+              )}
+              <button
+                type="button"
+                onClick={handleRescanCameras}
+                title="Rescan cameras (pick up OmniCam / OBS / USB webcams)"
+                className="ml-1 flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs border border-slate-600 transition-colors"
+              >
+                <RefreshCw size={12} className={isScanningCameras ? 'animate-spin' : ''} />
+                <span>Rescan</span>
+              </button>
+            </div>
 
             <Button
               onClick={() => {
