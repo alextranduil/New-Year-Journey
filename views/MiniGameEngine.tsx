@@ -269,19 +269,21 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
     const srcH = video.videoHeight;
     const expanded = pipExpandedRef.current;
 
-    // Preserve exact camera aspect ratio (landscape 16:9, 4:3, portrait 9:16, etc.)
+    // Keep default PIP strictly inside the 15% right-hand margin outside the playing zone
+    const pad = 8;
+    const rightMarginW = Math.max(120, Math.floor(canvas.width * 0.15) - pad * 2);
     const maxW = expanded
-      ? Math.min(760, Math.round(canvas.width * 0.6))
-      : Math.min(420, Math.round(canvas.width * 0.34));
+      ? Math.min(520, Math.round(canvas.width * 0.36))
+      : rightMarginW;
     const maxH = expanded
-      ? Math.min(520, Math.round(canvas.height * 0.58))
-      : Math.min(300, Math.round(canvas.height * 0.34));
+      ? Math.min(380, Math.round(canvas.height * 0.44))
+      : Math.min(260, Math.round(canvas.height * 0.36));
 
+    // Preserve exact camera aspect ratio (landscape 16:9, 4:3, portrait 9:16, etc.)
     const scale = Math.min(maxW / srcW, maxH / srcH);
     const camW = Math.max(1, Math.round(srcW * scale));
     const camH = Math.max(1, Math.round(srcH * scale));
 
-    const pad = 12;
     const x = canvas.width - camW - pad;
     const y = pad + 64;
     pipRectRef.current = { x, y, w: camW, h: camH };
@@ -295,25 +297,25 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
     ctx.drawImage(video, 0, 0, srcW, srcH, 0, 0, camW, camH);
     ctx.restore();
 
-    // Border + subtle resolution badge
+    // Border + compact resolution badge that never overflows the PIP frame
     ctx.save();
     ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2;
     ctx.strokeRect(x, y, camW, camH);
 
-    const badgeText = `${srcW}×${srcH} · ${expanded ? 'Shrink' : 'Expand'}`;
-    ctx.font = '11px monospace';
+    const badgeText = expanded ? `${srcW}×${srcH} · Shrink` : `${srcW}×${srcH}`;
+    ctx.font = '10px monospace';
     const textW = ctx.measureText(badgeText).width;
-    const badgeW = textW + 12;
-    const badgeH = 18;
-    const badgeX = x + camW - badgeW - 6;
-    const badgeY = y + camH - badgeH - 6;
+    const badgeW = Math.min(camW - 6, textW + 8);
+    const badgeH = 15;
+    const badgeX = x + camW - badgeW - 3;
+    const badgeY = y + camH - badgeH - 3;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
     ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
     ctx.fillStyle = '#fde68a';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(badgeText, badgeX + 6, badgeY + badgeH / 2);
+    ctx.fillText(badgeText, badgeX + 4, badgeY + badgeH / 2, badgeW - 6);
     ctx.restore();
   };
 
