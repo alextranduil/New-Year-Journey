@@ -53,6 +53,16 @@ export interface TrackedPlayerPoint {
 export interface WiFiTelemetry {
   connected: boolean;
   statusText: string;
+  dataSourceLabel: string; // e.g. "LIVE ESP32 (192.168.31.161)" or "VIRTUAL SIMULATOR"
+  sourceType: 'esp32_udp' | 'simulator' | 'offline';
+  esp32Ip?: string;
+  apName?: string;
+  packetsReceived: number;
+  rssiDbm?: number;
+  rawVariance?: number;
+  noiseFloor?: number;
+  humanBandRatio?: number;
+  calibrated?: boolean;
   fps: number;
   persons: WiFiPerson[];
   trackedPersons: WiFiPerson[]; // Active filtered group (selected person/persons)

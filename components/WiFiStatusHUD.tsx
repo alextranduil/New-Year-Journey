@@ -22,8 +22,9 @@ import {
   Users,
   ShieldCheck,
   ShieldAlert,
+  Router,
 } from 'lucide-react';
-import Room3DMap from './Room3DMap';
+import Room3DMap, { RoomSensorLayout } from './Room3DMap';
 
 interface WiFiStatusHUDProps {
   mode: InputMode;
@@ -39,6 +40,7 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
   const [isExpanded, setIsExpanded] = useState(true);
   const [isFullModal, setIsFullModal] = useState(false);
   const [calibrating, setCalibrating] = useState(false);
+  const [sensorLayout, setSensorLayout] = useState<RoomSensorLayout>('LEFT_RIGHT');
   const isSim = getWiFiSimulation();
 
   const cycleMode = () => {
@@ -49,6 +51,10 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
 
   const toggleSimulation = () => {
     setWiFiSimulation(!isSim);
+  };
+
+  const toggleSensorLayout = () => {
+    setSensorLayout((prev) => (prev === 'LEFT_RIGHT' ? 'FRONT_BACK' : 'LEFT_RIGHT'));
   };
 
   const handleCalibrate = async () => {
@@ -106,7 +112,7 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
                 : telemetry.connected
                 ? telemetry.isSimulated
                   ? `Sim (${telemetry.trackedPersons.length}/${telemetry.persons.length}P)`
-                  : `${telemetry.trackedPersons.length}/${telemetry.persons.length}P · ${telemetry.fps} FPS`
+                  : `ESP32 · ${telemetry.fps} FPS`
                 : 'CSI Offline'}
             </span>
             <Box size={11} className="opacity-75" />
@@ -126,9 +132,9 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
           </button>
         </div>
 
-        {/* Expanded Interactive 3D Room Map, Multi-Person Selector & Human Shield */}
+        {/* Expanded Interactive 3D Room Map, Router Button, Calibrate & Live Data Inspector */}
         {isExpanded && mode !== 'CAMERA_ONLY' && (
-          <div className="bg-slate-900/95 backdrop-blur-lg border border-slate-700/80 p-3 rounded-xl shadow-2xl text-xs w-72 animate-fade-in">
+          <div className="bg-slate-900/95 backdrop-blur-lg border border-slate-700/80 p-3 rounded-xl shadow-2xl text-xs w-80 animate-fade-in">
             <div className="flex justify-between items-center mb-2 pb-1 border-b border-slate-800 text-slate-300">
               <span className="font-bold flex items-center gap-1.5 text-cyan-400">
                 <Box size={13} /> 3D Live Map
@@ -156,13 +162,6 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
                   <span>{telemetry.humanOnly ? 'Human' : 'All'}</span>
                 </button>
                 <button
-                  onClick={handleCalibrate}
-                  className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-cyan-300 border border-slate-700"
-                  title="Stand still and click to zero 3D baseline"
-                >
-                  <RefreshCw size={10} className={calibrating ? 'animate-spin' : ''} />
-                </button>
-                <button
                   onClick={() => setIsFullModal(true)}
                   className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
                   title="Open Full-Room 3D Group Selector"
@@ -172,6 +171,61 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
               </div>
             </div>
 
+            {/* Live Data Source Transparency Strip */}
+            <div
+              className={`mb-2 px-2 py-1.5 rounded-lg border text-[10px] leading-tight ${
+                telemetry.sourceType === 'esp32_udp'
+                  ? 'bg-emerald-950/50 border-emerald-800/80 text-emerald-200'
+                  : telemetry.sourceType === 'simulator'
+                  ? 'bg-blue-950/60 border-blue-800/80 text-blue-200'
+                  : 'bg-rose-950/50 border-rose-800/80 text-rose-200'
+              }`}
+            >
+              <div className="font-bold flex items-center justify-between">
+                <span>DATA: {telemetry.dataSourceLabel}</span>
+                <span>{telemetry.calibrated ? '✓ Zeroed' : 'Uncalibrated'}</span>
+              </div>
+              <div className="text-[9px] opacity-80 mt-0.5 flex flex-wrap justify-between gap-x-2">
+                <span>AP: {telemetry.apName || 'TP-LINK_A70C08'}</span>
+                <span>RSSI: {telemetry.rssiDbm != null ? `${Math.round(telemetry.rssiDbm)}dBm` : '--'}</span>
+                <span>Pkts: {telemetry.packetsReceived}</span>
+              </div>
+              {telemetry.rawVariance != null && (
+                <div className="text-[9px] opacity-75 mt-0.5 flex justify-between">
+                  <span>
+                    Var: {telemetry.rawVariance.toFixed(4)} / Flr:{' '}
+                    {(telemetry.noiseFloor ?? 0).toFixed(4)}
+                  </span>
+                  <span>
+                    HumanBand:{' '}
+                    {telemetry.humanBandRatio != null
+                      ? `${Math.round(telemetry.humanBandRatio * 100)}%`
+                      : '--'}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Prominent Action Row: CALIBRATE + ROUTER PLACEMENT BUTTON */}
+            <div className="grid grid-cols-2 gap-1.5 mb-2">
+              <button
+                onClick={handleCalibrate}
+                className="flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[11px] shadow transition-colors"
+                title="Stand still for 2 seconds and click to calibrate your room baseline"
+              >
+                <RefreshCw size={12} className={calibrating ? 'animate-spin' : ''} />
+                <span>{calibrating ? 'Calibrating...' : 'Calibrate'}</span>
+              </button>
+              <button
+                onClick={toggleSensorLayout}
+                className="flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg bg-emerald-900/80 hover:bg-emerald-800 text-emerald-200 border border-emerald-600/70 font-bold text-[11px] transition-colors"
+                title="Click to switch Router ↔ ESP32 room placement (Left/Right vs Front/Back)"
+              >
+                <Router size={12} />
+                <span>{sensorLayout === 'LEFT_RIGHT' ? 'AP: L ↔ R' : 'AP: F ↔ B'}</span>
+              </button>
+            </div>
+
             {/* Object Rejection Banner */}
             {telemetry.rejectedObject && (
               <div className="mb-2 px-2 py-1 rounded bg-amber-950/90 border border-amber-700/80 text-[10px] text-amber-200">
@@ -179,16 +233,21 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
               </div>
             )}
 
-            {/* Interactive 3D Perspective Map (Zero Stale Trail) */}
+            {/* Interactive 3D Perspective Map (with clickable Router, ESP32 & Person nodes) */}
             <div className="mb-2">
               <Room3DMap
                 persons={telemetry.persons}
                 selectedPersonIds={selIds}
                 motionEnergy={telemetry.movementScore}
                 connected={telemetry.connected}
+                apName={telemetry.apName || 'TP-LINK_A70C08'}
+                dataSourceLabel={telemetry.dataSourceLabel}
+                rssiDbm={telemetry.rssiDbm}
+                layout={sensorLayout}
                 onTogglePerson={toggleSelectedPersonId}
-                width={260}
-                height={160}
+                onRouterClick={toggleSensorLayout}
+                width={290}
+                height={170}
               />
             </div>
 
@@ -314,10 +373,11 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
             <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
               <div>
                 <h3 className="text-base font-bold text-cyan-400 flex items-center gap-2">
-                  <Box size={18} /> Full 3D Room · Multi-Person Selector
+                  <Box size={18} /> Full 3D Room · Router & Multi-Person Control
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Click one or multiple people in the 3D room (or below) to track ONLY them in real time
+                  Source: <span className="text-emerald-300">{telemetry.dataSourceLabel}</span> ·
+                  Click Router/ESP32 to flip layout · Click Person(s) to lock
                 </p>
               </div>
               <button
@@ -333,7 +393,12 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
               selectedPersonIds={selIds}
               motionEnergy={telemetry.movementScore}
               connected={telemetry.connected}
+              apName={telemetry.apName || 'TP-LINK_A70C08'}
+              dataSourceLabel={telemetry.dataSourceLabel}
+              rssiDbm={telemetry.rssiDbm}
+              layout={sensorLayout}
               onTogglePerson={toggleSelectedPersonId}
+              onRouterClick={toggleSensorLayout}
               width={640}
               height={360}
             />
@@ -374,6 +439,13 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
 
               <div className="flex items-center gap-2">
                 <button
+                  onClick={toggleSensorLayout}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-900/80 hover:bg-emerald-800 text-xs text-emerald-200 border border-emerald-600/70 flex items-center gap-1.5 font-bold"
+                >
+                  <Router size={13} />
+                  <span>{sensorLayout === 'LEFT_RIGHT' ? 'Router: L ↔ R' : 'Router: F ↔ B'}</span>
+                </button>
+                <button
                   onClick={handleToggleHumanOnly}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 ${
                     telemetry.humanOnly
@@ -382,14 +454,14 @@ export const WiFiStatusHUD: React.FC<WiFiStatusHUDProps> = ({
                   }`}
                 >
                   <ShieldCheck size={13} />
-                  <span>{telemetry.humanOnly ? 'Human-Only: ON' : 'Human-Only: OFF'}</span>
+                  <span>{telemetry.humanOnly ? 'Human: ON' : 'Human: OFF'}</span>
                 </button>
                 <button
                   onClick={handleCalibrate}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 border border-slate-700 flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs text-white font-bold flex items-center gap-1.5 shadow"
                 >
                   <RefreshCw size={12} className={calibrating ? 'animate-spin' : ''} />
-                  <span>{calibrating ? 'Zeroing...' : 'Zero Room'}</span>
+                  <span>{calibrating ? 'Calibrating...' : 'Calibrate Baseline'}</span>
                 </button>
               </div>
             </div>

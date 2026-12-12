@@ -14,6 +14,9 @@ let humanOnlyEnabled = true;
 let currentTelemetry: WiFiTelemetry = {
   connected: false,
   statusText: 'Connecting to Real-Time WiFi CSI Stream...',
+  dataSourceLabel: 'OFFLINE (No CSI Data)',
+  sourceType: 'offline',
+  packetsReceived: 0,
   fps: 0,
   persons: [],
   trackedPersons: [],
@@ -203,6 +206,21 @@ const applyBridgePayload = (data: any) => {
       : rejectedObject
       ? `Non-Human Filtered (${data.rejection_reason || 'Object'})`
       : `LIVE (${trackedPersons.length}/${persons.length} tracked · ${Math.round(data.fps || 0)} FPS)`,
+    dataSourceLabel: isWaitingForEsp32
+      ? 'WAITING FOR ESP32 (UDP :5566)'
+      : `LIVE ESP32 (${data.last_sender || 'UDP'})`,
+    sourceType: isWaitingForEsp32 ? 'offline' : 'esp32_udp',
+    esp32Ip: data.last_sender || undefined,
+    apName: data.ap_name || 'TP-LINK_A70C08',
+    packetsReceived: Number(data.packets_received || 0),
+    rssiDbm: data.signal_strength != null ? Number(data.signal_strength) : undefined,
+    rawVariance: data.metrics?.raw_variance != null ? Number(data.metrics.raw_variance) : undefined,
+    noiseFloor: data.metrics?.noise_floor != null ? Number(data.metrics.noise_floor) : undefined,
+    humanBandRatio:
+      data.environmental_analysis?.human_band_ratio != null
+        ? Number(data.environmental_analysis.human_band_ratio)
+        : undefined,
+    calibrated: Boolean(data.calibrated),
     fps: Math.round(data.fps || 0),
     persons,
     trackedPersons,
@@ -285,6 +303,16 @@ const generateSimulatedData = (): WiFiTelemetry => {
   return {
     connected: true,
     statusText: `3D Sim (${trackedPersons.length}/3 Tracked)`,
+    dataSourceLabel: 'VIRTUAL SIMULATOR (Synthetic Data)',
+    sourceType: 'simulator',
+    esp32Ip: 'virtual-sim',
+    apName: 'Virtual AP',
+    packetsReceived: Math.floor(simulationAngle * 20),
+    rssiDbm: -45,
+    rawVariance: 0.042,
+    noiseFloor: 0.012,
+    humanBandRatio: 0.94,
+    calibrated: true,
     fps: 30,
     persons,
     trackedPersons,
@@ -333,6 +361,8 @@ const fetchWiFiFallback = async () => {
       ...currentTelemetry,
       connected: false,
       statusText: 'WiFi Bridge Offline (Run npm run wifi:esp32 or enable Sim)',
+      dataSourceLabel: 'OFFLINE (Start npm run wifi:esp32)',
+      sourceType: 'offline',
       fps: 0,
       movementScore: 0,
       trackedPersons: [],

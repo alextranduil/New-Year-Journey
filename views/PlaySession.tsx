@@ -46,11 +46,17 @@ const PlaySession: React.FC<PlaySessionProps> = ({ location, players, settings, 
     scoresRef.current = scores;
   }, [scores]);
 
-  // Subscribe to WiFi updates and start low-latency 30 Hz tracking
+  // Subscribe to WiFi updates (throttle React HUD re-renders to ~6 Hz to prevent lag;
+  // game engine & 3D canvas read live 30 Hz ref directly with zero React overhead!)
   useEffect(() => {
-    startWiFiTracking(33); // ~30 FPS real-time WiFi polling
+    startWiFiTracking(33);
+    let lastUiUpdate = 0;
     const unsubscribe = subscribeWiFiTelemetry((telemetry) => {
-      setWifiTelemetry(telemetry);
+      const now = performance.now();
+      if (now - lastUiUpdate >= 150) {
+        lastUiUpdate = now;
+        setWifiTelemetry(telemetry);
+      }
     });
 
     return () => {

@@ -1,12 +1,20 @@
 import React, { useEffect, useRef } from 'react';
 import { WiFiPerson } from '../types';
+import { getLatestWiFiTelemetry } from '../services/wifiService';
+
+export type RoomSensorLayout = 'LEFT_RIGHT' | 'FRONT_BACK';
 
 interface Room3DMapProps {
   persons: WiFiPerson[];
   selectedPersonIds: number[]; // Empty = Auto (first person); non-empty = locked group
   motionEnergy: number; // 0 to 1
   connected: boolean;
+  apName?: string;
+  dataSourceLabel?: string;
+  rssiDbm?: number;
+  layout?: RoomSensorLayout;
   onTogglePerson?: (personId: number) => void;
+  onRouterClick?: () => void;
   width?: number;
   height?: number;
 }
@@ -23,12 +31,17 @@ export const Room3DMap: React.FC<Room3DMapProps> = ({
   selectedPersonIds,
   motionEnergy,
   connected,
+  apName = 'TP-LINK_A70C08',
+  dataSourceLabel = '',
+  rssiDbm,
+  layout = 'LEFT_RIGHT',
   onTogglePerson,
+  onRouterClick,
   width = 260,
   height = 176,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const hitTargetsRef = useRef<Array<{ id: number; x: number; y: number; r: number }>>([]);
+  const hitTargetsRef = useRef<Array<{ kind: 'person' | 'router'; id: number; x: number; y: number; r: number }>>([]);
   const rotRef = useRef({
     yaw: -0.58,
     pitch: 0.42,
@@ -37,11 +50,29 @@ export const Room3DMap: React.FC<Room3DMapProps> = ({
     lastX: 0,
     lastY: 0,
   });
-  const latestRef = useRef({ persons, selectedPersonIds, motionEnergy, connected });
+  const latestRef = useRef({
+    persons,
+    selectedPersonIds,
+    motionEnergy,
+    connected,
+    apName,
+    dataSourceLabel,
+    rssiDbm,
+    layout,
+  });
 
   useEffect(() => {
-    latestRef.current = { persons, selectedPersonIds, motionEnergy, connected };
-  }, [persons, selectedPersonIds, motionEnergy, connected]);
+    latestRef.current = {
+      persons,
+      selectedPersonIds,
+      motionEnergy,
+      connected,
+      apName,
+      dataSourceLabel,
+      rssiDbm,
+      layout,
+    };
+  }, [persons, selectedPersonIds, motionEnergy, connected, apName, dataSourceLabel, rssiDbm, layout]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -50,6 +81,7 @@ export const Room3DMap: React.FC<Room3DMapProps> = ({
     if (!ctx) return;
 
     let rafId = 0;
+    let lastDraw = 0;
 
     const project = (x: number, y: number, z: number): [number, number] => {
       const { yaw, pitch } = rotRef.current;
@@ -61,10 +93,10 @@ export const Room3DMap: React.FC<Room3DMapProps> = ({
       const rx = x * cy - z * sy;
       const rz = x * sy + z * cy;
       const ry = (y - 0.5) * cp - rz * sp;
-      const depth = (y - 0.5) * sp + rz * cp + 3.45;
-      const scale = (Math.min(width, height) * 1.18) / Math.max(0.8, depth);
+      const depth = (y - 0.5) * sp + rz * cp + 3.55;
+      const scale = (Math.min(width, height) * 1.15) / Math.max(0.8, depth);
 
-      return [width / 2 + rx * scale, height / 2 - ry * scale + 6];
+      return [width / 2 + rx * scale, height / 2 - ry * scale + 4];
     };
 
     const drawLine3 = (
@@ -87,13 +119,24 @@ export const Room3DMap: React.FC<Room3DMapProps> = ({
       ctx.restore();
     };
 
-    const render = () => {
+    const render = (nowTs = 0) => {
+      rafId = requestAnimationFrame(render);
+      // Cap 3D map canvas to ~20 FPS (50ms) so it never fights MediaPipe/game canvas for GPU
+      if (nowTs - lastDraw < 48) return;
+      lastDraw = nowTs;
+
+      // Read live telemetry directly (bypasses React throttle for instant real-time dot!)
+      const live = getLatestWiFiTelemetry();
       const {
-        persons: currPersons,
-        selectedPersonIds: selIds,
-        motionEnergy: energy,
-        connected: isLive,
+        apName: routerName,
+        layout: sensorLayout,
       } = latestRef.current;
+      const currPersons = live.persons;
+      const selIds = live.selectedPersonIds || [];
+      const energy = live.movementScore;
+      const isLive = live.connected;
+      const srcLabel = live.dataSourceLabel;
+      const rssi = live.rssiDbm;
 
       ctx.clearRect(0, 0, width, height);
 
@@ -112,8 +155,8 @@ export const Room3DMap: React.FC<Room3DMapProps> = ({
 
       // Floor Grid (Y = 0)
       for (let i = -1; i <= 1.001; i += 0.5) {
-        drawLine3([i, 0, -1], [i, 0, 1], 'rgba(56, 189, 248, 0.16)', 1);
-        drawLine3([-1, 0, i], [1, 0, i], 'rgba(56, 189, 248, 0.16)', 1);
+        drawLine3([i, 0, -1], [i, 0, 1], 'rgba(56, 189, 248, 0.14)', 1);
+        drawLine3([-1, 0, i], [1, 0, i], 'rgba(56, 189, 248, 0.14)', 1);
       }
 
       // 3D Room Bounding Box
@@ -126,44 +169,89 @@ export const Room3DMap: React.FC<Room3DMapProps> = ({
         [4, 5], [5, 6], [6, 7], [7, 4],
         [0, 4], [1, 5], [2, 6], [3, 7],
       ];
-      edges.forEach(([a, b]) => drawLine3(c[a], c[b], 'rgba(148, 163, 184, 0.3)', 1));
+      edges.forEach(([a, b]) => drawLine3(c[a], c[b], 'rgba(148, 163, 184, 0.28)', 1));
 
       // Colored Axis Guides
-      drawLine3([-1, 0, -1], [1, 0, -1], 'rgba(248, 113, 113, 0.65)', 1.5);
-      drawLine3([-1, 0, -1], [-1, 1, -1], 'rgba(74, 222, 128, 0.75)', 1.5);
-      drawLine3([-1, 0, -1], [-1, 0, 1], 'rgba(96, 165, 250, 0.65)', 1.5);
+      drawLine3([-1, 0, -1], [1, 0, -1], 'rgba(248, 113, 113, 0.55)', 1.3);
+      drawLine3([-1, 0, -1], [-1, 1, -1], 'rgba(74, 222, 128, 0.65)', 1.3);
+      drawLine3([-1, 0, -1], [-1, 0, 1], 'rgba(96, 165, 250, 0.55)', 1.3);
 
       const fontSize = width > 360 ? 11 : 9;
       ctx.font = `bold ${fontSize}px monospace`;
       const [lx, ly] = project(1.12, 0, -1);
       ctx.fillStyle = '#f87171';
-      ctx.fillText('X (L/R)', lx - 10, ly + 3);
+      ctx.fillText('X', lx - 3, ly + 3);
       const [ux, uy] = project(-1, 1.14, -1);
       ctx.fillStyle = '#4ade80';
-      ctx.fillText('UP (Y)', ux - 14, uy);
+      ctx.fillText('UP(Y)', ux - 12, uy);
       const [zx, zy] = project(-1, 0, 1.15);
       ctx.fillStyle = '#60a5fa';
-      ctx.fillText('Z (DEPTH)', zx - 12, zy + 3);
+      ctx.fillText('Z', zx - 3, zy + 3);
 
-      // ESP32 Sensor Beacon
-      const [ex, ey] = project(0, 0.2, -1);
-      const pulse = (Date.now() / 35) % 14;
-      ctx.strokeStyle = `rgba(245, 158, 11, ${(1 - pulse / 14) * 0.6})`;
+      // Router AP & ESP32 on opposite sides + glowing Fresnel Wi-Fi Sensing Beam
+      const apPos: [number, number, number] =
+        sensorLayout === 'LEFT_RIGHT' ? [-1, 0.48, 0] : [0, 0.48, 1];
+      const espPos: [number, number, number] =
+        sensorLayout === 'LEFT_RIGHT' ? [1, 0.48, 0] : [0, 0.48, -1];
+
+      // Sensing Beam between Router and ESP32
+      drawLine3(
+        apPos,
+        espPos,
+        isLive ? 'rgba(16, 185, 129, 0.48)' : 'rgba(148, 163, 184, 0.25)',
+        isLive ? 2 : 1,
+        [5, 4]
+      );
+      drawLine3([apPos[0], 0, apPos[2]], apPos, 'rgba(16, 185, 129, 0.45)', 1, [2, 2]);
+      drawLine3([espPos[0], 0, espPos[2]], espPos, 'rgba(245, 158, 11, 0.45)', 1, [2, 2]);
+
+      const newHits: Array<{ kind: 'person' | 'router'; id: number; x: number; y: number; r: number }> = [];
+
+      // Clickable ROUTER (AP) Button Node in 3D
+      const [rx, ry] = project(apPos[0], apPos[1], apPos[2]);
+      const apPulse = (Date.now() / 42) % 14;
+      ctx.strokeStyle = `rgba(16, 185, 129, ${(1 - apPulse / 14) * 0.65})`;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 5 + apPulse, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#10b981';
+      ctx.strokeStyle = '#a7f3d0';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(rx, ry, width > 360 ? 7 : 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = `bold ${Math.max(8, fontSize - 1)}px monospace`;
+      ctx.fillStyle = '#6ee7b7';
+      const shortAp = routerName.length > 12 ? routerName.slice(0, 12) : routerName;
+      ctx.fillText(`📶 ${shortAp}`, rx - 24, ry - 9);
+      newHits.push({ kind: 'router', id: 0, x: rx, y: ry, r: 18 });
+
+      // ESP32 Sensor Beacon Node on Opposite Side
+      const [ex, ey] = project(espPos[0], espPos[1], espPos[2]);
+      const espPulse = ((Date.now() + 300) / 42) % 14;
+      ctx.strokeStyle = `rgba(245, 158, 11, ${(1 - espPulse / 14) * 0.6})`;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(ex, ey, 3 + pulse, 0, Math.PI * 2);
+      ctx.arc(ex, ey, 4 + espPulse, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.fillStyle = '#f59e0b';
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(ex, ey, 3.8, 0, Math.PI * 2);
+      ctx.arc(ex, ey, width > 360 ? 6.5 : 4.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+
       ctx.fillStyle = '#fde68a';
-      ctx.font = `${Math.max(8, fontSize - 1)}px monospace`;
-      ctx.fillText('ESP32', ex + 6, ey + 3);
+      ctx.fillText('ESP32', ex + 7, ey + 3);
+      newHits.push({ kind: 'router', id: 1, x: ex, y: ey, r: 16 });
 
-      const newHits: Array<{ id: number; x: number; y: number; r: number }> = [];
-
+      // Tracked Person(s) in Real Time (No stale trail)
       if (isLive && currPersons.length > 0) {
         const isGroupLocked = selIds.length > 0;
 
@@ -177,7 +265,6 @@ export const Room3DMap: React.FC<Room3DMapProps> = ({
           const isTracked = isGroupLocked ? isLocked : idx === 0;
           const pMotion = person.motion ?? (isTracked ? energy : 0);
 
-          // Real-time position ONLY (no old trails!)
           ctx.save();
           ctx.globalAlpha = isTracked ? 1.0 : 0.32;
 
@@ -243,18 +330,29 @@ export const Room3DMap: React.FC<Room3DMapProps> = ({
           ctx.fillText(tag, px + radius + 5, py + 3);
           ctx.restore();
 
-          newHits.push({ id: person.id, x: px, y: py, r: radius + 14 });
+          newHits.push({ kind: 'person', id: person.id, x: px, y: py, r: radius + 14 });
         });
       } else {
         ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
-        ctx.font = '11px monospace';
+        ctx.font = '10px monospace';
         ctx.textAlign = 'center';
         ctx.fillText('Waiting for ESP32 / Sim...', width / 2, height / 2);
         ctx.textAlign = 'left';
       }
 
+      // Live Data Source Watermark inside 3D Diagram
+      if (srcLabel) {
+        ctx.font = `${width > 360 ? 10 : 8.5}px monospace`;
+        ctx.fillStyle = srcLabel.includes('LIVE')
+          ? '#34d399'
+          : srcLabel.includes('SIM')
+          ? '#60a5fa'
+          : '#f87171';
+        const rssiTag = rssi != null ? ` · ${Math.round(rssi)}dBm` : '';
+        ctx.fillText(`● ${srcLabel}${rssiTag}`, 6, height - 6);
+      }
+
       hitTargetsRef.current = newHits;
-      rafId = requestAnimationFrame(render);
     };
 
     rafId = requestAnimationFrame(render);
@@ -283,7 +381,7 @@ export const Room3DMap: React.FC<Room3DMapProps> = ({
     const wasClick = rotRef.current.dragging && !rotRef.current.moved;
     rotRef.current.dragging = false;
 
-    if (wasClick && onTogglePerson && canvasRef.current) {
+    if (wasClick && canvasRef.current) {
       const rect = canvasRef.current.getBoundingClientRect();
       const scaleX = width / rect.width;
       const scaleY = height / rect.height;
@@ -292,7 +390,11 @@ export const Room3DMap: React.FC<Room3DMapProps> = ({
 
       for (const hit of hitTargetsRef.current) {
         if (Math.hypot(cx - hit.x, cy - hit.y) <= hit.r) {
-          onTogglePerson(hit.id);
+          if (hit.kind === 'person' && onTogglePerson) {
+            onTogglePerson(hit.id);
+          } else if (hit.kind === 'router' && onRouterClick) {
+            onRouterClick();
+          }
           return;
         }
       }
@@ -310,7 +412,7 @@ export const Room3DMap: React.FC<Room3DMapProps> = ({
       onMouseLeave={() => {
         rotRef.current.dragging = false;
       }}
-      title="Drag to rotate · Click any person(s) to toggle tracking lock"
+      title="Drag to rotate · Click Person to lock · Click Router/ESP32 to flip room layout"
       className="w-full rounded-lg border border-slate-800 cursor-grab active:cursor-grabbing block"
     />
   );

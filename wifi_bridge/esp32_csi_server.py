@@ -76,6 +76,7 @@ class NodeTracker:
         self.z: float = 1.75
         self.raw_motion: float = 0.0
         self.human_motion: float = 0.0
+        self.last_raw_var: float = 0.0
         self.doppler: float = 0.0
         self.snr_db: float = 20.0
 
@@ -265,6 +266,7 @@ class NodeTracker:
             env_delta = abs(self.spec_scalar_window[-1] - self.spec_scalar_window[-2]) * 0.45
 
         combined_var = max(0.55 * inst_energy + 0.45 * micro_var, env_delta)
+        self.last_raw_var = combined_var
         motion_ratio = max(0.0, (combined_var - self.noise_floor) / max(self.noise_floor * 3.5, 0.018))
         target_raw = min(1.0, math.sqrt(motion_ratio))
 
@@ -501,6 +503,7 @@ class ESP32CSIManager:
                 "timestamp": now,
                 "status": "active" if active else "waiting_for_esp32",
                 "source": "esp32_udp",
+                "ap_name": "TP-LINK_A70C08",
                 "packets_received": total_packets,
                 "last_sender": last_sender,
                 "calibrated": calibrated,
@@ -527,6 +530,8 @@ class ESP32CSIManager:
                     "uptime": round(now - self.start_time, 1),
                     "packet_age_s": round(min_age, 3) if min_age is not None and min_age < 900 else None,
                     "age_ms": round(min_age * 1000.0, 1) if min_age is not None and min_age < 900 else None,
+                    "raw_variance": round(primary_node.last_raw_var, 5) if primary_node else 0.0,
+                    "noise_floor": round(primary_node.noise_floor, 5) if primary_node else 0.015,
                 },
             }
 
@@ -568,12 +573,14 @@ DASHBOARD_HTML = """<!doctype html>
     </div>
     <div class="row" style="margin-top:12px;">
       <button id="hbtn" class="on" onclick="toggleHuman()">🛡️ Human-Only: ON</button>
-      <button onclick="fetch('/calibrate', {method:'POST'})">Zero / Recalibrate (Stand Still)</button>
+      <button onclick="fetch('/calibrate', {method:'POST'})">🎯 Calibrate Baseline (Stand Still)</button>
+      <button class="ghost" id="layBtn" onclick="toggleLayout()">📶 Layout: Left ↔ Right</button>
       <span id="objBadge" class="badge ok">Ready</span>
     </div>
+    <div id="srcInfo" style="margin-top:8px; font-size:11px; color:#94a3b8; font-family:monospace;">Data Source: waiting...</div>
     <div class="row" style="margin-top:10px;" id="pbar"></div>
     <div style="margin-top:10px;">
-      <div class="label">Real-Time 3D Room (No Stale Trail · Drag to Rotate)</div>
+      <div class="label">Real-Time 3D Room (Router ↔ ESP32 Beam · Drag to Rotate)</div>
       <canvas id="map3d" width="740" height="300"></canvas>
     </div>
     <div style="margin-top:12px;">
@@ -590,8 +597,13 @@ DASHBOARD_HTML = """<!doctype html>
     const mapCanvas = document.getElementById('map3d');
     const mctx = mapCanvas.getContext('2d');
     let yaw = -0.55, pitch = 0.42, dragging = false, lx = 0, ly = 0;
-    let humanOnly = true, selectedIds = [];
+    let humanOnly = true, selectedIds = [], layoutLR = true;
     const COLORS = ['#22d3ee', '#c084fc', '#fb7185', '#fbbf24'];
+
+    function toggleLayout() {
+      layoutLR = !layoutLR;
+      document.getElementById('layBtn').textContent = layoutLR ? '📶 Layout: Left ↔ Right' : '📶 Layout: Front ↔ Back';
+    }
 
     mapCanvas.addEventListener('mousedown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
     window.addEventListener('mouseup', () => dragging = false);
@@ -637,9 +649,23 @@ DASHBOARD_HTML = """<!doctype html>
       }
       const c = [[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1],[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]];
       [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([a,b]) => line3(c[a],c[b],'rgba(148,163,184,0.3)',1));
-      const esp = proj(0, 0.2, -1);
-      mctx.fillStyle = '#f59e0b'; mctx.beginPath(); mctx.arc(esp[0], esp[1], 5, 0, Math.PI*2); mctx.fill();
-      mctx.font = 'bold 11px monospace'; mctx.fillStyle = '#fde68a'; mctx.fillText('ESP32', esp[0]+7, esp[1]+4);
+
+      // Router AP & ESP32 on opposite sides + glowing Fresnel Wi-Fi beam
+      const apPos = layoutLR ? [-1, 0.45, 0] : [0, 0.45, 1];
+      const espPos = layoutLR ? [1, 0.45, 0] : [0, 0.45, -1];
+      line3(apPos, espPos, 'rgba(56,189,248,0.45)', 2, [6, 5]);
+      line3([apPos[0], 0, apPos[2]], apPos, 'rgba(16,185,129,0.5)', 1.2, [2, 2]);
+      line3([espPos[0], 0, espPos[2]], espPos, 'rgba(245,158,11,0.5)', 1.2, [2, 2]);
+
+      const ap = proj(apPos[0], apPos[1], apPos[2]);
+      mctx.fillStyle = '#10b981'; mctx.beginPath(); mctx.arc(ap[0], ap[1], 7, 0, Math.PI*2); mctx.fill();
+      mctx.strokeStyle = '#6ee7b7'; mctx.lineWidth = 2; mctx.stroke();
+      mctx.font = 'bold 11px monospace'; mctx.fillStyle = '#6ee7b7'; mctx.fillText('ROUTER (TP-LINK)', ap[0]-42, ap[1]-11);
+
+      const esp = proj(espPos[0], espPos[1], espPos[2]);
+      mctx.fillStyle = '#f59e0b'; mctx.beginPath(); mctx.arc(esp[0], esp[1], 7, 0, Math.PI*2); mctx.fill();
+      mctx.strokeStyle = '#fde68a'; mctx.lineWidth = 2; mctx.stroke();
+      mctx.fillStyle = '#fde68a'; mctx.fillText('ESP32', esp[0]+9, esp[1]+4);
 
       (persons || []).forEach((person, idx) => {
         const p = person.position || [0,1,1.75];
@@ -684,6 +710,16 @@ DASHBOARD_HTML = """<!doctype html>
       const pct = Math.round((d.movement_score || 0) * 100);
       document.getElementById('mot').textContent = pct + '%';
       document.getElementById('mbar').style.width = pct + '%';
+      const rv = d.metrics && d.metrics.raw_variance != null ? d.metrics.raw_variance : 0;
+      const nf = d.metrics && d.metrics.noise_floor != null ? d.metrics.noise_floor : 0;
+      const hbr = d.environmental_analysis && d.environmental_analysis.human_band_ratio != null ? Math.round(d.environmental_analysis.human_band_ratio * 100) : 100;
+      document.getElementById('srcInfo').textContent =
+        'SOURCE: ' + (d.csi_active ? 'LIVE ESP32 (' + (d.last_sender || '?') + ')' : 'WAITING') +
+        ' · AP: ' + (d.ap_name || 'TP-LINK_A70C08') +
+        ' · Pkts: ' + (d.packets_received || 0) +
+        ' · RawVar: ' + rv.toFixed(4) + ' / Floor: ' + nf.toFixed(4) +
+        ' · HumanBand: ' + hbr + '%' +
+        ' · Calibrated: ' + (d.calibrated ? 'YES' : 'NO');
 
       const pbar = document.getElementById('pbar');
       pbar.innerHTML = '<button class="' + (selectedIds.length === 0 ? 'on' : 'ghost') + '" onclick="togglePerson(0)">Auto</button>' +
