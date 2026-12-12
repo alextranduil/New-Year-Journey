@@ -88,11 +88,10 @@ const getPointerXY = (canvas: HTMLCanvasElement, input: DetectedInput | null) =>
       hasCam: true,
     };
   }
-  const ex = input?.effectiveX ?? input?.headX ?? 0;
-  const ey = input?.effectiveY ?? 0.5;
+  const hx = input?.headX ?? 0;
   return {
-    x: ((ex + 1) / 2) * canvas.width,
-    y: (1 - ey) * canvas.height,
+    x: (0.5 + hx * 0.8) * canvas.width,
+    y: canvas.height * 0.5,
     hasCam: Boolean(input?.faceLandmarks),
   };
 };
@@ -539,9 +538,8 @@ export const playIceStatuesGame = (
     state.prevLM = { x: n.x, y: n.y };
   }
 
-  const wifi1D = input?.wifi?.connected && !input.wifi.rejectedObject ? input.wifi.movementScore : 0;
   const relicTap = input?.relic?.bootTap ? 0.9 : 0;
-  const rawMove = Math.min(1, Math.max(camDelta, wifi1D, relicTap));
+  const rawMove = Math.min(1, Math.max(camDelta, relicTap));
   state.visualMotion = 0.45 * rawMove + 0.55 * state.visualMotion;
 
   // Ice Queen visual
@@ -846,8 +844,9 @@ export const playFrostDragonGame = (
   }
   // PHASE 2: Charge the Crystal of Midnight
   else if (phase === 2) {
-    if (relic?.bootTap || relic?.touch1 || relic?.touch2 || input?.motionEnergy > 0.35) {
-      state.charge += relic?.bootTap ? 16 : 2.2;
+    const hasHandWave = Boolean(input?.landmarks && input.landmarks.length > 0);
+    if (relic?.bootTap || relic?.touch1 || relic?.touch2 || hasHandWave) {
+      state.charge += relic?.bootTap ? 16 : 1.8;
     }
     const r = 35 + (state.charge / 100) * 65;
     ctx.strokeStyle = '#facc15';

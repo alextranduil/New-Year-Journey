@@ -1,5 +1,6 @@
 import { GestureType, DetectedInput } from '../types';
 import { FilesetResolver, HandLandmarker, FaceLandmarker } from '@mediapipe/tasks-vision';
+import { createEmptyRelicState } from './relicService';
 
 let handLandmarker: HandLandmarker | null = null;
 let faceLandmarker: FaceLandmarker | null = null;
@@ -44,13 +45,7 @@ export const detectWebcam = (video: HTMLVideoElement): DetectedInput => {
     landmarks: [],
     headX: 0,
     mouthOpen: false,
-    activeMode: 'CAMERA_ONLY',
-    effectiveX: 0,
-    effectiveY: 0.5,
-    effectiveZ: 0.5,
-    trackedPlayers: [],
-    actionTriggered: false,
-    motionEnergy: 0,
+    relic: createEmptyRelicState(),
   };
 
   if (!handLandmarker || !faceLandmarker || !video.videoWidth) return result;

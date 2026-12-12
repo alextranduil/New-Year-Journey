@@ -166,8 +166,8 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
         case 'castle': playCastleGame(ctx, canvas, input); break;
       }
 
-      // --- PIP CAMERA & WIFI RF VISUALIZER ---
-      drawPipCamera(ctx, canvas, videoElement, input);
+      // --- PIP CAMERA ---
+      drawPipCamera(ctx, canvas, videoElement);
 
       animationId = requestAnimationFrame(render);
     };
@@ -250,109 +250,31 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
 
   // ==========================================
   // ==========================================
-  // HELPER: Camera PIP & WiFi RF Visualizer
+  // HELPER: Camera PIP
   // ==========================================
   const drawPipCamera = (
-    ctx: CanvasRenderingContext2D, 
-    canvas: HTMLCanvasElement, 
-    video: HTMLVideoElement | null, 
-    input: DetectedInput | null
+    ctx: CanvasRenderingContext2D,
+    canvas: HTMLCanvasElement,
+    video: HTMLVideoElement | null
   ) => {
+    if (!video || video.videoWidth <= 0) return;
     const camW = 160;
     const camH = 120;
     const pad = 10;
     const x = canvas.width - camW - pad;
-    const y = pad + 60; // Below top bar
+    const y = pad + 60;
 
-    if (video && video.videoWidth > 0 && input?.activeMode !== 'WIFI_ONLY') {
-      ctx.save();
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(x, y, camW, camH);
-      ctx.beginPath();
-      ctx.rect(x, y, camW, camH);
-      ctx.clip();
-      ctx.translate(x + camW, y);
-      ctx.scale(-1, 1);
-      ctx.drawImage(video, 0, 0, camW, camH);
-      ctx.restore();
-    } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
-      // Draw WiFi CSI PiP Display when camera is off or in WiFi mode
-      ctx.save();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-      ctx.strokeStyle = '#06b6d4';
-      ctx.lineWidth = 2;
-      ctx.fillRect(x, y, camW, camH);
-      ctx.strokeRect(x, y, camW, camH);
-
-      // Grid
-      ctx.strokeStyle = 'rgba(6, 182, 212, 0.15)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(x + camW / 2, y); ctx.lineTo(x + camW / 2, y + camH);
-      ctx.moveTo(x, y + camH / 2); ctx.lineTo(x + camW, y + camH / 2);
-      ctx.stroke();
-
-      // WiFi CSI 3D Header
-      ctx.font = '10px monospace';
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillText('📡 3D MAP (X,Y,Z)', x + 8, y + 14);
-
-      // Mini Isometric 3D Room Projection
-      const rx = Math.max(-1, Math.min(1, input.effectiveX));
-      const ry = Math.max(0, Math.min(1, input.effectiveY ?? 0.5));
-      const rz = Math.max(-1, Math.min(1, (input.effectiveZ ?? 0.5) * 2 - 1));
-
-      const p3 = (ix: number, iy: number, iz: number): [number, number] => {
-        const sx = x + camW / 2 + (ix * 0.85 - iz * 0.42) * 34;
-        const sy = y + camH * 0.64 - iy * 36 + (ix * 0.18 + iz * 0.35) * 22;
-        return [sx, sy];
-      };
-
-      // Floor square + ceiling corners
-      const f0 = p3(-1, 0, -1), f1 = p3(1, 0, -1), f2 = p3(1, 0, 1), f3 = p3(-1, 0, 1);
-      const t0 = p3(-1, 1, -1), t1 = p3(1, 1, -1), t2 = p3(1, 1, 1), t3 = p3(-1, 1, 1);
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(f0[0], f0[1]); ctx.lineTo(f1[0], f1[1]); ctx.lineTo(f2[0], f2[1]); ctx.lineTo(f3[0], f3[1]); ctx.closePath();
-      ctx.moveTo(t0[0], t0[1]); ctx.lineTo(t1[0], t1[1]); ctx.lineTo(t2[0], t2[1]); ctx.lineTo(t3[0], t3[1]); ctx.closePath();
-      ctx.moveTo(f0[0], f0[1]); ctx.lineTo(t0[0], t0[1]);
-      ctx.moveTo(f1[0], f1[1]); ctx.lineTo(t1[0], t1[1]);
-      ctx.moveTo(f2[0], f2[1]); ctx.lineTo(t2[0], t2[1]);
-      ctx.moveTo(f3[0], f3[1]); ctx.lineTo(t3[0], t3[1]);
-      ctx.stroke();
-
-      // Floor shadow & vertical height drop-line
-      const [shX, shY] = p3(rx, 0, rz);
-      const [px, py] = p3(rx, ry, rz);
-      ctx.strokeStyle = '#4ade80';
-      ctx.beginPath();
-      ctx.moveTo(shX, shY);
-      ctx.lineTo(px, py);
-      ctx.stroke();
-
-      ctx.fillStyle = '#22d3ee';
-      ctx.beginPath();
-      ctx.arc(px, py, 4, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Pulsing RF Waves
-      const pulse = (Date.now() / 250) % 14;
-      ctx.strokeStyle = 'rgba(34, 211, 238, 0.5)';
-      ctx.beginPath();
-      ctx.arc(px, py, 4 + pulse, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '8px monospace';
-      ctx.fillText(
-        `X:${rx.toFixed(1)} Y:${ry.toFixed(1)} Z:${(input.effectiveZ ?? 0.5).toFixed(1)}`,
-        x + 8,
-        y + camH - 5
-      );
-      ctx.restore();
-    }
+    ctx.save();
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x, y, camW, camH);
+    ctx.beginPath();
+    ctx.rect(x, y, camW, camH);
+    ctx.clip();
+    ctx.translate(x + camW, y);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0, camW, camH);
+    ctx.restore();
   };
 
   // ==========================================
@@ -401,48 +323,6 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
               grid.forEach((cell: any) => {
                   if (cell.type === 'snow') {
                       if (hx > cell.x && hx < cell.x + cell.w && hy > cell.y && hy < cell.y + cell.h) {
-                          cell.type = 'cleared';
-                          onScore(pointsPerAction);
-                      }
-                  }
-              });
-          });
-      }
-
-      // WiFi CSI 3D Real-Time RF Wave Shovel(s) — tracks 1 or multiple selected persons simultaneously!
-      if ((input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') && (!input?.landmarks || input.landmarks.length === 0 || input.activeMode === 'HYBRID')) {
-          const palette = ['#38bdf8', '#c084fc', '#fb7185', '#fbbf24'];
-          const playersToDraw =
-            input.trackedPlayers && input.trackedPlayers.length > 0
-              ? input.trackedPlayers
-              : [{ id: 1, x: input.effectiveX, y: input.effectiveY ?? 0.5, z: input.effectiveZ ?? 0.5, motion: input.motionEnergy, action: input.actionTriggered }];
-
-          playersToDraw.forEach((tp, idx) => {
-              const wx = ((tp.x + 1) / 2) * canvas.width;
-              const wy = (1 - tp.y) * canvas.height;
-              const proximityBoost = (1 - tp.z) * 28;
-              const energyRadius = 22 + (tp.motion * 46) + proximityBoost;
-              const color = palette[idx % palette.length];
-
-              ctx.strokeStyle = color;
-              ctx.lineWidth = 3;
-              ctx.beginPath();
-              ctx.arc(wx, wy, energyRadius, 0, Math.PI * 2);
-              ctx.stroke();
-              ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
-              ctx.fill();
-
-              ctx.font = 'bold 13px monospace';
-              ctx.fillStyle = '#fff';
-              ctx.fillText(`P${tp.id}`, wx - 9, wy + 5);
-
-              // Only clear snow on live human motion or close proximity (no stale drift)
-              grid.forEach((cell: any) => {
-                  if (cell.type === 'snow') {
-                      const cx = cell.x + cell.w / 2;
-                      const cy = cell.y + cell.h / 2;
-                      const dist = Math.hypot(wx - cx, wy - cy);
-                      if (dist < energyRadius + 14) {
                           cell.type = 'cleared';
                           onScore(pointsPerAction);
                       }
@@ -606,7 +486,7 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           if (Math.abs(hy - cy) > 40) dy = (hy - cy) > 0 ? 1 : -1;
 
           const g = input.gestures[0];
-          if (g === GestureType.CLOSED_FIST) action = 'knock';
+          if (g === GestureType.CLOSED_FIST || input.relic?.boot) action = 'knock';
 
           // Control Stick Visual
           ctx.strokeStyle = 'rgba(255,255,255,0.3)';
@@ -614,13 +494,6 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           ctx.moveTo(cx, cy);
           ctx.lineTo(hx, hy);
           ctx.stroke();
-      } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
-          if (Math.abs(input.effectiveX) > 0.12) dx = input.effectiveX > 0 ? 1 : -1;
-          const ry = input.effectiveY ?? 0.5;
-          // In canvas Y: negative moves UP, positive moves DOWN
-          if (ry > 0.56) dy = -1;
-          else if (ry < 0.44) dy = 1;
-          if (input.actionTriggered || input.motionEnergy > 0.55) action = 'knock';
       }
 
       // Move Player
@@ -743,12 +616,7 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
       if (input?.landmarks && input.landmarks.length > 0) {
           handX = (1 - input.landmarks[0][8].x) * canvas.width;
           handY = input.landmarks[0][8].y * canvas.height;
-          gesture = input.gestures[0];
-      } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
-          handX = ((input.effectiveX + 1) / 2) * canvas.width;
-          handY = (1 - (input.effectiveY ?? 0.5)) * canvas.height;
-          gesture = input.gestures[0];
-          if (input.actionTriggered || input.motionEnergy > 0.5) gesture = GestureType.POINTING;
+          gesture = input.relic?.boot ? GestureType.POINTING : input.gestures[0];
       }
 
       // State Machine
@@ -852,11 +720,6 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
               ball.x += (targetX - ball.x) * 0.1;
               ball.y += (targetY - ball.y) * 0.1;
           }
-      } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
-          const targetX = ((input.effectiveX + 1) / 2) * canvas.width;
-          const targetY = (1 - (input.effectiveY ?? 0.5)) * canvas.height;
-          ball.x += (targetX - ball.x) * 0.78;
-          ball.y += (targetY - ball.y) * 0.78;
       }
 
       // Draw Ball
@@ -996,14 +859,7 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           cursorY += (targetY - cursorY) * 0.2;
           gameState.current.cursor = { x: cursorX / canvas.width, y: cursorY / canvas.height };
 
-          if (input.gestures[0] === GestureType.OK_SIGN) isLassoing = true;
-      } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
-          const targetX = ((input.effectiveX + 1) / 2) * canvas.width;
-          const targetY = (1 - (input.effectiveY ?? 0.5)) * canvas.height;
-          cursorX += (targetX - cursorX) * 0.85;
-          cursorY += (targetY - cursorY) * 0.85;
-          gameState.current.cursor = { x: cursorX / canvas.width, y: cursorY / canvas.height };
-          if (input.actionTriggered || input.motionEnergy > 0.55) isLassoing = true;
+          if (input.gestures[0] === GestureType.OK_SIGN || input.relic?.boot) isLassoing = true;
       }
 
       // Draw Lasso
@@ -1121,12 +977,11 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
   };
 
   const handleShooterLogic = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, input: DetectedInput | null, icon: string, pts: number) => {
-      const palette = ['#22d3ee', '#c084fc', '#fb7185', '#fbbf24'];
-      const cursors: Array<{ x: number; y: number; shooting: boolean; label?: string; color: string }> = [];
+      let cursorX = (gameState.current.cursor?.x || 0.5) * canvas.width;
+      let cursorY = (gameState.current.cursor?.y || 0.5) * canvas.height;
+      let isShooting = false;
 
       if (input?.landmarks && input.landmarks.length > 0) {
-          let cursorX = (gameState.current.cursor?.x || 0.5) * canvas.width;
-          let cursorY = (gameState.current.cursor?.y || 0.5) * canvas.height;
           const hand = input.landmarks[0];
           const targetX = (1 - hand[8].x) * canvas.width;
           const targetY = hand[8].y * canvas.height;
@@ -1135,42 +990,16 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           gameState.current.cursor = { x: cursorX / canvas.width, y: cursorY / canvas.height };
 
           const g = input.gestures[0];
-          const isShooting = g === GestureType.POINTING || g === GestureType.GUN || Boolean(input.relic?.boot || input.relic?.bootTap);
-          cursors.push({ x: cursorX, y: cursorY, shooting: isShooting, color: isShooting ? 'red' : 'cyan' });
-      } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
-          const playersToAim =
-            input.trackedPlayers && input.trackedPlayers.length > 0
-              ? input.trackedPlayers
-              : [{ id: 1, x: input.effectiveX, y: input.effectiveY ?? 0.5, z: input.effectiveZ ?? 0.5, motion: input.motionEnergy, action: input.actionTriggered }];
-
-          playersToAim.forEach((tp, idx) => {
-              const cx = ((tp.x + 1) / 2) * canvas.width;
-              const cy = (1 - tp.y) * canvas.height;
-              const shooting = tp.action || tp.motion > 0.55;
-              cursors.push({
-                  x: cx,
-                  y: cy,
-                  shooting,
-                  label: `P${tp.id}`,
-                  color: shooting ? '#ef4444' : palette[idx % palette.length],
-              });
-          });
+          isShooting = g === GestureType.POINTING || g === GestureType.GUN || Boolean(input.relic?.boot || input.relic?.bootTap);
       }
 
-      cursors.forEach((c) => {
-          ctx.strokeStyle = c.color;
-          ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.arc(c.x, c.y, 22, 0, Math.PI * 2); ctx.stroke();
-          if (c.shooting) {
-              ctx.fillStyle = c.color;
-              ctx.beginPath(); ctx.arc(c.x, c.y, 6, 0, Math.PI * 2); ctx.fill();
-          }
-          if (c.label) {
-              ctx.font = 'bold 11px monospace';
-              ctx.fillStyle = '#fff';
-              ctx.fillText(c.label, c.x + 25, c.y + 4);
-          }
-      });
+      ctx.strokeStyle = isShooting ? 'red' : 'cyan';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cursorX, cursorY, 22, 0, Math.PI * 2); ctx.stroke();
+      if (isShooting) {
+          ctx.fillStyle = 'red';
+          ctx.beginPath(); ctx.arc(cursorX, cursorY, 6, 0, Math.PI * 2); ctx.fill();
+      }
 
       gameState.current.objects.forEach((obj: any) => {
           if (!obj.active) return;
@@ -1179,18 +1008,14 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           ctx.font = '60px Arial';
           ctx.fillText(icon, obj.x, obj.y);
 
-          if (gameState.current.scoreCooldown <= 0) {
-              for (const c of cursors) {
-                  if (!c.shooting) continue;
-                  const dist = Math.hypot(c.x - obj.x, c.y - obj.y);
-                  if (dist < 55) {
-                      obj.active = false;
-                      onScore(pts);
-                      gameState.current.scoreCooldown = 8;
-                      ctx.fillStyle = 'orange';
-                      ctx.beginPath(); ctx.arc(obj.x, obj.y, 60, 0, Math.PI * 2); ctx.fill();
-                      break;
-                  }
+          if (isShooting && gameState.current.scoreCooldown <= 0) {
+              const dist = Math.hypot(cursorX - obj.x, cursorY - obj.y);
+              if (dist < 55) {
+                  obj.active = false;
+                  onScore(pts);
+                  gameState.current.scoreCooldown = 8;
+                  ctx.fillStyle = 'orange';
+                  ctx.beginPath(); ctx.arc(obj.x, obj.y, 60, 0, Math.PI * 2); ctx.fill();
               }
           }
           if (obj.y < -50) obj.active = false;
@@ -1201,10 +1026,7 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
 
   const handleFaceEatLogic = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, input: DetectedInput | null, pts: number) => {
       const playerX = (0.5 + (input?.headX || 0) * 0.8) * canvas.width;
-      const playerY =
-        input?.activeMode !== 'CAMERA_ONLY' && input?.wifi?.connected
-          ? canvas.height * (0.86 - (input.effectiveY ?? 0.2) * 0.5)
-          : canvas.height - 150;
+      const playerY = canvas.height - 150;
 
       ctx.font = '60px Arial';
       ctx.textAlign = 'center';
@@ -1247,13 +1069,8 @@ const MiniGameEngine: React.FC<MiniGameEngineProps> = ({ locationId, isPaused, d
           handX = (1 - hand[8].x) * canvas.width;
           handY = hand[8].y * canvas.height;
           const g = input.gestures[0];
-          if (g === GestureType.CLOSED_FIST || g === GestureType.OK_SIGN) isGrabbing = true;
-          if (g === GestureType.OPEN_PALM) isOpen = true;
-      } else if (input?.wifi?.connected || input?.activeMode === 'WIFI_ONLY') {
-          handX = ((input.effectiveX + 1) / 2) * canvas.width;
-          handY = (1 - (input.effectiveY ?? 0.5)) * canvas.height;
-          if (input.actionTriggered || input.gestures[0] === GestureType.CLOSED_FIST) isGrabbing = true;
-          if (input.gestures[0] === GestureType.OPEN_PALM || input.motionEnergy > 0.6) isOpen = true;
+          if (g === GestureType.CLOSED_FIST || g === GestureType.OK_SIGN || input.relic?.boot || input.relic?.touch1) isGrabbing = true;
+          if (g === GestureType.OPEN_PALM && !input.relic?.boot) isOpen = true;
       }
 
       ctx.font = '30px Arial';

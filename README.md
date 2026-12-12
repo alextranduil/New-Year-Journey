@@ -1,121 +1,55 @@
-# 🎄 New Year Journey 🎅✨ (with WiFi 3D Sensing Fusion)
+# 🎄 New Year Journey 🎅✨
 
-A magical interactive New Year themed web game featuring gesture-controlled and room-scale motion mini-games. Players embark on a festive journey across winter locations, using real-time webcam motion tracking (hand gestures & facial expressions) and/or ambient **WiFi CSI 3D Sensing** powered by [wifi-3d-fusion](../wifi-3d-fusion).
+A magical interactive New Year web game combining **Webcam Gesture Vision (MediaPipe)** with a physical **ESP32 "Crystal of Midnight" Relic Controller** (`BOOT` button + optional capacitive touch pins) across **17 festive locations**.
 
 ---
 
 ## 🌟 Features
 
-- **Multi-Modal Sensing & Sensor Fusion**:
-  - **⚡ Hybrid Mode (Recommended)**: Combines fine-grained camera hand gestures with full-room WiFi 3D positioning and Doppler motion energy. If the camera loses sight of you, WiFi smoothly maintains tracking!
-  - **📡 WiFi 3D Sensing Mode**: Play camera-free! Uses WiFi Channel State Information (CSI) from `wifi-3d-fusion` (ESP32, monitor mode, or simulated RF) to track your $[X, Y, Z]$ room coordinates and motion energy. Works in complete darkness and through obstacles.
-  - **📷 Camera Only Mode**: High-accuracy hand gestures and facial tracking using `@mediapipe/tasks-vision`.
-- **Live WiFi CSI Radar HUD**: Real-time room grid radar, tracked person coordinates, RF wave pulse animations, and Doppler variance energy meter directly in the game UI.
-- **Built-in WiFi Simulation**: Want to test WiFi sensing without launching the Python daemon? Simply toggle `Sim: ON` in the HUD!
-- **12 Interactive Mini-Games**:
-  - 🏠 **Home Location**: Shovel snow with hand waves or WiFi RF energy waves.
-  - ☃️ **Snowman's City**: Aim and throw snowballs with pointing gestures or WiFi room bursts.
-  - 🌲 **Narnia Forest**: Catch delicious falling fruits by opening your mouth or stepping into the near RF zone.
-  - 👹 **Troll's Valley**: Point, grab, and place ornaments on the tree.
-  - 🏰 **Arendelle**: Guide Olaf, knock on doors, and share holiday cheer.
-  - 🏔️ **And more**: Giant's Peak, Polar Station, Yeti's Den, Elf Workshop, Snowmaiden's Glade, Father Frost's Hall, and Ice Castle!
-- **Pass-and-Play Multiplayer & Leaderboard**: Add multiple players with custom avatars, compete across locations, and track holiday high scores.
-- **Festive Aesthetic**: Snowfall animation effects, holiday sound-ready design, and fantasy typography.
-
----
-
-## 🛠️ Tech Stack
-
-- **Frontend**: [React 18](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
-- **Build Tool**: [Vite 6](https://vitejs.dev/) with `/wifi-api` reverse proxy to `http://localhost:5000`
-- **Computer Vision**: [MediaPipe Tasks Vision](https://developers.google.com/mediapipe/solutions/vision) (`@mediapipe/tasks-vision` 0.10.8 - HandLandmarker & FaceLandmarker via GPU WebAssembly)
-- **WiFi CSI Sensing**: Connected to **wifi-3d-fusion** (Python CSI ingestion daemon via ESP32 / Nexmon / Radiotap / Dummy Sim)
-- **Styling & Icons**: [Tailwind CSS](https://tailwindcss.com/) & [Lucide React](https://lucide.dev/)
-
----
-
-## 📋 Prerequisites
-
-- **Node.js** (v18 or newer; recommended v20+ / v22+) OR **Bun** (v1.0+)
-- A **Webcam** (optional if playing in WiFi-only mode)
-- A **Modern Web Browser** with WebGL (Chrome, Edge, Firefox, Brave)
-- *(Optional)* Python 3.10+ if running the live `wifi-3d-fusion` daemon
+- **Webcam Vision + Live Camera Device Selector**:
+  - Real-time hand gestures and facial expressions via `@mediapipe/tasks-vision`.
+  - Switch between multiple connected cameras (integrated webcam, USB webcam, virtual camera) live from the **Ready Screen** or **in-game HUD** — preference is saved automatically.
+- **🪄 ESP32 "Crystal of Midnight" Relic Controller** *(optional — keyboard fallback built in)*:
+  - Uses your bare ESP32 dev board's physical **`BOOT` button (`GPIO 0`)** (Tap, Hold, Double-Tap) + 2 optional capacitive touch pins (`GPIO 14`, `GPIO 27`) with ~5–10 ms response.
+  - Clean **ESP32 Connected / Disconnected** status indicator in the HUD.
+  - Hands-free turn start: pass the ESP32 Relic to the next player and tap **`BOOT`** (or press `Space`) to start!
+- **5 Brand-New Relic & Party Locations** *(plus all 12 classic locations & a "Party Mode: All Open" toggle on the Map)*:
+  - 🔔 **Belltower of 12 Chimes** — 3-lane rhythm rush (`Touch1/A`, `BOOT/Space`, `Touch2/D`) + Webcam Star Fever.
+  - 🛡️ **Krampus's Blizzard Bridge** — Move Frost Shield with Webcam, hold `T1/Shift` to block heavy icicles, tap `BOOT/Space` on impact for **3× Perfect Parry**.
+  - 🧊 **Frozen Mirror Hall** — Ice Queen's Freeze Dance (dance on Green Light, freeze statue-still on Red Light!).
+  - 🔥 **Hearth of Northern Lights (Co-op)** — Asymmetric 2-player co-op: Player 1 catches Starlight via Webcam, Player 2 stokes & forges gifts with the ESP32 Relic.
+  - 🐉 **Boss Finale: Frost Dragon of Old Year** — 3-phase boss fight ending in procedural New Year Fireworks!
+- **🔊 Procedural Holiday Audio**: Built-in Web Audio chimes, shield clangs, parry sparkles, freeze alerts, and firework booms (mute toggle in top bar).
 
 ---
 
 ## 🚀 How to Run Locally
 
-### 1. Clone or Open the Repository
-
-```bash
-cd "d:/Fun_projects/New Year/New-Year-Journey"
-```
-
-### 2. Install Dependencies
-
-Using **npm**:
+### 1. Install Dependencies
 ```bash
 npm install
 ```
 
-*(Alternatively, if using **Bun**)*:
-```bash
-bun install
-```
-
-### 3. Start the Development Server
-
-Using **npm**:
+### 2. Start the Game
 ```bash
 npm run dev
 ```
+Open **`http://localhost:3000`** in Chrome / Edge / Firefox and allow camera access.
 
-### 4. Open in Your Browser
+### 3. *(Optional)* Connect Your ESP32 Relic Controller
+1. Copy `esp32_relic_controller/secrets.example.h` → `esp32_relic_controller/secrets.h` and fill in your 2.4 GHz Wi-Fi SSID, password, and PC IPv4 (`ipconfig`).
+2. Flash `esp32_relic_controller/esp32_relic_controller.ino` to your ESP32 via Arduino IDE (or `arduino-cli`).
+3. Start the lightweight Python Relic bridge (zero extra pip packages needed — pure Python stdlib):
+   ```bash
+   npm run relic:server
+   ```
+   The game HUD will automatically switch to **`ESP32 Connected`**, and you can also view live status at `http://localhost:5000/`.
 
-Navigate to:
-```
-http://localhost:3000
-```
-
----
-
-## 📡 Connecting to WiFi-3D-Fusion
-
-To feed live ambient WiFi tracking into the game:
-
-### Option A: Built-in Quick Simulation (Zero Extra Setup)
-In the game screen, look at the top-left HUD pill and click **`Sim: OFF`** to toggle it to **`Sim: ON`**. The game will immediately receive synthetic RF 3D room movements and motion energy!
-
-### Option B: Running the Python `wifi-3d-fusion` Daemon
-In a separate terminal, navigate to `wifi-3d-fusion`:
-```bash
-cd "d:/Fun_projects/New Year/wifi-3d-fusion"
-
-# Run with dummy/simulation device (no special hardware needed):
-python run_js_visualizer.py --device dummy
-
-# Or run with hardware (ESP32 / WiFi monitor card):
-python run_js_visualizer.py --device esp32
-# or
-python run_js_visualizer.py --device mon0
-```
-> 💡 **Using an ESP32?** See our complete step-by-step flashing guide and ready-to-paste Arduino sketch in [docs/ESP32_CSI_SETUP_GUIDE.md](docs/ESP32_CSI_SETUP_GUIDE.md).
-
-The daemon runs on port `5000`, and Vite automatically proxies `/wifi-api/data` to it. The in-game HUD will immediately switch to `🟢 CSI Active (X Persons)`.
-
----
-
-## 🎮 Input Modes
-
-You can switch modes anytime during gameplay by clicking the mode pill in the top-left HUD:
-1. **⚡ HYBRID**: Uses camera for finger gestures + WiFi for full-room $[X, Z]$ tracking and high-energy body motions.
-2. **📡 WIFI ONLY**: No camera required. Navigates by walking in your room, and actions trigger on physical bursts and Doppler shifts.
-3. **📷 CAMERA ONLY**: Traditional webcam gesture tracking.
+*(No ESP32? Keyboard mirrors all Relic inputs automatically: **`Space`** = BOOT, **`A` / `Shift`** = Touch 1, **`D` / `E`** = Touch 2.)*
 
 ---
 
 ## 📦 Production Build
-
 ```bash
 npm run build
 npm run preview
