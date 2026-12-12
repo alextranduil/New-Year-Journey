@@ -127,34 +127,38 @@ class NodeTracker:
         mech_ratio = 0.0
         peak_concentration = 0.0
 
-        if len(self.spec_scalar_window) >= 16:
+        if len(self.spec_scalar_window) >= 12:
             sig = np.asarray(self.spec_scalar_window, dtype=np.float32)
-            sig = sig - np.mean(sig)
             times = np.asarray(self.spec_times, dtype=np.float64)
-            dt = max(0.01, float(np.median(np.diff(times))))
-            fs = min(100.0, max(5.0, 1.0 / dt))
+            span = float(times[-1] - times[0])
+            if span >= 0.45:
+                # Resample onto a uniform 20 Hz time grid so WDS/Wi-Fi packet bursts
+                # NEVER distort frequency estimation (prevents false >4.5 Hz rejections!)
+                fs = 20.0
+                n_grid = min(32, max(16, int(span * fs)))
+                t_uniform = np.linspace(times[0], times[-1], n_grid)
+                sig_u = np.interp(t_uniform, times, sig).astype(np.float32)
+                sig_u = sig_u - np.mean(sig_u)
 
-            # Hann window to prevent spectral leakage
-            win = np.hanning(sig.size).astype(np.float32)
-            fft_mag = np.abs(np.fft.rfft(sig * win)) ** 2
-            freqs = np.fft.rfftfreq(sig.size, d=1.0 / fs)
+                win = np.hanning(sig_u.size).astype(np.float32)
+                fft_mag = np.abs(np.fft.rfft(sig_u * win)) ** 2
+                freqs = np.fft.rfftfreq(sig_u.size, d=1.0 / fs)
 
-            ac_mask = freqs >= 0.30
-            total_ac = float(np.sum(fft_mag[ac_mask])) + 1e-9
+                ac_mask = freqs >= 0.30
+                total_ac = float(np.sum(fft_mag[ac_mask])) + 1e-9
 
-            human_mask = (freqs >= 0.35) & (freqs <= 3.5)
-            mech_mask = freqs >= 4.5
+                human_mask = (freqs >= 0.35) & (freqs <= 3.5)
+                mech_mask = freqs >= 4.5
 
-            human_energy = float(np.sum(fft_mag[human_mask]))
-            mech_energy = float(np.sum(fft_mag[mech_mask]))
+                human_energy = float(np.sum(fft_mag[human_mask]))
+                mech_energy = float(np.sum(fft_mag[mech_mask]))
 
-            human_ratio = human_energy / total_ac
-            mech_ratio = mech_energy / total_ac
+                human_ratio = human_energy / total_ac
+                mech_ratio = mech_energy / total_ac
 
-            # Narrowband periodicity check (3D printer infill / fan blades have a sharp tone spike)
-            if np.any(mech_mask):
-                mech_peak = float(np.max(fft_mag[mech_mask]))
-                peak_concentration = mech_peak / total_ac
+                if np.any(mech_mask):
+                    mech_peak = float(np.max(fft_mag[mech_mask]))
+                    peak_concentration = mech_peak / total_ac
 
         # Decision score: combine human frequency ratio + body subcarrier spread
         # Reject if:
@@ -433,13 +437,14 @@ class ESP32CSIManager:
                     last_rssi = node.last_rssi
                     last_preview = node.last_amp_preview
 
-                # Real-time freshness: zero out motion immediately if packet > 0.35s old!
-                if age > 0.35:
-                    node.human_motion = 0.0
-                    node.raw_motion = 0.0
-                    node.doppler = 0.0
+                # Smooth decay if Wi-Fi briefly hiccups (> 0.65s); never drop connection abruptly
+                if age > 0.65:
+                    decay = max(0.0, 1.0 - (age - 0.65) / 0.85)
+                    node.human_motion *= decay
+                    node.raw_motion *= decay
+                    node.doppler *= decay
 
-                if age < 6.0 and node.packets_received > 0:
+                if age < 8.0 and node.packets_received > 0:
                     fps = node.get_fps(now)
                     total_fps = max(total_fps, fps)
                     best_snr = max(best_snr, node.snr_db)
@@ -842,6 +847,14 @@ def simulator_loop(manager: ESP32CSIManager, stop_event: threading.Event):
 class ReusableThreadingHTTPServer(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        # Silence benign Windows client disconnect noise (WinError 10053 / 10054)
+        import sys
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (ConnectionAbortedError, ConnectionResetError, BrokenPipeError)):
+            return
+        super().handle_error(request, client_address)
 
 
 def make_handler(manager: ESP32CSIManager):
