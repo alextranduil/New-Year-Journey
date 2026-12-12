@@ -254,13 +254,18 @@ class NodeTracker:
             self._calib_powers.append(mean_amp)
             if len(self._calib_amps) >= self.calibration_frames:
                 stack = np.stack(self._calib_amps, axis=0)
-                self.baseline_amp = np.mean(stack, axis=0)
+                self.baseline_amp = np.median(stack, axis=0)
                 self.baseline_rssi = float(np.median(self._calib_rssis))
                 self.baseline_centroid = float(np.median(self._calib_centroids))
                 self.baseline_band_ratio = float(np.median(self._calib_band_ratios))
                 self.baseline_phase_slope = float(np.median(self._calib_phase_slopes))
                 self.baseline_power = float(np.median(self._calib_powers))
-                self.noise_floor = max(0.004, float(np.mean(np.var(stack, axis=0))) * 1.45)
+                # Robust noise floor (75th percentile of frame-to-frame deltas — immune to 1-packet spikes)
+                diffs = np.diff(stack, axis=0)
+                per_frame_e = np.mean(diffs ** 2, axis=1) * 3.0
+                self.noise_floor = max(0.008, float(np.percentile(per_frame_e, 75)) * 1.65)
+                # Re-center dot cleanly in room on calibration
+                self.x, self.y, self.z = 0.0, 1.0, 1.75
                 print(
                     f"[CSI P{self.node_id}@{self.sender_ip}] Calibrated: "
                     f"RSSI={self.baseline_rssi:.1f} dBm, noise={self.noise_floor:.4f}"
@@ -320,25 +325,37 @@ class NodeTracker:
         doppler_dir = 1.0 if signed_flux >= 0 else -1.0
         self.doppler = doppler_dir * effective_motion * 5.0
 
-        # 3. Real-Time 3D Position (only updates when motion is human or idle baseline)
-        if not self.rejected_object:
-            base_c = self.baseline_centroid if self.baseline_amp is not None else 0.0
-            c_shift = (centroid - base_c) * 18.0 + (signed_flux * 3.2)
-            target_x = max(-2.0, min(2.0, c_shift))
-            self.x = 0.72 * target_x + 0.28 * self.x
+        # 3. Motion-Gated 3D Position:
+        #    - When STILL (effective_motion < 0.10) or non-human object rejected:
+        #      HOLD ROCK-STILL! Never jump on random thermal RF jitter, chairs, or 3D printer!
+        #    - When real HUMAN motion occurs: move smoothly with velocity clamp (no teleporting).
+        if self.baseline_amp is not None:
+            if (not self.rejected_object) and effective_motion >= 0.10:
+                c_shift = (centroid - self.baseline_centroid) * 6.0 + (signed_flux * 0.9)
+                target_x = max(-2.0, min(2.0, c_shift))
 
-            base_br = self.baseline_band_ratio if self.baseline_amp is not None else 1.0
-            base_ps = self.baseline_phase_slope if self.baseline_amp is not None else 0.0
-            br_delta = (band_ratio - base_br) * 2.2
-            ps_delta = (mean_phase_slope - base_ps) * 1.4
-            motion_lift = (effective_motion - 0.20) * 0.95
-            target_y = max(0.05, min(1.95, 1.0 + br_delta + ps_delta + motion_lift))
-            self.y = 0.72 * target_y + 0.28 * self.y
+                br_delta = (band_ratio - self.baseline_band_ratio) * 1.15
+                ps_delta = (mean_phase_slope - self.baseline_phase_slope) * 0.7
+                motion_lift = (effective_motion - 0.18) * 0.75
+                target_y = max(0.10, min(1.90, 1.0 + br_delta + ps_delta + motion_lift))
 
-            rssi_delta = rssi - self.baseline_rssi
-            power_delta = (mean_amp - self.baseline_power) / max(self.baseline_power, 1.0)
-            target_z = max(0.15, min(3.35, 1.75 - (rssi_delta * 0.30) - (power_delta * 1.1)))
-            self.z = 0.68 * target_z + 0.32 * self.z
+                rssi_delta = rssi - self.baseline_rssi
+                power_delta = (mean_amp - self.baseline_power) / max(self.baseline_power, 1.0)
+                target_z = max(0.20, min(3.30, 1.75 - (rssi_delta * 0.18) - (power_delta * 0.65)))
+
+                # Smooth motion-weighted step + max velocity cap (0.14 m/frame -> zero teleportation!)
+                step_alpha = min(0.38, 0.12 + effective_motion * 0.28)
+                max_step = 0.14
+                self.x += max(-max_step, min(max_step, (target_x - self.x) * step_alpha))
+                self.y += max(-max_step, min(max_step, (target_y - self.y) * step_alpha))
+                self.z += max(-max_step, min(max_step, (target_z - self.z) * step_alpha))
+            elif self.raw_motion == 0.0:
+                # Room is completely still -> gently adapt static furniture/drift baseline
+                self.baseline_centroid = 0.98 * self.baseline_centroid + 0.02 * centroid
+                self.baseline_band_ratio = 0.98 * self.baseline_band_ratio + 0.02 * band_ratio
+                self.baseline_phase_slope = 0.98 * self.baseline_phase_slope + 0.02 * mean_phase_slope
+                self.baseline_rssi = 0.98 * self.baseline_rssi + 0.02 * rssi
+                self.baseline_power = 0.98 * self.baseline_power + 0.02 * mean_amp
 
         std_amp = float(np.std(valid_amp)) + 1e-6
         self.snr_db = max(5.0, min(45.0, 20.0 * math.log10(mean_amp / std_amp + 1.0) + 12.0))
