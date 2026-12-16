@@ -1,28 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { AppState, LocationData, PlayerProfile, PlayerResult } from './types';
+import {
+  AppState,
+  CountryTradition,
+  PlayMode,
+  PlayerProfile,
+  PlayerResult,
+} from './types';
 import Welcome from './views/Welcome';
-import Map from './views/Map';
-import GameLocation from './views/GameLocation';
+import WorldGlobe from './views/WorldGlobe';
 import PlayerSetup from './views/PlayerSetup';
 import Leaderboard from './views/Leaderboard';
-import { LOCATIONS } from './constants';
 
-const GAME_STATE_KEY = 'nyj_game_state_v1';
+const WORLD_STATE_KEY = 'nyj_world_state_v1';
 
-interface SavedGameState {
+interface SavedWorldState {
   appState: AppState;
-  currentMapLocationId: string;
-  selectedLocationId: string | null;
+  playMode: PlayMode;
+  allowReplay: boolean;
+  completedCountryIds: string[];
   players: PlayerProfile[];
 }
 
-const loadSavedState = (): SavedGameState | null => {
+const loadSavedState = (): SavedWorldState | null => {
   try {
-    const raw = localStorage.getItem(GAME_STATE_KEY);
+    const raw = localStorage.getItem(WORLD_STATE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return null;
-    return parsed as SavedGameState;
+    return parsed as SavedWorldState;
   } catch {
     return null;
   }
@@ -31,22 +36,17 @@ const loadSavedState = (): SavedGameState | null => {
 const App: React.FC = () => {
   const saved = loadSavedState();
 
-  const [players, setPlayers] = useState<PlayerProfile[]>(saved?.players || []);
-  const [currentMapLocationId, setCurrentMapLocationId] = useState<string>(
-    saved?.currentMapLocationId || 'home'
+  const [playMode, setPlayMode] = useState<PlayMode>(saved?.playMode || 'collaborative');
+  const [allowReplay, setAllowReplay] = useState<boolean>(saved?.allowReplay ?? false);
+  const [completedCountryIds, setCompletedCountryIds] = useState<string[]>(
+    saved?.completedCountryIds || []
   );
-  const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(() => {
-    if (!saved?.selectedLocationId) return null;
-    return LOCATIONS.find((l) => l.id === saved.selectedLocationId) || null;
-  });
+  const [players, setPlayers] = useState<PlayerProfile[]>(saved?.players || []);
+
   const [appState, setAppState] = useState<AppState>(() => {
     if (!saved) return AppState.WELCOME;
-    // Guard against restoring LOCATION_MENU without players or valid location
-    if (
-      saved.appState === AppState.LOCATION_MENU &&
-      (!saved.players?.length || !LOCATIONS.some((l) => l.id === saved.selectedLocationId))
-    ) {
-      return saved.players?.length ? AppState.MAP : AppState.WELCOME;
+    if (saved.appState === AppState.LEADERBOARD && saved.playMode !== 'competitive') {
+      return AppState.MAP;
     }
     if (
       (saved.appState === AppState.MAP || saved.appState === AppState.LEADERBOARD) &&
@@ -54,25 +54,29 @@ const App: React.FC = () => {
     ) {
       return AppState.WELCOME;
     }
+    if (saved.appState === AppState.LOCATION_MENU) {
+      return saved.players?.length ? AppState.MAP : AppState.WELCOME;
+    }
     return saved.appState || AppState.WELCOME;
   });
 
-  // Auto-save game state on every change so reload never loses progress
+  // Auto-save world progress on every change so reloads preserve the globe state
   useEffect(() => {
     try {
-      const toSave: SavedGameState = {
+      const toSave: SavedWorldState = {
         appState,
-        currentMapLocationId,
-        selectedLocationId: selectedLocation?.id || null,
+        playMode,
+        allowReplay,
+        completedCountryIds,
         players,
       };
-      localStorage.setItem(GAME_STATE_KEY, JSON.stringify(toSave));
+      localStorage.setItem(WORLD_STATE_KEY, JSON.stringify(toSave));
     } catch {
       // ignore storage quota errors
     }
-  }, [appState, currentMapLocationId, selectedLocation, players]);
+  }, [appState, playMode, allowReplay, completedCountryIds, players]);
 
-  const startJourney = () => {
+  const handleStart = () => {
     if (players.length > 0) {
       setAppState(AppState.MAP);
     } else {
@@ -85,82 +89,82 @@ const App: React.FC = () => {
     setAppState(AppState.MAP);
   };
 
-  const handleSelectLocation = (loc: LocationData) => {
-    setSelectedLocation(loc);
-    setAppState(AppState.LOCATION_MENU);
+  const handleChangeMode = (mode: PlayMode) => {
+    setPlayMode(mode);
+    if (mode === 'collaborative' && appState === AppState.LEADERBOARD) {
+      setAppState(AppState.MAP);
+    }
   };
 
-  const handleBackToMap = () => {
-    setSelectedLocation(null);
-    localStorage.removeItem('nyj_location_mode_v1');
-    setAppState(AppState.MAP);
+  const handleCompleteCountryDemo = (
+    country: CountryTradition,
+    results?: PlayerResult[]
+  ) => {
+    setCompletedCountryIds((prev) =>
+      prev.includes(country.id) ? prev : [...prev, country.id]
+    );
+
+    if (playMode === 'competitive' && results) {
+      setPlayers((prevPlayers) =>
+        prevPlayers.map((p) => {
+          const res = results.find((r) => r.id === p.id);
+          if (!res) return p;
+          const prevCountryScore = p.locationScores[country.id] || 0;
+          const nextCountryScore = Math.max(prevCountryScore, res.score);
+          const delta = nextCountryScore - prevCountryScore;
+          return {
+            ...p,
+            totalScore: p.totalScore + delta,
+            locationScores: { ...p.locationScores, [country.id]: nextCountryScore },
+          };
+        })
+      );
+    }
   };
 
   const handleResetGame = () => {
-    if (!window.confirm('Reset all players, scores, and journey progress?')) return;
-    localStorage.removeItem(GAME_STATE_KEY);
-    localStorage.removeItem('nyj_location_mode_v1');
+    if (!window.confirm('Reset all travelers, scores, and visited countries?')) return;
+    localStorage.removeItem(WORLD_STATE_KEY);
     setPlayers([]);
-    setCurrentMapLocationId('home');
-    setSelectedLocation(null);
+    setCompletedCountryIds([]);
     setAppState(AppState.WELCOME);
-  };
-
-  const handleCompleteLocation = (results: PlayerResult[]) => {
-    setPlayers((prevPlayers) =>
-      prevPlayers.map((p) => {
-        const res = results.find((r) => r.id === p.id);
-        if (!res) return p;
-        return {
-          ...p,
-          totalScore: p.totalScore + res.score,
-          locationScores: selectedLocation
-            ? { ...p.locationScores, [selectedLocation.id]: res.score }
-            : p.locationScores,
-        };
-      })
-    );
-
-    const idx = LOCATIONS.findIndex((l) => l.id === selectedLocation?.id);
-    if (idx !== -1 && idx < LOCATIONS.length - 1) {
-      setCurrentMapLocationId(LOCATIONS[idx + 1].id);
-    }
-
-    localStorage.removeItem('nyj_location_mode_v1');
-    setAppState(AppState.MAP);
-    setSelectedLocation(null);
   };
 
   return (
     <div className="w-full h-screen text-slate-100 font-roboto">
-      {appState === AppState.WELCOME && <Welcome onStart={startJourney} />}
+      {appState === AppState.WELCOME && (
+        <Welcome
+          playMode={playMode}
+          allowReplay={allowReplay}
+          hasSavedSession={players.length > 0}
+          onSelectMode={setPlayMode}
+          onToggleAllowReplay={() => setAllowReplay((prev) => !prev)}
+          onStart={handleStart}
+        />
+      )}
 
       {appState === AppState.PLAYER_SETUP && (
-        <PlayerSetup onComplete={handlePlayersConfigured} />
+        <PlayerSetup playMode={playMode} onComplete={handlePlayersConfigured} />
       )}
 
       {appState === AppState.MAP && (
-        <Map
-          currentLocationId={currentMapLocationId}
-          onSelectLocation={handleSelectLocation}
+        <WorldGlobe
+          playMode={playMode}
+          allowReplay={allowReplay}
+          completedCountryIds={completedCountryIds}
+          players={players}
+          onChangeMode={handleChangeMode}
+          onToggleAllowReplay={() => setAllowReplay((prev) => !prev)}
           onOpenLeaderboard={() => setAppState(AppState.LEADERBOARD)}
           onResetGame={handleResetGame}
+          onCompleteCountryDemo={handleCompleteCountryDemo}
         />
       )}
 
-      {appState === AppState.LEADERBOARD && (
+      {appState === AppState.LEADERBOARD && playMode === 'competitive' && (
         <Leaderboard
           players={players}
           onClose={() => setAppState(AppState.MAP)}
-        />
-      )}
-
-      {appState === AppState.LOCATION_MENU && selectedLocation && (
-        <GameLocation
-          location={selectedLocation}
-          players={players}
-          onBack={handleBackToMap}
-          onComplete={handleCompleteLocation}
         />
       )}
     </div>

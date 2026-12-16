@@ -67,6 +67,32 @@ export interface LocationData {
   y: number;
 }
 
+export type PlayMode = 'competitive' | 'collaborative';
+
+export type TraditionMechanic =
+  | 'vasilopita_coin_bread'
+  | 'full_body_pose'
+  | 'four_hands_coop'
+  | 'esp32_relic_trigger'
+  | 'custom';
+
+export interface CountryTradition {
+  id: string;
+  name: string;
+  flag: string;
+  region: 'Europe' | 'Asia' | 'Americas' | 'Africa' | 'Oceania';
+  lat: number;
+  lng: number;
+  celebrationDate: string;
+  howCelebrated: string;
+  traditionTitle: string;
+  traditionDescription: string;
+  mechanic: TraditionMechanic;
+  competitiveRule: string;
+  collaborativeRule: string;
+  blessingTemplate: string;
+}
+
 export interface DetectedInput {
   gestures: GestureType[]; // Left, Right
   landmarks: any; // Raw hand landmarks
