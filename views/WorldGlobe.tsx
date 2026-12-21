@@ -1,5 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CountryTradition, PlayMode, PlayerProfile, PlayerResult } from '../types';
+import {
+  CountryTradition,
+  PlayMode,
+  PlayerProfile,
+  PlayerResult,
+  TraditionItem,
+} from '../types';
 import { COUNTRIES } from '../data/countries';
 import { WORLD_LAND_POLYGONS, LatLng } from '../data/worldLandPolygons';
 import {
@@ -20,6 +26,8 @@ import {
   X,
   List,
   ChevronRight,
+  ArrowLeft,
+  BookOpen,
 } from 'lucide-react';
 import Button from '../components/Button';
 
@@ -27,13 +35,15 @@ interface WorldGlobeProps {
   playMode: PlayMode;
   allowReplay: boolean;
   completedCountryIds: string[];
+  completedTraditionIds: string[];
   players: PlayerProfile[];
   onChangeMode: (mode: PlayMode) => void;
   onToggleAllowReplay: () => void;
   onOpenLeaderboard: () => void;
   onResetGame: () => void;
-  onCompleteCountryDemo: (
+  onCompleteTraditionDemo: (
     country: CountryTradition,
+    tradition: TraditionItem,
     results?: PlayerResult[],
     blessingText?: string
   ) => void;
@@ -111,18 +121,19 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   playMode,
   allowReplay,
   completedCountryIds,
+  completedTraditionIds,
   players,
   onChangeMode,
   onToggleAllowReplay,
   onOpenLeaderboard,
   onResetGame,
-  onCompleteCountryDemo,
+  onCompleteTraditionDemo,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  // Globe camera orientation (degrees): start facing Europe / Greece
-  const rotLngRef = useRef<number>(18);
-  const rotLatRef = useRef<number>(22);
+  // Globe camera orientation (degrees): start facing Europe / Mediterranean
+  const rotLngRef = useRef<number>(20);
+  const rotLatRef = useRef<number>(26);
   const velLngRef = useRef<number>(0);
   const velLatRef = useRef<number>(0);
   const targetRotRef = useRef<{ lng: number; lat: number } | null>(null);
@@ -140,7 +151,12 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
 
   const [autoSpin, setAutoSpin] = useState(true);
   const [hoveredCountry, setHoveredCountry] = useState<CountryTradition | null>(null);
+
+  // Two-step Country -> Exact Tradition flow
   const [selectedCountry, setSelectedCountry] = useState<CountryTradition | null>(null);
+  const [selectedTradition, setSelectedTradition] = useState<TraditionItem | null>(null);
+  const [modalStep, setModalStep] = useState<'COUNTRY' | 'TRADITION'>('COUNTRY');
+
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [regionFilter, setRegionFilter] = useState<string>('All');
   const [blessingBanner, setBlessingBanner] = useState<string | null>(null);
@@ -155,6 +171,18 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
     allowReplayRef.current = allowReplay;
   }, [allowReplay]);
 
+  const openCountryModal = (country: CountryTradition) => {
+    setSelectedCountry(country);
+    setSelectedTradition(country.traditions[0] || null);
+    setModalStep('COUNTRY');
+  };
+
+  const closeCountryModal = () => {
+    setSelectedCountry(null);
+    setSelectedTradition(null);
+    setModalStep('COUNTRY');
+  };
+
   const flyToCountry = (country: CountryTradition, openCard = true) => {
     autoSpinRef.current = false;
     setAutoSpin(false);
@@ -165,13 +193,13 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
       lat: Math.max(-60, Math.min(60, country.lat)),
     };
     if (openCard) {
-      setSelectedCountry(country);
+      openCountryModal(country);
     }
   };
 
   const resetGlobeView = () => {
     zoomRef.current = 1;
-    targetRotRef.current = { lng: 18, lat: 22 };
+    targetRotRef.current = { lng: 20, lat: 26 };
     autoSpinRef.current = true;
     setAutoSpin(true);
   };
@@ -215,7 +243,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           velLngRef.current *= 0.92;
           velLatRef.current *= 0.92;
         } else if (autoSpinRef.current) {
-          rotLngRef.current = (rotLngRef.current + 0.12) % 360;
+          rotLngRef.current = (rotLngRef.current + 0.1) % 360;
         }
       }
 
@@ -225,7 +253,14 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
       const radius = Math.max(120, baseRadius * zoomRef.current);
 
       // 1. Deep Midnight Space Background
-      const bgGrad = ctx.createRadialGradient(cx, cy, radius * 0.4, cx, cy, Math.max(cssW, cssH) * 0.85);
+      const bgGrad = ctx.createRadialGradient(
+        cx,
+        cy,
+        radius * 0.4,
+        cx,
+        cy,
+        Math.max(cssW, cssH) * 0.85
+      );
       bgGrad.addColorStop(0, '#0f1e3d');
       bgGrad.addColorStop(0.55, '#070e20');
       bgGrad.addColorStop(1, '#020612');
@@ -330,7 +365,6 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             hasVisible = true;
             pts.push({ x: p.x, y: p.y });
           } else {
-            // Project back-hemisphere vertices smoothly onto the sphere's horizon edge
             const len = Math.hypot(p.nx, p.ny) || 1;
             pts.push({
               x: cx + (p.nx / len) * radius * 1.01,
@@ -350,7 +384,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
         ctx.stroke();
       }
 
-      // Subtle inner specular highlight + edge vignette for 3D depth
+      // Inner spherical shading
       const shadeGrad = ctx.createRadialGradient(
         cx - radius * 0.25,
         cy - radius * 0.25,
@@ -374,7 +408,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.stroke();
 
-      // 6. Project & Draw Marked Country Pins
+      // 6. Project & Draw Marked Country Pins (all 32 countries!)
       const pins: ProjectedPin[] = COUNTRIES.map((country) => {
         const p = projectPoint(
           country.lat,
@@ -392,13 +426,14 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           z: p.z,
           visible: p.z > 0.08,
         };
-      }).sort((a, b) => a.z - b.z); // draw far pins first, closest pins on top
+      }).sort((a, b) => a.z - b.z);
 
       projectedPinsRef.current = pins;
 
       const completedSet = new Set(completedRef.current);
       const pulse = 0.5 + 0.5 * Math.sin(tSec * 3.4);
 
+      // Pass 1: Draw all glowing dots so every single country is always clickable & visible
       for (const pin of pins) {
         if (!pin.visible) continue;
         const isCompleted = completedSet.has(pin.country.id);
@@ -409,60 +444,82 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
         ctx.save();
         ctx.globalAlpha = edgeFade;
 
-        // Pulsing ring for selectable countries
         if (!isLocked) {
-          const ringR = (isHovered ? 18 : 11) + pulse * 6;
+          const ringR = (isHovered ? 16 : 9) + pulse * 5;
           ctx.strokeStyle = isCompleted
             ? 'rgba(52, 211, 153, 0.55)'
-            : 'rgba(251, 191, 36, 0.65)';
-          ctx.lineWidth = 2;
+            : 'rgba(251, 191, 36, 0.6)';
+          ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.arc(pin.x, pin.y, ringR, 0, Math.PI * 2);
           ctx.stroke();
         }
 
-        // Main Pin Dot
-        const dotR = isHovered ? 11 : 8;
+        const dotR = isHovered ? 10 : 7;
         ctx.fillStyle = isCompleted
           ? isLocked
             ? '#334155'
             : '#10b981'
           : '#f59e0b';
         ctx.strokeStyle = isHovered ? '#ffffff' : '#fef3c7';
-        ctx.lineWidth = isHovered ? 3 : 2;
+        ctx.lineWidth = isHovered ? 2.8 : 1.8;
         ctx.beginPath();
         ctx.arc(pin.x, pin.y, dotR, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // Inner check or star mark
         ctx.fillStyle = '#0f172a';
-        ctx.font = `bold ${isHovered ? 11 : 9}px sans-serif`;
+        ctx.font = `bold ${isHovered ? 10 : 8}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(isCompleted ? '✓' : '★', pin.x, pin.y + 0.5);
 
-        // Label Pill (flag + country name)
-        const label = `${pin.country.flag} ${pin.country.name}`;
-        ctx.font = `${isHovered ? 'bold 13px' : '600 11px'} system-ui, -apple-system, sans-serif`;
-        const textW = ctx.measureText(label).width;
-        const pillW = textW + 14;
-        const pillH = isHovered ? 24 : 20;
-        const pillX = pin.x - pillW / 2;
-        const pillY = pin.y - dotR - pillH - 6;
+        ctx.restore();
+      }
 
+      // Pass 2: Draw non-overlapping label pills (closest pins get priority; hovered always drawn last on top)
+      const placedLabels: { x: number; y: number; w: number; h: number }[] = [];
+      let hoveredPin: ProjectedPin | null = null;
+
+      const drawPinLabel = (pin: ProjectedPin, isHovered: boolean) => {
+        const isCompleted = completedSet.has(pin.country.id);
+        const isLocked = isCompleted && !allowReplayRef.current;
+        const edgeFade = Math.min(1, (pin.z - 0.08) / 0.25);
+
+        const label = `${pin.country.flag} ${pin.country.name}`;
+        ctx.font = `${isHovered ? 'bold 13px' : '600 10.5px'} system-ui, -apple-system, sans-serif`;
+        const textW = ctx.measureText(label).width;
+        const pillW = textW + 12;
+        const pillH = isHovered ? 24 : 19;
+        const pillX = pin.x - pillW / 2;
+        const pillY = pin.y - (isHovered ? 10 : 7) - pillH - 5;
+
+        if (!isHovered) {
+          const overlaps = placedLabels.some(
+            (b) =>
+              pillX < b.x + b.w + 4 &&
+              pillX + pillW + 4 > b.x &&
+              pillY < b.y + b.h + 3 &&
+              pillY + pillH + 3 > b.y
+          );
+          if (overlaps) return;
+          placedLabels.push({ x: pillX, y: pillY, w: pillW, h: pillH });
+        }
+
+        ctx.save();
+        ctx.globalAlpha = isHovered ? 1 : edgeFade;
         ctx.fillStyle = isHovered
-          ? 'rgba(15, 23, 42, 0.94)'
-          : 'rgba(15, 23, 42, 0.76)';
+          ? 'rgba(15, 23, 42, 0.96)'
+          : 'rgba(15, 23, 42, 0.78)';
         ctx.strokeStyle = isCompleted
           ? 'rgba(52, 211, 153, 0.65)'
           : isHovered
           ? '#fbbf24'
-          : 'rgba(251, 191, 36, 0.4)';
-        ctx.lineWidth = 1.2;
+          : 'rgba(251, 191, 36, 0.42)';
+        ctx.lineWidth = isHovered ? 1.8 : 1.1;
 
         ctx.beginPath();
-        ctx.roundRect(pillX, pillY, pillW, pillH, 10);
+        ctx.roundRect(pillX, pillY, pillW, pillH, 9);
         ctx.fill();
         ctx.stroke();
 
@@ -470,8 +527,20 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, pin.x, pillY + pillH / 2 + 0.5);
-
         ctx.restore();
+      };
+
+      for (let i = pins.length - 1; i >= 0; i--) {
+        const pin = pins[i];
+        if (!pin.visible) continue;
+        if (hoveredIdRef.current === pin.country.id) {
+          hoveredPin = pin;
+          continue;
+        }
+        drawPinLabel(pin, false);
+      }
+      if (hoveredPin) {
+        drawPinLabel(hoveredPin, true);
       }
 
       ctx.restore();
@@ -489,15 +558,13 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
     const px = clientX - rect.left;
     const py = clientY - rect.top;
 
-    // Search front-most pins first
     let best: CountryTradition | null = null;
-    let bestDist = 28;
+    let bestDist = 22;
     for (let i = projectedPinsRef.current.length - 1; i >= 0; i--) {
       const pin = projectedPinsRef.current[i];
       if (!pin.visible) continue;
-      // Allow clicking either the glowing dot or the label pill right above it
       const distDot = Math.hypot(px - pin.x, py - pin.y);
-      const distLabel = Math.hypot(px - pin.x, py - (pin.y - 22));
+      const distLabel = Math.hypot(px - pin.x, py - (pin.y - 18));
       const d = Math.min(distDot, distLabel);
       if (d < bestDist) {
         bestDist = d;
@@ -556,11 +623,11 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   };
 
   const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-    const delta = e.deltaY > 0 ? -0.1 : 0.1;
-    zoomRef.current = Math.max(0.75, Math.min(1.8, zoomRef.current + delta));
+    const delta = e.deltaY > 0 ? -0.12 : 0.12;
+    zoomRef.current = Math.max(0.75, Math.min(2.4, zoomRef.current + delta));
   };
 
-  const handlePreviewComplete = (country: CountryTradition) => {
+  const handleStartActualTradition = (country: CountryTradition, tradition: TraditionItem) => {
     const activePlayers =
       players.length > 0
         ? players
@@ -576,26 +643,27 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           Math.floor(Math.random() * 50) +
           (p.id === luckyPlayer.id ? 100 : 0),
       }));
-      onCompleteCountryDemo(country, demoResults);
-      setSelectedCountry(null);
+      onCompleteTraditionDemo(country, tradition, demoResults);
+      closeCountryModal();
     } else {
-      const blessing = country.blessingTemplate.replace('{player}', luckyPlayer.name);
-      onCompleteCountryDemo(country, undefined, blessing);
-      setSelectedCountry(null);
+      const blessing = tradition.blessingTemplate.replace('{player}', luckyPlayer.name);
+      onCompleteTraditionDemo(country, tradition, undefined, blessing);
+      closeCountryModal();
       setBlessingBanner(blessing);
     }
   };
 
-  const regions = ['All', 'Europe', 'Asia', 'Americas', 'Africa', 'Oceania'];
+  const regions = ['All', 'Europe', 'Asia', 'Middle East', 'Americas', 'Africa', 'Oceania'];
   const filteredCountries =
     regionFilter === 'All'
       ? COUNTRIES
       : COUNTRIES.filter((c) => c.region === regionFilter);
 
-  const selectedIsCompleted = selectedCountry
-    ? completedCountryIds.includes(selectedCountry.id)
+  const activeTradition = selectedTradition || selectedCountry?.traditions[0] || null;
+  const activeTraditionDone = activeTradition
+    ? completedTraditionIds.includes(activeTradition.id)
     : false;
-  const selectedIsLocked = selectedIsCompleted && !allowReplay;
+  const activeTraditionLocked = activeTraditionDone && !allowReplay;
 
   return (
     <div className="relative w-full h-screen bg-[#020612] overflow-hidden select-none">
@@ -667,11 +735,15 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             }`}
             title={
               allowReplay
-                ? 'Replay ON: Completed countries can be opened again anytime'
-                : 'Replay OFF: Completed countries are marked done & locked'
+                ? 'Replay ON: Completed countries & traditions can be opened again anytime'
+                : 'Replay OFF: Completed traditions are marked done & locked'
             }
           >
-            {allowReplay ? <RefreshCw size={13} className="text-cyan-400" /> : <Lock size={13} className="text-amber-400" />}
+            {allowReplay ? (
+              <RefreshCw size={13} className="text-cyan-400" />
+            ) : (
+              <Lock size={13} className="text-amber-400" />
+            )}
             <span>Replay: {allowReplay ? 'ON' : 'OFF'}</span>
           </button>
 
@@ -692,7 +764,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             className="flex items-center gap-1.5 bg-slate-900/90 hover:bg-slate-800 text-slate-100 px-3.5 py-2 rounded-full border border-slate-700 shadow-lg text-xs font-bold transition-all"
           >
             <List size={14} className="text-sky-400" />
-            <span>Countries</span>
+            <span>Countries ({COUNTRIES.length})</span>
           </button>
 
           {/* Reset Game */}
@@ -709,19 +781,22 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
 
       {/* Hover Tooltip Pill */}
       {hoveredCountry && !selectedCountry && (
-        <div className="pointer-events-none absolute bottom-20 left-1/2 -translate-x-1/2 z-20 bg-slate-950/90 backdrop-blur-md border border-amber-400/50 rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-3 animate-fade-in-up">
+        <div className="pointer-events-none absolute bottom-20 left-1/2 -translate-x-1/2 z-20 bg-slate-950/92 backdrop-blur-md border border-amber-400/50 rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-3 animate-fade-in-up max-w-[90vw]">
           <span className="text-3xl">{hoveredCountry.flag}</span>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold text-white text-sm">{hoveredCountry.name}</span>
               <span className="text-[11px] text-amber-300 font-mono">
                 {hoveredCountry.celebrationDate}
               </span>
             </div>
-            <p className="text-xs text-slate-300">{hoveredCountry.traditionTitle}</p>
+            <p className="text-xs text-slate-300 truncate">
+              {hoveredCountry.festivalName} · {hoveredCountry.traditions.length}{' '}
+              {hoveredCountry.traditions.length === 1 ? 'tradition' : 'traditions'}
+            </p>
           </div>
           {completedCountryIds.includes(hoveredCountry.id) && (
-            <span className="text-xs font-bold text-emerald-400 flex items-center gap-1 ml-1">
+            <span className="text-xs font-bold text-emerald-400 flex items-center gap-1 ml-1 shrink-0">
               <CheckCircle2 size={14} /> Done
             </span>
           )}
@@ -732,7 +807,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
       <div className="absolute bottom-4 left-4 right-4 z-20 flex flex-wrap justify-between items-center gap-2 pointer-events-none">
         <div className="pointer-events-auto bg-slate-950/75 backdrop-blur-md border border-slate-800 rounded-full px-4 py-1.5 text-xs text-slate-300 flex items-center gap-2">
           <Compass size={14} className="text-sky-400" />
-          <span>Swipe or drag the globe to spin · Scroll to zoom · Click any glowing pin</span>
+          <span>Swipe globe to spin · Scroll to zoom into Europe/Asia · Click any pin</span>
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1.5 bg-slate-950/80 backdrop-blur-md border border-slate-700 rounded-full p-1 shadow-xl">
@@ -752,7 +827,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           </button>
           <button
             onClick={() => {
-              zoomRef.current = Math.min(1.8, zoomRef.current + 0.18);
+              zoomRef.current = Math.min(2.4, zoomRef.current + 0.22);
             }}
             className="p-1.5 rounded-full text-slate-200 hover:bg-slate-800"
             title="Zoom In"
@@ -761,7 +836,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           </button>
           <button
             onClick={() => {
-              zoomRef.current = Math.max(0.75, zoomRef.current - 0.18);
+              zoomRef.current = Math.max(0.75, zoomRef.current - 0.22);
             }}
             className="p-1.5 rounded-full text-slate-200 hover:bg-slate-800"
             title="Zoom Out"
@@ -784,7 +859,9 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           <div className="p-3.5 border-b border-slate-800 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Globe2 size={18} className="text-amber-400" />
-              <h2 className="font-bold text-white text-sm">World Passport</h2>
+              <h2 className="font-bold text-white text-sm">
+                World Passport ({filteredCountries.length})
+              </h2>
             </div>
             <button
               onClick={() => setDrawerOpen(false)}
@@ -815,7 +892,8 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
             {filteredCountries.map((c) => {
               const isDone = completedCountryIds.includes(c.id);
-              const isLocked = isDone && !allowReplay;
+              const allDone = c.traditions.every((t) => completedTraditionIds.includes(t.id));
+              const isLocked = allDone && !allowReplay;
               return (
                 <button
                   key={c.id}
@@ -837,7 +915,9 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                       )}
                       {isLocked && <Lock size={12} className="text-slate-500 shrink-0" />}
                     </div>
-                    <p className="text-[11px] text-slate-400 truncate">{c.traditionTitle}</p>
+                    <p className="text-[11px] text-slate-400 truncate">
+                      {c.festivalName} · {c.celebrationDate}
+                    </p>
                   </div>
                   <ChevronRight size={16} className="text-slate-500 shrink-0" />
                 </button>
@@ -847,11 +927,13 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
         </div>
       )}
 
-      {/* Country Tradition Detail Modal */}
+      {/* ===================================================================== */}
+      {/* TWO-STEP COUNTRY -> EXACT TRADITION MODAL                             */}
+      {/* ===================================================================== */}
       {selectedCountry && (
-        <div className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-amber-500/40 rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-fade-in-up">
-            {/* Header */}
+            {/* Shared Country Header (Big Emoji Flag + Name + When Celebrated) */}
             <div className="p-6 pb-4 border-b border-slate-800 flex items-start justify-between gap-4 bg-gradient-to-r from-slate-900 via-slate-800/80 to-slate-900">
               <div className="flex items-center gap-4">
                 <span className="text-6xl leading-none drop-shadow">{selectedCountry.flag}</span>
@@ -863,127 +945,249 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     <span className="px-2.5 py-0.5 rounded-full text-xs bg-slate-800 text-sky-300 border border-sky-500/30 font-mono">
                       {selectedCountry.region}
                     </span>
-                    {selectedIsCompleted && (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs bg-emerald-950 text-emerald-300 border border-emerald-500/40 font-bold flex items-center gap-1">
-                        <CheckCircle2 size={12} /> Completed
-                      </span>
-                    )}
+                    <span className="px-2.5 py-0.5 rounded-full text-xs bg-indigo-950 text-indigo-200 border border-indigo-500/30 font-mono">
+                      {selectedCountry.calendarType}
+                    </span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-amber-300 text-xs font-mono mt-1.5">
+                  <p className="text-sm font-semibold text-white mt-0.5">
+                    {selectedCountry.festivalName}
+                  </p>
+                  <div className="flex items-center gap-1.5 text-amber-300 text-xs font-mono mt-1">
                     <Calendar size={13} />
-                    <span>Celebrated: {selectedCountry.celebrationDate}</span>
+                    <span>When: {selectedCountry.celebrationDate}</span>
                   </div>
                 </div>
               </div>
               <button
-                onClick={() => setSelectedCountry(null)}
+                onClick={closeCountryModal}
                 className="text-slate-400 hover:text-white p-1.5 rounded-full hover:bg-slate-800"
               >
                 <X size={22} />
               </button>
             </div>
 
-            {/* Body */}
-            <div className="p-6 space-y-5">
-              {/* How They Celebrate */}
-              <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-4">
-                <h3 className="text-xs uppercase tracking-widest text-sky-400 font-bold mb-1.5">
-                  How People Celebrate New Year
-                </h3>
-                <p className="text-slate-200 text-sm leading-relaxed">
-                  {selectedCountry.howCelebrated}
-                </p>
-              </div>
+            {/* Step Indicator */}
+            <div className="px-6 pt-3 flex items-center gap-2 text-xs font-mono">
+              <span
+                className={`px-2.5 py-0.5 rounded-full ${
+                  modalStep === 'COUNTRY'
+                    ? 'bg-amber-500 text-slate-950 font-bold'
+                    : 'bg-slate-800 text-slate-400'
+                }`}
+              >
+                1. About {selectedCountry.name}
+              </span>
+              <span className="text-slate-600">→</span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full ${
+                  modalStep === 'TRADITION'
+                    ? 'bg-amber-500 text-slate-950 font-bold'
+                    : 'bg-slate-800 text-slate-400'
+                }`}
+              >
+                2. Exact Tradition
+              </span>
+              <span className="text-slate-600">→</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-slate-800/60 text-slate-500">
+                3. Play Together
+              </span>
+            </div>
 
-              {/* Interactive Tradition Card */}
-              <div className="bg-gradient-to-br from-amber-950/40 via-slate-900 to-slate-950 border border-amber-500/30 rounded-2xl p-5">
-                <div className="flex items-center gap-2 text-amber-400 text-xs uppercase tracking-widest font-bold mb-1">
-                  <Sparkles size={14} />
-                  <span>Interactive Tradition Challenge</span>
-                </div>
-                <h4 className="text-xl font-bold text-white mb-2">
-                  {selectedCountry.traditionTitle}
-                </h4>
-                <p className="text-slate-300 text-sm leading-relaxed mb-4">
-                  {selectedCountry.traditionDescription}
-                </p>
-
-                {/* Active Mode Rules Banner */}
-                <div
-                  className={`rounded-xl p-3.5 border text-sm ${
-                    playMode === 'competitive'
-                      ? 'bg-amber-500/10 border-amber-400/40 text-amber-100'
-                      : 'bg-emerald-500/10 border-emerald-400/40 text-emerald-100'
-                  }`}
-                >
-                  <div className="font-bold text-xs uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                    {playMode === 'competitive' ? (
-                      <>
-                        <Trophy size={13} className="text-amber-400" />
-                        <span>Competitive Mode Rules</span>
-                      </>
-                    ) : (
-                      <>
-                        <Users size={13} className="text-emerald-400" />
-                        <span>Collaborative Mode (No Points · Just Fun!)</span>
-                      </>
-                    )}
-                  </div>
-                  <p className="text-xs leading-relaxed opacity-90">
-                    {playMode === 'competitive'
-                      ? selectedCountry.competitiveRule
-                      : selectedCountry.collaborativeRule}
+            {/* STEP 1: WORDS ABOUT THE COUNTRY & CHOOSE SEPARATE TRADITION */}
+            {modalStep === 'COUNTRY' && (
+              <div className="p-6 space-y-5">
+                <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-5">
+                  <h3 className="text-xs uppercase tracking-widest text-sky-400 font-bold mb-2 flex items-center gap-1.5">
+                    <BookOpen size={14} />
+                    <span>How People Celebrate New Year in {selectedCountry.name}</span>
+                  </h3>
+                  <p className="text-slate-200 text-sm leading-relaxed">
+                    {selectedCountry.aboutCountry}
                   </p>
                 </div>
-              </div>
 
-              {/* Locked Notice if completed & replay OFF */}
-              {selectedIsLocked && (
-                <div className="flex items-center justify-between gap-3 bg-slate-800/80 border border-slate-700 rounded-xl p-3.5 text-xs text-slate-300">
-                  <div className="flex items-center gap-2">
-                    <Lock size={16} className="text-amber-400 shrink-0" />
+                {/* Separate Traditions Selector */}
+                <div>
+                  <h3 className="text-xs uppercase tracking-widest text-amber-400 font-bold mb-2.5 flex items-center gap-1.5">
+                    <Sparkles size={14} />
                     <span>
-                      This country is already completed. Enable <strong>Replay: ON</strong> to visit it again.
+                      {selectedCountry.traditions.length > 1
+                        ? `Choose a Tradition to Experience (${selectedCountry.traditions.length} Separate Traditions)`
+                        : 'Signature New Year Tradition'}
                     </span>
+                  </h3>
+                  <div className="space-y-2.5">
+                    {selectedCountry.traditions.map((trad) => {
+                      const isPicked = activeTradition?.id === trad.id;
+                      const isDone = completedTraditionIds.includes(trad.id);
+                      const isLocked = isDone && !allowReplay;
+                      return (
+                        <button
+                          key={trad.id}
+                          type="button"
+                          onClick={() => setSelectedTradition(trad)}
+                          className={`w-full text-left p-4 rounded-2xl border transition-all flex items-center gap-3.5 ${
+                            isPicked
+                              ? 'bg-amber-500/15 border-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.18)]'
+                              : 'bg-slate-950/60 border-slate-800 hover:border-slate-600'
+                          }`}
+                        >
+                          <span className="text-3xl shrink-0">{trad.icon}</span>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-bold text-white text-base">
+                                {trad.title}
+                              </span>
+                              {isDone && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-500/40 font-bold flex items-center gap-1">
+                                  <CheckCircle2 size={11} /> Completed
+                                </span>
+                              )}
+                              {isLocked && (
+                                <span className="text-amber-400">
+                                  <Lock size={12} />
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-300 mt-1 line-clamp-2">
+                              {trad.description}
+                            </p>
+                          </div>
+                          <ChevronRight size={18} className="text-amber-400 shrink-0" />
+                        </button>
+                      );
+                    })}
                   </div>
-                  <button
-                    onClick={onToggleAllowReplay}
-                    className="px-3 py-1 rounded-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold shrink-0"
-                  >
-                    Allow Replay
-                  </button>
                 </div>
-              )}
 
-              {/* Footer Actions */}
-              <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-                <Button variant="secondary" onClick={() => setSelectedCountry(null)}>
-                  Back to Globe
-                </Button>
-                {!selectedIsLocked && (
-                  <Button onClick={() => handlePreviewComplete(selectedCountry)}>
-                    {playMode === 'competitive'
-                      ? 'Play Tradition (Preview Complete)'
-                      : 'Celebrate Together (Preview Complete)'}
+                {/* Step 1 Footer */}
+                <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+                  <Button variant="secondary" onClick={closeCountryModal}>
+                    Back to Globe
                   </Button>
-                )}
+                  {activeTradition && (
+                    <Button onClick={() => setModalStep('TRADITION')}>
+                      See Exact Tradition →
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* STEP 2: EXACT TRADITION SCREEN (BEFORE LAUNCHING ACTUAL TRADITION) */}
+            {modalStep === 'TRADITION' && activeTradition && (
+              <div className="p-6 space-y-5">
+                <div className="bg-gradient-to-br from-amber-950/40 via-slate-900 to-slate-950 border border-amber-500/35 rounded-2xl p-5">
+                  <div className="flex items-center gap-3 mb-3">
+                    <span className="text-5xl">{activeTradition.icon}</span>
+                    <div>
+                      <div className="text-xs uppercase tracking-widest text-amber-400 font-bold">
+                        Exact Tradition
+                      </div>
+                      <h3 className="text-2xl font-bold text-white leading-tight">
+                        {activeTradition.title}
+                      </h3>
+                    </div>
+                  </div>
+
+                  <p className="text-slate-200 text-sm leading-relaxed mb-4">
+                    {activeTradition.description}
+                  </p>
+
+                  {/* Real-Life Custom Tip from the Guide */}
+                  <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 mb-4">
+                    <div className="text-[11px] uppercase tracking-wider text-sky-400 font-bold mb-1">
+                      Try It in Real Life
+                    </div>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      {selectedCountry.tryItYourself}
+                    </p>
+                  </div>
+
+                  {/* Active Mode Rules Banner */}
+                  <div
+                    className={`rounded-xl p-3.5 border text-sm ${
+                      playMode === 'competitive'
+                        ? 'bg-amber-500/10 border-amber-400/40 text-amber-100'
+                        : 'bg-emerald-500/10 border-emerald-400/40 text-emerald-100'
+                    }`}
+                  >
+                    <div className="font-bold text-xs uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                      {playMode === 'competitive' ? (
+                        <>
+                          <Trophy size={13} className="text-amber-400" />
+                          <span>Competitive Mode Rules</span>
+                        </>
+                      ) : (
+                        <>
+                          <Users size={13} className="text-emerald-400" />
+                          <span>Collaborative Mode (No Points · Just Fun!)</span>
+                        </>
+                      )}
+                    </div>
+                    <p className="text-xs leading-relaxed opacity-90">
+                      {playMode === 'competitive'
+                        ? activeTradition.competitiveRule
+                        : activeTradition.collaborativeRule}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Locked Notice if completed & replay OFF */}
+                {activeTraditionLocked && (
+                  <div className="flex items-center justify-between gap-3 bg-slate-800/80 border border-slate-700 rounded-xl p-3.5 text-xs text-slate-300">
+                    <div className="flex items-center gap-2">
+                      <Lock size={16} className="text-amber-400 shrink-0" />
+                      <span>
+                        This tradition is already completed. Enable <strong>Replay: ON</strong> to
+                        play it again.
+                      </span>
+                    </div>
+                    <button
+                      onClick={onToggleAllowReplay}
+                      className="px-3 py-1 rounded-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold shrink-0"
+                    >
+                      Allow Replay
+                    </button>
+                  </div>
+                )}
+
+                {/* Step 2 Footer */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setModalStep('COUNTRY')}
+                    className="flex items-center gap-1.5 text-sm text-slate-300 hover:text-white px-3 py-2 rounded-xl hover:bg-slate-800 transition-colors"
+                  >
+                    <ArrowLeft size={16} />
+                    <span>Back to {selectedCountry.name}</span>
+                  </button>
+
+                  {!activeTraditionLocked && (
+                    <Button
+                      onClick={() =>
+                        handleStartActualTradition(selectedCountry, activeTradition)
+                      }
+                    >
+                      {playMode === 'competitive'
+                        ? 'Start Tradition (Demo Preview)'
+                        : 'Celebrate Together (Demo Preview)'}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* Collaborative Blessing Celebration Toast/Modal */}
+      {/* Collaborative Blessing Celebration Modal */}
       {blessingBanner && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-gradient-to-b from-slate-900 to-emerald-950/90 border border-emerald-400/50 rounded-3xl p-8 max-w-md w-full text-center shadow-2xl animate-fade-in-up">
             <div className="text-5xl mb-3">✨🎉✨</div>
-            <h3 className="text-2xl font-christmas gold-text mb-3">
-              Tradition Complete!
-            </h3>
-            <p className="text-emerald-100 text-base leading-relaxed mb-6">
-              {blessingBanner}
-            </p>
+            <h3 className="text-2xl font-christmas gold-text mb-3">Tradition Complete!</h3>
+            <p className="text-emerald-100 text-base leading-relaxed mb-6">{blessingBanner}</p>
             <Button onClick={() => setBlessingBanner(null)} className="w-full">
               Spin the Globe for Next Country
             </Button>

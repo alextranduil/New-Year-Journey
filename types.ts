@@ -69,28 +69,50 @@ export interface LocationData {
 
 export type PlayMode = 'competitive' | 'collaborative';
 
+export type LanguageCode = 'en' | 'ru';
+
 export type TraditionMechanic =
   | 'vasilopita_coin_bread'
-  | 'full_body_pose'
+  | 'turn_mouth_surprise'
+  | 'mouth_rhythm_12'
+  | 'face_eat_catch'
+  | 'face_eat_discipline'
+  | 'full_body_jump'
+  | 'full_body_pose_relay'
+  | 'full_body_pose_coop'
+  | 'full_body_dodge_run'
+  | 'full_body_freeze_dance'
+  | 'full_body_esp32_action'
   | 'four_hands_coop'
-  | 'esp32_relic_trigger'
+  | 'esp32_camera_coop'
+  | 'esp32_rhythm_bell'
+  | 'calm_lantern_trace'
   | 'custom';
+
+export interface TraditionItem {
+  id: string;
+  title: string;
+  icon: string;
+  description: string;
+  mechanic: TraditionMechanic;
+  competitiveRule: string;
+  collaborativeRule: string;
+  blessingTemplate: string;
+}
 
 export interface CountryTradition {
   id: string;
   name: string;
   flag: string;
-  region: 'Europe' | 'Asia' | 'Americas' | 'Africa' | 'Oceania';
+  festivalName: string;
+  region: string;
+  calendarType: string;
   lat: number;
   lng: number;
   celebrationDate: string;
-  howCelebrated: string;
-  traditionTitle: string;
-  traditionDescription: string;
-  mechanic: TraditionMechanic;
-  competitiveRule: string;
-  collaborativeRule: string;
-  blessingTemplate: string;
+  aboutCountry: string;
+  tryItYourself: string;
+  traditions: TraditionItem[];
 }
 
 export interface DetectedInput {

@@ -5,19 +5,21 @@ import {
   PlayMode,
   PlayerProfile,
   PlayerResult,
+  TraditionItem,
 } from './types';
 import Welcome from './views/Welcome';
 import WorldGlobe from './views/WorldGlobe';
 import PlayerSetup from './views/PlayerSetup';
 import Leaderboard from './views/Leaderboard';
 
-const WORLD_STATE_KEY = 'nyj_world_state_v1';
+const WORLD_STATE_KEY = 'nyj_world_state_v2';
 
 interface SavedWorldState {
   appState: AppState;
   playMode: PlayMode;
   allowReplay: boolean;
   completedCountryIds: string[];
+  completedTraditionIds: string[];
   players: PlayerProfile[];
 }
 
@@ -40,6 +42,9 @@ const App: React.FC = () => {
   const [allowReplay, setAllowReplay] = useState<boolean>(saved?.allowReplay ?? false);
   const [completedCountryIds, setCompletedCountryIds] = useState<string[]>(
     saved?.completedCountryIds || []
+  );
+  const [completedTraditionIds, setCompletedTraditionIds] = useState<string[]>(
+    saved?.completedTraditionIds || []
   );
   const [players, setPlayers] = useState<PlayerProfile[]>(saved?.players || []);
 
@@ -68,13 +73,14 @@ const App: React.FC = () => {
         playMode,
         allowReplay,
         completedCountryIds,
+        completedTraditionIds,
         players,
       };
       localStorage.setItem(WORLD_STATE_KEY, JSON.stringify(toSave));
     } catch {
       // ignore storage quota errors
     }
-  }, [appState, playMode, allowReplay, completedCountryIds, players]);
+  }, [appState, playMode, allowReplay, completedCountryIds, completedTraditionIds, players]);
 
   const handleStart = () => {
     if (players.length > 0) {
@@ -96,10 +102,14 @@ const App: React.FC = () => {
     }
   };
 
-  const handleCompleteCountryDemo = (
+  const handleCompleteTraditionDemo = (
     country: CountryTradition,
+    tradition: TraditionItem,
     results?: PlayerResult[]
   ) => {
+    setCompletedTraditionIds((prev) =>
+      prev.includes(tradition.id) ? prev : [...prev, tradition.id]
+    );
     setCompletedCountryIds((prev) =>
       prev.includes(country.id) ? prev : [...prev, country.id]
     );
@@ -110,11 +120,10 @@ const App: React.FC = () => {
           const res = results.find((r) => r.id === p.id);
           if (!res) return p;
           const prevCountryScore = p.locationScores[country.id] || 0;
-          const nextCountryScore = Math.max(prevCountryScore, res.score);
-          const delta = nextCountryScore - prevCountryScore;
+          const nextCountryScore = prevCountryScore + res.score;
           return {
             ...p,
-            totalScore: p.totalScore + delta,
+            totalScore: p.totalScore + res.score,
             locationScores: { ...p.locationScores, [country.id]: nextCountryScore },
           };
         })
@@ -127,6 +136,7 @@ const App: React.FC = () => {
     localStorage.removeItem(WORLD_STATE_KEY);
     setPlayers([]);
     setCompletedCountryIds([]);
+    setCompletedTraditionIds([]);
     setAppState(AppState.WELCOME);
   };
 
@@ -152,12 +162,13 @@ const App: React.FC = () => {
           playMode={playMode}
           allowReplay={allowReplay}
           completedCountryIds={completedCountryIds}
+          completedTraditionIds={completedTraditionIds}
           players={players}
           onChangeMode={handleChangeMode}
           onToggleAllowReplay={() => setAllowReplay((prev) => !prev)}
           onOpenLeaderboard={() => setAppState(AppState.LEADERBOARD)}
           onResetGame={handleResetGame}
-          onCompleteCountryDemo={handleCompleteCountryDemo}
+          onCompleteTraditionDemo={handleCompleteTraditionDemo}
         />
       )}
 
