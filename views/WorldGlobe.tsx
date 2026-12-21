@@ -154,10 +154,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   const [autoSpin, setAutoSpin] = useState(true);
   const [hoveredCountry, setHoveredCountry] = useState<CountryTradition | null>(null);
 
-  // Two-step Country -> Exact Tradition flow
+  // Three-step Country -> Exact Tradition -> Play Tradition (Rules & Launch) flow
   const [selectedCountry, setSelectedCountry] = useState<CountryTradition | null>(null);
   const [selectedTradition, setSelectedTradition] = useState<TraditionItem | null>(null);
-  const [modalStep, setModalStep] = useState<'COUNTRY' | 'TRADITION'>('COUNTRY');
+  const [modalStep, setModalStep] = useState<'COUNTRY' | 'TRADITION' | 'PLAY'>('COUNTRY');
 
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [regionFilter, setRegionFilter] = useState<string>('All');
@@ -1060,9 +1060,18 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                 2. Exact Tradition
               </button>
               <span className="text-slate-600">→</span>
-              <span className="px-3.5 py-1 rounded-full bg-slate-900 text-slate-500 border border-slate-800">
-                3. Play Together
-              </span>
+              <button
+                type="button"
+                disabled={!activeTradition}
+                onClick={() => activeTradition && setModalStep('PLAY')}
+                className={`px-3.5 py-1 rounded-full transition-colors ${
+                  modalStep === 'PLAY'
+                    ? 'bg-amber-500 text-slate-950 font-bold shadow'
+                    : 'bg-slate-800 text-slate-300 hover:text-white'
+                }`}
+              >
+                3. Play Tradition
+              </button>
             </div>
 
             <div className="flex items-center gap-2 text-xs font-mono">
@@ -1149,8 +1158,8 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs md:text-sm text-slate-300 mt-1.5 leading-relaxed">
-                              {trad.description}
+                            <p className="text-xs md:text-sm text-slate-300 mt-1.5 leading-relaxed line-clamp-2">
+                              {trad.culturalStory}
                             </p>
                           </div>
                           <ChevronRight size={20} className="text-amber-400 shrink-0" />
@@ -1171,64 +1180,101 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
               </div>
             )}
 
-            {/* STEP 2: EXACT TRADITION SCREEN (BEFORE LAUNCHING ACTUAL TRADITION) */}
+            {/* STEP 2: EXACT TRADITION SCREEN (PURE TRADITION ITSELF — NO GAME RULES OR REAL-LIFE TIP) */}
             {modalStep === 'TRADITION' && activeTradition && (
-              <div className="max-w-5xl mx-auto space-y-6">
-                <div className="bg-gradient-to-br from-amber-950/40 via-slate-900 to-slate-950 border border-amber-500/35 rounded-3xl p-6 md:p-10 shadow-2xl">
-                  <div className="flex flex-wrap items-center gap-5 mb-5">
+              <div className="max-w-4xl mx-auto space-y-6">
+                <div className="bg-gradient-to-br from-amber-950/35 via-slate-900 to-slate-950 border border-amber-500/35 rounded-3xl p-8 md:p-12 shadow-2xl">
+                  <div className="flex flex-wrap items-center gap-5 mb-6">
                     <span className="text-6xl md:text-7xl">{activeTradition.icon}</span>
                     <div>
                       <div className="text-xs md:text-sm uppercase tracking-widest text-amber-400 font-bold">
-                        Exact Tradition · {selectedCountry.name}
+                        {selectedCountry.name} · {selectedCountry.festivalName}
                       </div>
-                      <h3 className="text-2xl md:text-4xl font-bold text-white leading-tight mt-1">
+                      <h3 className="text-3xl md:text-5xl font-bold text-white leading-tight mt-1">
                         {activeTradition.title}
                       </h3>
                     </div>
                   </div>
 
-                  <p className="text-slate-100 text-base md:text-xl leading-relaxed mb-6">
-                    {activeTradition.description}
+                  <p className="text-slate-100 text-lg md:text-2xl leading-relaxed">
+                    {activeTradition.culturalStory}
                   </p>
+                </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Active Mode Rules Banner */}
-                    <div
-                      className={`rounded-2xl p-5 border ${
-                        playMode === 'competitive'
-                          ? 'bg-amber-500/10 border-amber-400/40 text-amber-100'
-                          : 'bg-emerald-500/10 border-emerald-400/40 text-emerald-100'
-                      }`}
-                    >
-                      <div className="font-bold text-xs md:text-sm uppercase tracking-wider mb-2 flex items-center gap-2">
-                        {playMode === 'competitive' ? (
-                          <>
-                            <Trophy size={16} className="text-amber-400" />
-                            <span>Competitive Mode Rules</span>
-                          </>
-                        ) : (
-                          <>
-                            <Users size={16} className="text-emerald-400" />
-                            <span>Collaborative Mode (No Points · Just Fun!)</span>
-                          </>
-                        )}
-                      </div>
-                      <p className="text-sm md:text-base leading-relaxed opacity-95">
-                        {playMode === 'competitive'
-                          ? activeTradition.competitiveRule
-                          : activeTradition.collaborativeRule}
-                      </p>
-                    </div>
+                {/* Step 2 Footer */}
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalStep('COUNTRY')}
+                    className="flex items-center gap-2 text-base text-slate-300 hover:text-white px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 transition-colors"
+                  >
+                    <ArrowLeft size={18} />
+                    <span>Back to {selectedCountry.name}</span>
+                  </button>
 
-                    {/* Real-Life Custom Tip from the Guide */}
-                    <div className="bg-slate-950/75 border border-slate-800 rounded-2xl p-5">
-                      <div className="text-xs md:text-sm uppercase tracking-wider text-sky-400 font-bold mb-2">
-                        Try It in Real Life
+                  <Button
+                    onClick={() => setModalStep('PLAY')}
+                    className="text-xl px-10 py-4"
+                  >
+                    Play Tradition →
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* STEP 3: PLAY TRADITION (HOW WE PLAY + MODE RULES + LAUNCH) */}
+            {modalStep === 'PLAY' && activeTradition && (
+              <div className="max-w-5xl mx-auto space-y-6">
+                <div className="bg-gradient-to-br from-slate-900 via-[#0f1f3d] to-slate-950 border border-sky-500/35 rounded-3xl p-6 md:p-10 shadow-2xl space-y-6">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <span className="text-5xl md:text-6xl">{activeTradition.icon}</span>
+                    <div>
+                      <div className="text-xs md:text-sm uppercase tracking-widest text-sky-400 font-bold">
+                        Play Tradition · {selectedCountry.name}
                       </div>
-                      <p className="text-sm md:text-base text-slate-300 leading-relaxed">
-                        {selectedCountry.tryItYourself}
-                      </p>
+                      <h3 className="text-2xl md:text-4xl font-bold text-white leading-tight mt-0.5">
+                        {activeTradition.title}
+                      </h3>
                     </div>
+                  </div>
+
+                  {/* Interactive Controls & Gameplay Instructions */}
+                  <div className="bg-slate-950/75 border border-slate-800 rounded-2xl p-5 md:p-6">
+                    <div className="text-xs md:text-sm uppercase tracking-wider text-sky-400 font-bold mb-2 flex items-center gap-2">
+                      <Sparkles size={16} />
+                      <span>How We Play</span>
+                    </div>
+                    <p className="text-slate-100 text-base md:text-xl leading-relaxed">
+                      {activeTradition.description}
+                    </p>
+                  </div>
+
+                  {/* Active Mode Rules Banner */}
+                  <div
+                    className={`rounded-2xl p-5 md:p-6 border ${
+                      playMode === 'competitive'
+                        ? 'bg-amber-500/10 border-amber-400/40 text-amber-100'
+                        : 'bg-emerald-500/10 border-emerald-400/40 text-emerald-100'
+                    }`}
+                  >
+                    <div className="font-bold text-xs md:text-sm uppercase tracking-wider mb-2 flex items-center gap-2">
+                      {playMode === 'competitive' ? (
+                        <>
+                          <Trophy size={16} className="text-amber-400" />
+                          <span>Competitive Mode Rules</span>
+                        </>
+                      ) : (
+                        <>
+                          <Users size={16} className="text-emerald-400" />
+                          <span>Collaborative Mode (No Points · Just Fun!)</span>
+                        </>
+                      )}
+                    </div>
+                    <p className="text-sm md:text-lg leading-relaxed opacity-95">
+                      {playMode === 'competitive'
+                        ? activeTradition.competitiveRule
+                        : activeTradition.collaborativeRule}
+                    </p>
                   </div>
                 </div>
 
@@ -1251,15 +1297,15 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                   </div>
                 )}
 
-                {/* Step 2 Footer */}
+                {/* Step 3 Footer */}
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
                   <button
                     type="button"
-                    onClick={() => setModalStep('COUNTRY')}
+                    onClick={() => setModalStep('TRADITION')}
                     className="flex items-center gap-2 text-base text-slate-300 hover:text-white px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 transition-colors"
                   >
                     <ArrowLeft size={18} />
-                    <span>Back to {selectedCountry.name}</span>
+                    <span>Back to Exact Tradition</span>
                   </button>
 
                   {!activeTraditionLocked && (
