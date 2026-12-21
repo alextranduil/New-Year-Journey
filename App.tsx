@@ -107,12 +107,18 @@ const App: React.FC = () => {
     tradition: TraditionItem,
     results?: PlayerResult[]
   ) => {
-    setCompletedTraditionIds((prev) =>
-      prev.includes(tradition.id) ? prev : [...prev, tradition.id]
-    );
-    setCompletedCountryIds((prev) =>
-      prev.includes(country.id) ? prev : [...prev, country.id]
-    );
+    setCompletedTraditionIds((prev) => {
+      const nextTraditions = prev.includes(tradition.id) ? prev : [...prev, tradition.id];
+      const allCountryTraditionsDone = country.traditions.every((t) =>
+        nextTraditions.includes(t.id)
+      );
+      if (allCountryTraditionsDone) {
+        setCompletedCountryIds((prevCountries) =>
+          prevCountries.includes(country.id) ? prevCountries : [...prevCountries, country.id]
+        );
+      }
+      return nextTraditions;
+    });
 
     if (playMode === 'competitive' && results) {
       setPlayers((prevPlayers) =>

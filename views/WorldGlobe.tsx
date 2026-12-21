@@ -159,7 +159,11 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
 
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [regionFilter, setRegionFilter] = useState<string>('All');
-  const [blessingBanner, setBlessingBanner] = useState<string | null>(null);
+  const [blessingBanner, setBlessingBanner] = useState<{
+    text: string;
+    country: CountryTradition;
+    nextTradition: TraditionItem | null;
+  } | null>(null);
 
   // Keep refs synced with props for the 60 FPS canvas loop
   const completedRef = useRef<string[]>(completedCountryIds);
@@ -173,7 +177,12 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
 
   const openCountryModal = (country: CountryTradition) => {
     setSelectedCountry(country);
-    setSelectedTradition(country.traditions[0] || null);
+    // Auto-select the first uncompleted tradition so users naturally play them one by one
+    const firstUnfinished =
+      country.traditions.find((t) => !completedTraditionIds.includes(t.id)) ||
+      country.traditions[0] ||
+      null;
+    setSelectedTradition(firstUnfinished);
     setModalStep('COUNTRY');
   };
 
@@ -634,6 +643,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
         : [{ id: 0, name: 'Traveler 1', totalScore: 0, locationScores: {} }];
     const luckyPlayer = activePlayers[Math.floor(Math.random() * activePlayers.length)];
 
+    const nextDoneSet = new Set([...completedTraditionIds, tradition.id]);
+    const nextUnfinished =
+      country.traditions.find((t) => !nextDoneSet.has(t.id)) || null;
+
     if (playMode === 'competitive') {
       const demoResults: PlayerResult[] = activePlayers.map((p) => ({
         id: p.id,
@@ -644,12 +657,22 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           (p.id === luckyPlayer.id ? 100 : 0),
       }));
       onCompleteTraditionDemo(country, tradition, demoResults);
-      closeCountryModal();
+      if (nextUnfinished) {
+        // Stay in the country modal and advance smoothly to the next tradition!
+        setSelectedTradition(nextUnfinished);
+        setModalStep('TRADITION');
+      } else {
+        closeCountryModal();
+      }
     } else {
       const blessing = tradition.blessingTemplate.replace('{player}', luckyPlayer.name);
       onCompleteTraditionDemo(country, tradition, undefined, blessing);
       closeCountryModal();
-      setBlessingBanner(blessing);
+      setBlessingBanner({
+        text: blessing,
+        country,
+        nextTradition: nextUnfinished,
+      });
     }
   };
 
@@ -791,7 +814,9 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-300 truncate">
-              {hoveredCountry.festivalName} · {hoveredCountry.traditions.length}{' '}
+              {hoveredCountry.festivalName} ·{' '}
+              {hoveredCountry.traditions.filter((t) => completedTraditionIds.includes(t.id)).length}/
+              {hoveredCountry.traditions.length}{' '}
               {hoveredCountry.traditions.length === 1 ? 'tradition' : 'traditions'}
             </p>
           </div>
@@ -891,8 +916,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           {/* Country Rows */}
           <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
             {filteredCountries.map((c) => {
-              const isDone = completedCountryIds.includes(c.id);
-              const allDone = c.traditions.every((t) => completedTraditionIds.includes(t.id));
+              const doneCount = c.traditions.filter((t) =>
+                completedTraditionIds.includes(t.id)
+              ).length;
+              const allDone = doneCount === c.traditions.length;
               const isLocked = allDone && !allowReplay;
               return (
                 <button
@@ -901,8 +928,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                   className={`w-full text-left p-2.5 rounded-xl border transition-all flex items-center gap-3 ${
                     isLocked
                       ? 'bg-slate-900/50 border-slate-800 text-slate-400 hover:border-slate-700'
-                      : isDone
+                      : allDone
                       ? 'bg-emerald-950/30 border-emerald-500/40 hover:border-emerald-400 text-white'
+                      : doneCount > 0
+                      ? 'bg-amber-950/25 border-amber-500/40 hover:border-amber-400 text-white'
                       : 'bg-slate-900/80 border-slate-800 hover:border-amber-400/70 text-white'
                   }`}
                 >
@@ -910,8 +939,13 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-sm truncate">{c.name}</span>
-                      {isDone && (
+                      {allDone && (
                         <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
+                      )}
+                      {!allDone && c.traditions.length > 1 && (
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 shrink-0">
+                          {doneCount}/{c.traditions.length}
+                        </span>
                       )}
                       {isLocked && <Lock size={12} className="text-slate-500 shrink-0" />}
                     </div>
@@ -1187,10 +1221,33 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           <div className="bg-gradient-to-b from-slate-900 to-emerald-950/90 border border-emerald-400/50 rounded-3xl p-8 max-w-md w-full text-center shadow-2xl animate-fade-in-up">
             <div className="text-5xl mb-3">✨🎉✨</div>
             <h3 className="text-2xl font-christmas gold-text mb-3">Tradition Complete!</h3>
-            <p className="text-emerald-100 text-base leading-relaxed mb-6">{blessingBanner}</p>
-            <Button onClick={() => setBlessingBanner(null)} className="w-full">
-              Spin the Globe for Next Country
-            </Button>
+            <p className="text-emerald-100 text-base leading-relaxed mb-6">
+              {blessingBanner.text}
+            </p>
+            <div className="space-y-2.5">
+              {blessingBanner.nextTradition && (
+                <Button
+                  onClick={() => {
+                    const { country, nextTradition } = blessingBanner;
+                    setBlessingBanner(null);
+                    setSelectedCountry(country);
+                    setSelectedTradition(nextTradition);
+                    setModalStep('TRADITION');
+                  }}
+                  className="w-full"
+                >
+                  Next in {blessingBanner.country.name}: {blessingBanner.nextTradition.icon}{' '}
+                  {blessingBanner.nextTradition.title} →
+                </Button>
+              )}
+              <Button
+                variant={blessingBanner.nextTradition ? 'secondary' : 'primary'}
+                onClick={() => setBlessingBanner(null)}
+                className="w-full"
+              >
+                Spin the Globe for Next Country
+              </Button>
+            </div>
           </div>
         </div>
       )}
