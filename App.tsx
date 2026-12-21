@@ -62,7 +62,7 @@ const App: React.FC = () => {
 
   const [appState, setAppState] = useState<AppState>(() => {
     if (!saved) return AppState.WELCOME;
-    if (saved.appState === AppState.LEADERBOARD && saved.playMode !== 'competitive') {
+    if (saved.appState === AppState.LEADERBOARD && saved.playMode === 'collaborative') {
       return AppState.MAP;
     }
     if (
@@ -146,7 +146,7 @@ const App: React.FC = () => {
       return nextTraditions;
     });
 
-    if (playMode === 'competitive' && results) {
+    if (playMode !== 'collaborative' && results) {
       setPlayers((prevPlayers) =>
         prevPlayers.map((p) => {
           const res = results.find((r) => r.id === p.id);
@@ -212,12 +212,13 @@ const App: React.FC = () => {
           onChangeMode={handleChangeMode}
           onToggleAllowReplay={() => setAllowReplay((prev) => !prev)}
           onOpenLeaderboard={() => setAppState(AppState.LEADERBOARD)}
+          onEditRoster={() => setAppState(AppState.PLAYER_SETUP)}
           onResetGame={handleResetGame}
-          onCompleteTraditionDemo={handleCompleteTraditionDemo}
+          onCompleteTradition={handleCompleteTraditionDemo}
         />
       )}
 
-      {appState === AppState.LEADERBOARD && playMode === 'competitive' && (
+      {appState === AppState.LEADERBOARD && playMode !== 'collaborative' && (
         <Leaderboard
           theme={theme}
           players={players}

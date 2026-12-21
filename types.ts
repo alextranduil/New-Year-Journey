@@ -37,6 +37,7 @@ export interface RelicState {
 export interface PlayerProfile {
   id: number;
   name: string;
+  members?: string[]; // Populated in Team Co-op mode (2–3 max players per team)
   totalScore: number;
   locationScores: Record<string, number>;
 }
@@ -67,9 +68,11 @@ export interface LocationData {
   y: number;
 }
 
-export type PlayMode = 'competitive' | 'collaborative';
+export type PlayMode = 'competitive' | 'team_coop' | 'collaborative';
 
 export type ThemeMode = 'dark' | 'light';
+
+export type InputHardwareMode = 'camera_only' | 'camera_esp32';
 
 export type LanguageCode = 'en' | 'ru';
 
@@ -119,10 +122,12 @@ export interface CountryTradition {
 }
 
 export interface DetectedInput {
-  gestures: GestureType[]; // Left, Right
-  landmarks: any; // Raw hand landmarks
-  faceLandmarks?: any;
+  gestures: GestureType[]; // Up to 4 hands
+  landmarks: any[][]; // Raw hand landmarks (up to 4 hands)
+  faceLandmarks?: any[];
+  poses?: any[][]; // Full-body PoseLandmarker landmarks (up to 2 bodies, 33 joints each)
   headX?: number; // -1 to 1
   mouthOpen?: boolean;
+  mouthRatio?: number; // Normalized lip opening (height-independent)
   relic: RelicState;
 }

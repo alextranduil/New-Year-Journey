@@ -2,7 +2,7 @@ import React from 'react';
 import Snowfall from '../components/Snowfall';
 import Button from '../components/Button';
 import { PlayMode, ThemeMode } from '../types';
-import { Globe2, Trophy, Users, RefreshCw, Lock, Sun, Moon } from 'lucide-react';
+import { Globe2, Trophy, Users, Sparkles, RefreshCw, Lock, Sun, Moon } from 'lucide-react';
 
 interface WelcomeProps {
   theme: ThemeMode;
@@ -37,7 +37,6 @@ const Welcome: React.FC<WelcomeProps> = ({
     >
       {!isLight && <Snowfall />}
 
-      {/* Top-Right Theme Switcher */}
       <button
         type="button"
         onClick={onToggleTheme}
@@ -46,21 +45,20 @@ const Welcome: React.FC<WelcomeProps> = ({
             ? 'bg-white/90 hover:bg-white border-slate-300 text-slate-800'
             : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-amber-300'
         }`}
-        title="Switch Light / Dark Mode"
       >
         {isLight ? <Moon size={15} className="text-indigo-600" /> : <Sun size={15} className="text-amber-400" />}
         <span>{isLight ? 'Dark Mode' : 'Light Mode'}</span>
       </button>
 
       <div
-        className={`z-20 text-center p-6 md:p-8 backdrop-blur-md rounded-3xl border shadow-2xl max-w-2xl w-full animate-fade-in-up transition-colors ${
+        className={`z-20 text-center p-6 md:p-8 backdrop-blur-md rounded-3xl border shadow-2xl max-w-4xl w-full animate-fade-in-up transition-colors ${
           isLight
             ? 'bg-white/90 border-sky-200 shadow-sky-900/10'
             : 'bg-slate-900/80 border-sky-500/30'
         }`}
       >
         <div
-          className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-mono mb-4 ${
+          className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-mono mb-3 ${
             isLight
               ? 'bg-sky-50 border-sky-200 text-sky-700'
               : 'bg-sky-950/80 border-sky-500/40 text-sky-300'
@@ -70,21 +68,21 @@ const Welcome: React.FC<WelcomeProps> = ({
           <span>INTERACTIVE 3D GLOBE EDITION</span>
         </div>
 
-        <h1 className="text-4xl md:text-6xl font-bold font-christmas gold-text mb-3">
+        <h1 className="text-4xl md:text-6xl font-bold font-christmas gold-text mb-2">
           New Year Around the World
         </h1>
 
         <p
-          className={`text-sm md:text-base max-w-xl mx-auto mb-6 ${
+          className={`text-sm md:text-base max-w-2xl mx-auto mb-6 ${
             isLight ? 'text-slate-600' : 'text-slate-300'
           }`}
         >
-          Spin the 3D globe, discover how and when different countries celebrate New Year,
-          and act out their holiday traditions together!
+          Spin the 3D globe, discover how and when 34 countries celebrate New Year,
+          and play their real traditions using your camera (with or without ESP32)!
         </p>
 
-        {/* Play Mode Selection */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5 text-left">
+        {/* 3 Play Modes */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5 text-left">
           <button
             type="button"
             onClick={() => onSelectMode('competitive')}
@@ -103,18 +101,47 @@ const Welcome: React.FC<WelcomeProps> = ({
                 size={18}
                 className={
                   playMode === 'competitive'
-                    ? isLight
-                      ? 'text-amber-600'
-                      : 'text-amber-400'
+                    ? isLight ? 'text-amber-600' : 'text-amber-400'
                     : 'text-slate-400'
                 }
               />
               <span className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                Competitive Mode
+                Competitive
               </span>
             </div>
             <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
-              Leaderboard, timers, speed points &amp; bonus prizes (like finding the lucky Vasilopita coin!).
+              Solo participants compete turn-by-turn for speed points &amp; bonus coin prizes on the Leaderboard.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectMode('team_coop')}
+            className={`p-4 rounded-2xl border transition-all ${
+              playMode === 'team_coop'
+                ? isLight
+                  ? 'bg-sky-50 border-sky-500 shadow-md'
+                  : 'bg-sky-500/15 border-sky-400 shadow-[0_0_20px_rgba(56,189,248,0.2)]'
+                : isLight
+                ? 'bg-slate-50 border-slate-200 hover:border-slate-400'
+                : 'bg-slate-950/60 border-slate-700 hover:border-slate-500'
+            }`}
+          >
+            <div className="flex items-center gap-2 mb-1.5">
+              <Users
+                size={18}
+                className={
+                  playMode === 'team_coop'
+                    ? isLight ? 'text-sky-600' : 'text-sky-400'
+                    : 'text-slate-400'
+                }
+              />
+              <span className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                Team Co-op (2–3)
+              </span>
+            </div>
+            <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
+              Form teams of 2–3 max players! Act together simultaneously with 4 hands, poses &amp; ESP32 teamwork.
             </p>
           </button>
 
@@ -132,22 +159,20 @@ const Welcome: React.FC<WelcomeProps> = ({
             }`}
           >
             <div className="flex items-center gap-2 mb-1.5">
-              <Users
+              <Sparkles
                 size={18}
                 className={
                   playMode === 'collaborative'
-                    ? isLight
-                      ? 'text-emerald-600'
-                      : 'text-emerald-400'
+                    ? isLight ? 'text-emerald-600' : 'text-emerald-400'
                     : 'text-slate-400'
                 }
               />
               <span className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                Collaborative Mode
+                Collaborative / Info
               </span>
             </div>
             <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
-              No leaderboard, no timer, no points — celebrate traditions together for pure fun &amp; lucky New Year blessings.
+              No leaderboard, no timer, no points — explore traditions together for pure fun &amp; lucky New Year fortunes.
             </p>
           </button>
         </div>
@@ -173,7 +198,7 @@ const Welcome: React.FC<WelcomeProps> = ({
               <div className={`text-xs ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
                 {allowReplay
                   ? 'ON — You can explore or replay any country as many times as you want.'
-                  : 'OFF — Completed countries are marked done and locked once finished.'}
+                  : 'OFF — Completed traditions lock once finished.'}
               </div>
             </div>
           </div>

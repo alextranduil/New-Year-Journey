@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import Button from '../components/Button';
 import CountryFlag from '../components/CountryFlag';
+import TraditionSession from './TraditionSession';
 import { getCountryFlagImage } from '../utils/flagRenderer';
 
 interface WorldGlobeProps {
@@ -47,8 +48,9 @@ interface WorldGlobeProps {
   onChangeMode: (mode: PlayMode) => void;
   onToggleAllowReplay: () => void;
   onOpenLeaderboard: () => void;
+  onEditRoster: () => void;
   onResetGame: () => void;
-  onCompleteTraditionDemo: (
+  onCompleteTradition: (
     country: CountryTradition,
     tradition: TraditionItem,
     results?: PlayerResult[],
@@ -135,8 +137,9 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   onChangeMode,
   onToggleAllowReplay,
   onOpenLeaderboard,
+  onEditRoster,
   onResetGame,
-  onCompleteTraditionDemo,
+  onCompleteTradition,
 }) => {
   const isLight = theme === 'light';
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -166,6 +169,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   const [selectedCountry, setSelectedCountry] = useState<CountryTradition | null>(null);
   const [selectedTradition, setSelectedTradition] = useState<TraditionItem | null>(null);
   const [modalStep, setModalStep] = useState<'COUNTRY' | 'TRADITION' | 'PLAY'>('COUNTRY');
+  const [activeSession, setActiveSession] = useState<{
+    country: CountryTradition;
+    tradition: TraditionItem;
+  } | null>(null);
 
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [regionFilter, setRegionFilter] = useState<string>('All');
@@ -760,39 +767,38 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
     zoomRef.current = Math.max(0.75, Math.min(2.4, zoomRef.current + delta));
   };
 
-  const handleStartActualTradition = (country: CountryTradition, tradition: TraditionItem) => {
-    const activePlayers =
-      players.length > 0
-        ? players
-        : [{ id: 0, name: 'Traveler 1', totalScore: 0, locationScores: {} }];
-    const luckyPlayer = activePlayers[Math.floor(Math.random() * activePlayers.length)];
+  const handleLaunchTradition = (country: CountryTradition, tradition: TraditionItem) => {
+    setActiveSession({ country, tradition });
+  };
+
+  const handleSessionFinished = (results?: PlayerResult[], blessingText?: string) => {
+    if (!activeSession) return;
+    const { country, tradition } = activeSession;
+    setActiveSession(null);
 
     const nextDoneSet = new Set([...completedTraditionIds, tradition.id]);
     const nextUnfinished =
       country.traditions.find((t) => !nextDoneSet.has(t.id)) || null;
 
-    if (playMode === 'competitive') {
-      const demoResults: PlayerResult[] = activePlayers.map((p) => ({
-        id: p.id,
-        name: p.name,
-        score:
-          40 +
-          Math.floor(Math.random() * 50) +
-          (p.id === luckyPlayer.id ? 100 : 0),
-      }));
-      onCompleteTraditionDemo(country, tradition, demoResults);
+    onCompleteTradition(country, tradition, results, blessingText);
+
+    if (playMode !== 'collaborative') {
       if (nextUnfinished) {
+        setSelectedCountry(country);
         setSelectedTradition(nextUnfinished);
         setModalStep('TRADITION');
       } else {
         closeCountryModal();
       }
     } else {
-      const blessing = tradition.blessingTemplate.replace('{player}', luckyPlayer.name);
-      onCompleteTraditionDemo(country, tradition, undefined, blessing);
       closeCountryModal();
       setBlessingBanner({
-        text: blessing,
+        text:
+          blessingText ||
+          tradition.blessingTemplate.replace(
+            '{player}',
+            players.map((p) => p.name).join(' & ') || 'Everyone'
+          ),
         country,
         nextTradition: nextUnfinished,
       });
@@ -849,7 +855,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
 
         {/* Mode Switcher + Replay Toggle + Theme Toggle + Actions */}
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-          {/* Play Mode Toggle */}
+          {/* Play Mode Toggle (Competitive · Team Co-op 2-3 · Info / Fun) */}
           <div
             className={`flex items-center backdrop-blur-md p-1 rounded-full border shadow-lg text-xs ${
               isLight
@@ -859,31 +865,45 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           >
             <button
               onClick={() => onChangeMode('competitive')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold transition-all ${
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full font-bold transition-all ${
                 playMode === 'competitive'
                   ? 'bg-amber-500 text-slate-950 shadow'
                   : isLight
                   ? 'text-slate-600 hover:text-slate-900'
                   : 'text-slate-300 hover:text-white'
               }`}
-              title="Competitive Mode: Leaderboard, timers, speed points & prizes"
+              title="Competitive Solo Mode: Individual leaderboard, speed points & prizes"
             >
               <Trophy size={13} />
               <span>Competitive</span>
             </button>
             <button
+              onClick={() => onChangeMode('team_coop')}
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full font-bold transition-all ${
+                playMode === 'team_coop'
+                  ? 'bg-sky-500 text-slate-950 shadow'
+                  : isLight
+                  ? 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+              title="Team Co-op Mode: Teams of 2–3 max players acting together with 4 hands & poses"
+            >
+              <Users size={13} />
+              <span>Team (2–3)</span>
+            </button>
+            <button
               onClick={() => onChangeMode('collaborative')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold transition-all ${
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full font-bold transition-all ${
                 playMode === 'collaborative'
                   ? 'bg-emerald-500 text-slate-950 shadow'
                   : isLight
                   ? 'text-slate-600 hover:text-slate-900'
                   : 'text-slate-300 hover:text-white'
               }`}
-              title="Collaborative Mode: No leaderboard, no points — just fun & traditions"
+              title="Collaborative / Informational Mode: No leaderboard, no points — just fun & traditions"
             >
-              <Users size={13} />
-              <span>Collaborative</span>
+              <Sparkles size={13} />
+              <span>Info / Fun</span>
             </button>
           </div>
 
@@ -926,8 +946,22 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             <span className="hidden sm:inline">{isLight ? 'Dark' : 'Light'}</span>
           </button>
 
-          {/* Leaderboard — ONLY in Competitive Mode */}
-          {playMode === 'competitive' && (
+          {/* Edit Teams / Travelers Roster */}
+          <button
+            onClick={onEditRoster}
+            className={`flex items-center gap-1 px-3 py-2 rounded-full border shadow-lg text-xs font-bold transition-all ${
+              isLight
+                ? 'bg-white/90 hover:bg-white border-slate-300 text-slate-800'
+                : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-sky-300'
+            }`}
+            title="Edit Travelers or 2–3 Player Teams"
+          >
+            <Users size={13} />
+            <span className="hidden md:inline">{playMode === 'team_coop' ? 'Teams' : 'Players'}</span>
+          </button>
+
+          {/* Leaderboard — Shown in Competitive & Team Co-op Modes */}
+          {playMode !== 'collaborative' && (
             <button
               onClick={onOpenLeaderboard}
               className="flex items-center gap-1.5 bg-amber-600 hover:bg-amber-500 text-white px-3.5 py-2 rounded-full border border-amber-400/80 shadow-lg text-xs font-bold transition-all"
@@ -1356,12 +1390,20 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     ? isLight
                       ? 'bg-amber-50 border-amber-400 text-amber-800'
                       : 'bg-amber-500/15 border-amber-400/50 text-amber-300'
+                    : playMode === 'team_coop'
+                    ? isLight
+                      ? 'bg-sky-50 border-sky-400 text-sky-800'
+                      : 'bg-sky-500/15 border-sky-400/50 text-sky-300'
                     : isLight
                     ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
                     : 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300'
                 }`}
               >
-                {playMode === 'competitive' ? '🏆 Competitive Mode' : '🎉 Collaborative Mode'}
+                {playMode === 'competitive'
+                  ? '🏆 Competitive Mode'
+                  : playMode === 'team_coop'
+                  ? '🤝 Team Co-op (2–3 Players)'
+                  : '🎉 Collaborative / Info Mode'}
               </span>
             </div>
           </div>
@@ -1642,6 +1684,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                           ? isLight
                             ? 'bg-amber-50 border-amber-300 text-amber-950'
                             : 'bg-amber-500/10 border-amber-400/40 text-amber-100'
+                          : playMode === 'team_coop'
+                          ? isLight
+                            ? 'bg-sky-50 border-sky-300 text-sky-950'
+                            : 'bg-sky-500/10 border-sky-400/40 text-sky-100'
                           : isLight
                           ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
                           : 'bg-emerald-500/10 border-emerald-400/40 text-emerald-100'
@@ -1653,17 +1699,22 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                             <Trophy size={16} className={isLight ? 'text-amber-600' : 'text-amber-400'} />
                             <span>Competitive Mode Rules</span>
                           </>
+                        ) : playMode === 'team_coop' ? (
+                          <>
+                            <Users size={16} className={isLight ? 'text-sky-600' : 'text-sky-400'} />
+                            <span>Team Co-op Mode (2–3 Players Act Together!)</span>
+                          </>
                         ) : (
                           <>
                             <Users size={16} className={isLight ? 'text-emerald-600' : 'text-emerald-400'} />
-                            <span>Collaborative Mode (No Points · Just Fun!)</span>
+                            <span>Collaborative / Info Mode (No Points · Just Fun!)</span>
                           </>
                         )}
                       </div>
                       <p className="text-base md:text-xl leading-relaxed opacity-95">
-                        {playMode === 'competitive'
-                          ? activeTradition.competitiveRule
-                          : activeTradition.collaborativeRule}
+                        {playMode === 'collaborative'
+                          ? activeTradition.collaborativeRule
+                          : activeTradition.competitiveRule}
                       </p>
                     </div>
                   </div>
@@ -1712,13 +1763,15 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                   {!activeTraditionLocked && (
                     <Button
                       onClick={() =>
-                        handleStartActualTradition(selectedCountry, activeTradition)
+                        handleLaunchTradition(selectedCountry, activeTradition)
                       }
                       className="text-xl px-10 py-4"
                     >
                       {playMode === 'competitive'
-                        ? 'Start Tradition (Demo Preview)'
-                        : 'Celebrate Together (Demo Preview)'}
+                        ? 'Launch Competitive Tradition!'
+                        : playMode === 'team_coop'
+                        ? 'Launch Team Co-op Tradition!'
+                        : 'Celebrate Together!'}
                     </Button>
                   )}
                 </div>
@@ -1726,6 +1779,19 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             )}
           </div>
         </div>
+      )}
+
+      {/* LIVE INTERACTIVE TRADITION SESSION (CAMERA ONLY OR CAMERA + ESP32) */}
+      {activeSession && (
+        <TraditionSession
+          country={activeSession.country}
+          tradition={activeSession.tradition}
+          players={players}
+          playMode={playMode}
+          theme={theme}
+          onFinish={handleSessionFinished}
+          onExit={() => setActiveSession(null)}
+        />
       )}
 
       {/* Collaborative Blessing Celebration Modal */}

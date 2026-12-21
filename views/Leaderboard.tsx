@@ -82,7 +82,12 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ theme, players, onClose }) =>
                   >
                     <td className="p-3 text-xl font-bold text-slate-500">#{index + 1}</td>
                     <td className={`p-3 font-bold text-lg ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                      {p.name}
+                      <div>{p.name}</div>
+                      {p.members && p.members.length > 0 && (
+                        <div className="text-xs font-normal text-sky-500 font-mono">
+                          {p.members.join(' · ')}
+                        </div>
+                      )}
                     </td>
                     <td className="p-3">
                       {scoredEntries.length === 0 ? (
