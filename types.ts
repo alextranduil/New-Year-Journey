@@ -69,6 +69,8 @@ export interface LocationData {
 
 export type PlayMode = 'competitive' | 'collaborative';
 
+export type ThemeMode = 'dark' | 'light';
+
 export type LanguageCode = 'en' | 'ru';
 
 export type TraditionMechanic =

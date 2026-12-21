@@ -1,33 +1,72 @@
 import React from 'react';
 import Snowfall from '../components/Snowfall';
 import Button from '../components/Button';
-import { PlayMode } from '../types';
-import { Globe2, Trophy, Users, RefreshCw, Lock } from 'lucide-react';
+import { PlayMode, ThemeMode } from '../types';
+import { Globe2, Trophy, Users, RefreshCw, Lock, Sun, Moon } from 'lucide-react';
 
 interface WelcomeProps {
+  theme: ThemeMode;
   playMode: PlayMode;
   allowReplay: boolean;
   hasSavedSession: boolean;
+  onToggleTheme: () => void;
   onSelectMode: (mode: PlayMode) => void;
   onToggleAllowReplay: () => void;
   onStart: () => void;
 }
 
 const Welcome: React.FC<WelcomeProps> = ({
+  theme,
   playMode,
   allowReplay,
   hasSavedSession,
+  onToggleTheme,
   onSelectMode,
   onToggleAllowReplay,
   onStart,
 }) => {
-  return (
-    <div className="relative w-full h-screen bg-slate-950 flex flex-col items-center justify-center overflow-hidden p-4">
-      <Snowfall />
+  const isLight = theme === 'light';
 
-      <div className="z-20 text-center p-6 md:p-8 bg-slate-900/80 backdrop-blur-md rounded-3xl border border-sky-500/30 shadow-2xl max-w-2xl w-full animate-fade-in-up">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-950/80 border border-sky-500/40 text-sky-300 text-xs font-mono mb-4">
-          <Globe2 size={14} className="text-amber-400" />
+  return (
+    <div
+      className={`relative w-full h-screen flex flex-col items-center justify-center overflow-hidden p-4 transition-colors duration-300 ${
+        isLight
+          ? 'bg-gradient-to-br from-sky-100 via-blue-50 to-amber-50'
+          : 'bg-slate-950'
+      }`}
+    >
+      {!isLight && <Snowfall />}
+
+      {/* Top-Right Theme Switcher */}
+      <button
+        type="button"
+        onClick={onToggleTheme}
+        className={`absolute top-4 right-4 z-30 flex items-center gap-2 px-4 py-2 rounded-full border text-xs font-bold shadow-lg transition-all ${
+          isLight
+            ? 'bg-white/90 hover:bg-white border-slate-300 text-slate-800'
+            : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-amber-300'
+        }`}
+        title="Switch Light / Dark Mode"
+      >
+        {isLight ? <Moon size={15} className="text-indigo-600" /> : <Sun size={15} className="text-amber-400" />}
+        <span>{isLight ? 'Dark Mode' : 'Light Mode'}</span>
+      </button>
+
+      <div
+        className={`z-20 text-center p-6 md:p-8 backdrop-blur-md rounded-3xl border shadow-2xl max-w-2xl w-full animate-fade-in-up transition-colors ${
+          isLight
+            ? 'bg-white/90 border-sky-200 shadow-sky-900/10'
+            : 'bg-slate-900/80 border-sky-500/30'
+        }`}
+      >
+        <div
+          className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-mono mb-4 ${
+            isLight
+              ? 'bg-sky-50 border-sky-200 text-sky-700'
+              : 'bg-sky-950/80 border-sky-500/40 text-sky-300'
+          }`}
+        >
+          <Globe2 size={14} className={isLight ? 'text-amber-600' : 'text-amber-400'} />
           <span>INTERACTIVE 3D GLOBE EDITION</span>
         </div>
 
@@ -35,7 +74,11 @@ const Welcome: React.FC<WelcomeProps> = ({
           New Year Around the World
         </h1>
 
-        <p className="text-slate-300 text-sm md:text-base max-w-xl mx-auto mb-6">
+        <p
+          className={`text-sm md:text-base max-w-xl mx-auto mb-6 ${
+            isLight ? 'text-slate-600' : 'text-slate-300'
+          }`}
+        >
           Spin the 3D globe, discover how and when different countries celebrate New Year,
           and act out their holiday traditions together!
         </p>
@@ -47,18 +90,30 @@ const Welcome: React.FC<WelcomeProps> = ({
             onClick={() => onSelectMode('competitive')}
             className={`p-4 rounded-2xl border transition-all ${
               playMode === 'competitive'
-                ? 'bg-amber-500/15 border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.2)]'
+                ? isLight
+                  ? 'bg-amber-50 border-amber-500 shadow-md'
+                  : 'bg-amber-500/15 border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.2)]'
+                : isLight
+                ? 'bg-slate-50 border-slate-200 hover:border-slate-400'
                 : 'bg-slate-950/60 border-slate-700 hover:border-slate-500'
             }`}
           >
             <div className="flex items-center gap-2 mb-1.5">
               <Trophy
                 size={18}
-                className={playMode === 'competitive' ? 'text-amber-400' : 'text-slate-400'}
+                className={
+                  playMode === 'competitive'
+                    ? isLight
+                      ? 'text-amber-600'
+                      : 'text-amber-400'
+                    : 'text-slate-400'
+                }
               />
-              <span className="font-bold text-white">Competitive Mode</span>
+              <span className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                Competitive Mode
+              </span>
             </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
               Leaderboard, timers, speed points &amp; bonus prizes (like finding the lucky Vasilopita coin!).
             </p>
           </button>
@@ -68,36 +123,54 @@ const Welcome: React.FC<WelcomeProps> = ({
             onClick={() => onSelectMode('collaborative')}
             className={`p-4 rounded-2xl border transition-all ${
               playMode === 'collaborative'
-                ? 'bg-emerald-500/15 border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.2)]'
+                ? isLight
+                  ? 'bg-emerald-50 border-emerald-500 shadow-md'
+                  : 'bg-emerald-500/15 border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.2)]'
+                : isLight
+                ? 'bg-slate-50 border-slate-200 hover:border-slate-400'
                 : 'bg-slate-950/60 border-slate-700 hover:border-slate-500'
             }`}
           >
             <div className="flex items-center gap-2 mb-1.5">
               <Users
                 size={18}
-                className={playMode === 'collaborative' ? 'text-emerald-400' : 'text-slate-400'}
+                className={
+                  playMode === 'collaborative'
+                    ? isLight
+                      ? 'text-emerald-600'
+                      : 'text-emerald-400'
+                    : 'text-slate-400'
+                }
               />
-              <span className="font-bold text-white">Collaborative Mode</span>
+              <span className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                Collaborative Mode
+              </span>
             </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
               No leaderboard, no timer, no points — celebrate traditions together for pure fun &amp; lucky New Year blessings.
             </p>
           </button>
         </div>
 
         {/* Allow Replay Completed Countries Toggle */}
-        <div className="flex items-center justify-between gap-3 bg-slate-950/70 border border-slate-800 rounded-2xl px-4 py-3 mb-6 text-left">
+        <div
+          className={`flex items-center justify-between gap-3 border rounded-2xl px-4 py-3 mb-6 text-left ${
+            isLight
+              ? 'bg-slate-50 border-slate-200'
+              : 'bg-slate-950/70 border-slate-800'
+          }`}
+        >
           <div className="flex items-center gap-2.5">
             {allowReplay ? (
-              <RefreshCw size={18} className="text-cyan-400 shrink-0" />
+              <RefreshCw size={18} className={isLight ? 'text-cyan-600 shrink-0' : 'text-cyan-400 shrink-0'} />
             ) : (
-              <Lock size={18} className="text-amber-400 shrink-0" />
+              <Lock size={18} className={isLight ? 'text-amber-600 shrink-0' : 'text-amber-400 shrink-0'} />
             )}
             <div>
-              <div className="text-sm font-bold text-white">
+              <div className={`text-sm font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
                 Allow Reopening Completed Countries
               </div>
-              <div className="text-xs text-slate-400">
+              <div className={`text-xs ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
                 {allowReplay
                   ? 'ON — You can explore or replay any country as many times as you want.'
                   : 'OFF — Completed countries are marked done and locked once finished.'}
@@ -109,12 +182,12 @@ const Welcome: React.FC<WelcomeProps> = ({
             type="button"
             onClick={onToggleAllowReplay}
             className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${
-              allowReplay ? 'bg-cyan-500' : 'bg-slate-700'
+              allowReplay ? 'bg-cyan-500' : isLight ? 'bg-slate-300' : 'bg-slate-700'
             }`}
             aria-label="Toggle allow replay completed countries"
           >
             <span
-              className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${
+              className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
                 allowReplay ? 'translate-x-6' : 'translate-x-0'
               }`}
             />

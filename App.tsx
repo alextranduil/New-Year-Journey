@@ -5,6 +5,7 @@ import {
   PlayMode,
   PlayerProfile,
   PlayerResult,
+  ThemeMode,
   TraditionItem,
 } from './types';
 import Welcome from './views/Welcome';
@@ -13,6 +14,7 @@ import PlayerSetup from './views/PlayerSetup';
 import Leaderboard from './views/Leaderboard';
 
 const WORLD_STATE_KEY = 'nyj_world_state_v2';
+const THEME_STORAGE_KEY = 'nyj_theme_v1';
 
 interface SavedWorldState {
   appState: AppState;
@@ -35,9 +37,19 @@ const loadSavedState = (): SavedWorldState | null => {
   }
 };
 
+const loadSavedTheme = (): ThemeMode => {
+  try {
+    const raw = localStorage.getItem(THEME_STORAGE_KEY);
+    return raw === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+};
+
 const App: React.FC = () => {
   const saved = loadSavedState();
 
+  const [theme, setTheme] = useState<ThemeMode>(loadSavedTheme);
   const [playMode, setPlayMode] = useState<PlayMode>(saved?.playMode || 'collaborative');
   const [allowReplay, setAllowReplay] = useState<boolean>(saved?.allowReplay ?? false);
   const [completedCountryIds, setCompletedCountryIds] = useState<string[]>(
@@ -64,6 +76,20 @@ const App: React.FC = () => {
     }
     return saved.appState || AppState.WELCOME;
   });
+
+  // Apply & persist Light / Dark theme
+  useEffect(() => {
+    document.documentElement.classList.toggle('light-theme', theme === 'light');
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   // Auto-save world progress on every change so reloads preserve the globe state
   useEffect(() => {
@@ -147,12 +173,18 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="w-full h-screen text-slate-100 font-roboto">
+    <div
+      className={`w-full h-screen font-roboto transition-colors duration-300 ${
+        theme === 'light' ? 'bg-slate-100 text-slate-900' : 'bg-slate-950 text-slate-100'
+      }`}
+    >
       {appState === AppState.WELCOME && (
         <Welcome
+          theme={theme}
           playMode={playMode}
           allowReplay={allowReplay}
           hasSavedSession={players.length > 0}
+          onToggleTheme={toggleTheme}
           onSelectMode={setPlayMode}
           onToggleAllowReplay={() => setAllowReplay((prev) => !prev)}
           onStart={handleStart}
@@ -160,16 +192,23 @@ const App: React.FC = () => {
       )}
 
       {appState === AppState.PLAYER_SETUP && (
-        <PlayerSetup playMode={playMode} onComplete={handlePlayersConfigured} />
+        <PlayerSetup
+          theme={theme}
+          playMode={playMode}
+          onToggleTheme={toggleTheme}
+          onComplete={handlePlayersConfigured}
+        />
       )}
 
       {appState === AppState.MAP && (
         <WorldGlobe
+          theme={theme}
           playMode={playMode}
           allowReplay={allowReplay}
           completedCountryIds={completedCountryIds}
           completedTraditionIds={completedTraditionIds}
           players={players}
+          onToggleTheme={toggleTheme}
           onChangeMode={handleChangeMode}
           onToggleAllowReplay={() => setAllowReplay((prev) => !prev)}
           onOpenLeaderboard={() => setAppState(AppState.LEADERBOARD)}
@@ -180,6 +219,7 @@ const App: React.FC = () => {
 
       {appState === AppState.LEADERBOARD && playMode === 'competitive' && (
         <Leaderboard
+          theme={theme}
           players={players}
           onClose={() => setAppState(AppState.MAP)}
         />
