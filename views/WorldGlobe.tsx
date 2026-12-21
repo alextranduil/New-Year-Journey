@@ -275,7 +275,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
       const baseRadius = Math.min(cssW * 0.42, cssH * 0.39);
       const radius = Math.max(120, baseRadius * zoomRef.current);
 
-      // 1. Background (Daytime Winter Sky vs Midnight Space)
+      // 1. Deep Cosmic Space Background (both modes keep starry space; Light mode adds a radiant Sun on the left!)
       const bgGrad = ctx.createRadialGradient(
         cx,
         cy,
@@ -284,38 +284,83 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
         cy,
         Math.max(cssW, cssH) * 0.85
       );
-      if (light) {
-        bgGrad.addColorStop(0, '#f8fafc');
-        bgGrad.addColorStop(0.55, '#e0f2fe');
-        bgGrad.addColorStop(1, '#bae6fd');
-      } else {
-        bgGrad.addColorStop(0, '#0f1e3d');
-        bgGrad.addColorStop(0.55, '#070e20');
-        bgGrad.addColorStop(1, '#020612');
-      }
+      bgGrad.addColorStop(0, light ? '#102447' : '#0f1e3d');
+      bgGrad.addColorStop(0.55, light ? '#081329' : '#070e20');
+      bgGrad.addColorStop(1, '#020612');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, cssW, cssH);
 
-      // Starfield (dark) or gentle floating snow sparkles (light)
+      // Twinkling Starfield
       const tSec = time * 0.001;
       for (const s of STARS) {
-        const alpha = light
-          ? 0.22 + 0.35 * (0.5 + 0.5 * Math.sin(tSec * 1.2 + s.phase))
-          : 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(tSec * 1.4 + s.phase));
-        ctx.fillStyle = light
-          ? `rgba(255, 255, 255, ${alpha.toFixed(2)})`
-          : `rgba(226, 232, 240, ${alpha.toFixed(2)})`;
+        const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(tSec * 1.4 + s.phase));
+        ctx.fillStyle = `rgba(226, 232, 240, ${alpha.toFixed(2)})`;
         ctx.beginPath();
-        ctx.arc(s.x * cssW, s.y * cssH, light ? s.r * 1.3 : s.r, 0, Math.PI * 2);
+        ctx.arc(s.x * cssW, s.y * cssH, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // 2. Outer Atmospheric Halo / Soft Globe Shadow
+      // Radiant Sun on the Left in Light (Day) Mode
+      if (light) {
+        const sunX = Math.max(84, cx - radius * 1.42);
+        const sunY = Math.max(115, cy - radius * 0.38);
+        const sunR = Math.max(30, Math.min(54, radius * 0.19));
+        const pulseSun = 1 + 0.04 * Math.sin(tSec * 1.8);
+
+        // Wide warm golden solar flare reaching toward Earth
+        const coronaGrad = ctx.createRadialGradient(
+          sunX,
+          sunY,
+          sunR * 0.4,
+          sunX,
+          sunY,
+          sunR * 5.2 * pulseSun
+        );
+        coronaGrad.addColorStop(0, 'rgba(255, 251, 235, 0.98)');
+        coronaGrad.addColorStop(0.18, 'rgba(253, 224, 71, 0.72)');
+        coronaGrad.addColorStop(0.42, 'rgba(251, 146, 60, 0.28)');
+        coronaGrad.addColorStop(0.72, 'rgba(251, 191, 36, 0.08)');
+        coronaGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = coronaGrad;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunR * 5.2 * pulseSun, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle rotating solar rays
+        ctx.save();
+        ctx.translate(sunX, sunY);
+        ctx.rotate(tSec * 0.08);
+        for (let rIdx = 0; rIdx < 12; rIdx++) {
+          ctx.rotate((Math.PI * 2) / 12);
+          const rayGrad = ctx.createLinearGradient(sunR * 0.9, 0, sunR * 2.5, 0);
+          rayGrad.addColorStop(0, 'rgba(254, 240, 138, 0.45)');
+          rayGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.strokeStyle = rayGrad;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(sunR * 0.95, 0);
+          ctx.lineTo(sunR * 2.45, 0);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Crisp glowing solar disc
+        const discGrad = ctx.createRadialGradient(sunX - sunR * 0.2, sunY - sunR * 0.2, 2, sunX, sunY, sunR);
+        discGrad.addColorStop(0, '#ffffff');
+        discGrad.addColorStop(0.55, '#fef08a');
+        discGrad.addColorStop(1, '#f59e0b');
+        ctx.fillStyle = discGrad;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. Outer Atmospheric Halo
       const haloGrad = ctx.createRadialGradient(cx, cy, radius * 0.92, cx, cy, radius * 1.24);
       if (light) {
-        haloGrad.addColorStop(0, 'rgba(14, 165, 233, 0.26)');
-        haloGrad.addColorStop(0.45, 'rgba(56, 189, 248, 0.12)');
-        haloGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+        haloGrad.addColorStop(0, 'rgba(125, 211, 252, 0.42)');
+        haloGrad.addColorStop(0.45, 'rgba(253, 224, 71, 0.14)');
+        haloGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
       } else {
         haloGrad.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
         haloGrad.addColorStop(0.45, 'rgba(251, 191, 36, 0.08)');
@@ -767,11 +812,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   const activeTraditionLocked = activeTraditionDone && !allowReplay;
 
   return (
-    <div
-      className={`relative w-full h-screen overflow-hidden select-none ${
-        isLight ? 'bg-sky-100' : 'bg-[#020612]'
-      }`}
-    >
+    <div className="relative w-full h-screen bg-[#020612] overflow-hidden select-none">
       {/* Interactive 3D Globe Canvas */}
       <canvas
         ref={canvasRef}
@@ -1169,27 +1210,27 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
         >
           {/* Top Full-Width Country Banner Header */}
           <div
-            className={`px-6 md:px-10 py-5 border-b flex items-center justify-between gap-4 backdrop-blur-md shrink-0 ${
+            className={`px-6 md:px-10 py-3.5 border-b flex items-center justify-between gap-4 backdrop-blur-md shrink-0 ${
               isLight
                 ? 'border-amber-200 bg-white/85'
                 : 'border-amber-500/25 bg-slate-900/75'
             }`}
           >
-            <div className="flex items-center gap-5 min-w-0">
+            <div className="flex items-center gap-4 min-w-0">
               <CountryFlag
                 countryId={selectedCountry.id}
                 countryName={selectedCountry.name}
-                className={`w-20 h-14 md:w-28 md:h-[74px] rounded-xl shadow-xl border-2 ${
+                className={`w-16 h-11 md:w-24 md:h-16 rounded-xl shadow-xl border-2 ${
                   isLight ? 'border-slate-200' : 'border-white/25'
                 }`}
               />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="text-3xl md:text-5xl font-christmas gold-text leading-tight">
+                  <h2 className="text-2xl md:text-4xl font-christmas gold-text leading-tight">
                     {selectedCountry.name}
                   </h2>
                   <span
-                    className={`px-3 py-1 rounded-full text-xs md:text-sm border font-mono ${
+                    className={`px-3 py-0.5 rounded-full text-xs border font-mono ${
                       isLight
                         ? 'bg-sky-50 text-sky-700 border-sky-200'
                         : 'bg-slate-800 text-sky-300 border-sky-500/30'
@@ -1198,7 +1239,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     {selectedCountry.region}
                   </span>
                   <span
-                    className={`px-3 py-1 rounded-full text-xs md:text-sm border font-mono ${
+                    className={`px-3 py-0.5 rounded-full text-xs border font-mono ${
                       isLight
                         ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
                         : 'bg-indigo-950 text-indigo-200 border-indigo-500/30'
@@ -1207,20 +1248,22 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     {selectedCountry.calendarType}
                   </span>
                 </div>
-                <p
-                  className={`text-base md:text-xl font-semibold mt-1 ${
-                    isLight ? 'text-slate-800' : 'text-white'
-                  }`}
-                >
-                  {selectedCountry.festivalName}
-                </p>
-                <div
-                  className={`flex items-center gap-2 text-xs md:text-sm font-mono mt-1 ${
-                    isLight ? 'text-amber-700' : 'text-amber-300'
-                  }`}
-                >
-                  <Calendar size={15} />
-                  <span>When Celebrated: {selectedCountry.celebrationDate}</span>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-0.5">
+                  <p
+                    className={`text-sm md:text-lg font-semibold ${
+                      isLight ? 'text-slate-800' : 'text-white'
+                    }`}
+                  >
+                    {selectedCountry.festivalName}
+                  </p>
+                  <div
+                    className={`flex items-center gap-1.5 text-xs md:text-sm font-mono ${
+                      isLight ? 'text-amber-700' : 'text-amber-300'
+                    }`}
+                  >
+                    <Calendar size={14} />
+                    <span>{selectedCountry.celebrationDate}</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1324,10 +1367,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           </div>
 
           {/* Scrollable Main Full-Screen Content */}
-          <div className="flex-1 overflow-y-auto px-6 md:px-10 py-6 md:py-8">
+          <div className="flex-1 overflow-y-auto px-5 md:px-10 py-4 md:py-6">
             {/* STEP 1: WORDS ABOUT THE COUNTRY & CHOOSE SEPARATE TRADITION */}
             {modalStep === 'COUNTRY' && (
-              <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Left Column: Rich Story About the Country + Real-Life Tip */}
                 <div className="lg:col-span-7 space-y-5">
                   <div
@@ -1475,19 +1518,19 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
               </div>
             )}
 
-            {/* STEP 2: EXACT TRADITION SCREEN (PURE TRADITION ITSELF) */}
+            {/* STEP 2: EXACT TRADITION SCREEN (WIDE LAYOUT — FITS ALL TEXT WITHOUT SCROLLING) */}
             {modalStep === 'TRADITION' && activeTradition && (
-              <div className="max-w-4xl mx-auto space-y-6">
+              <div className="max-w-7xl mx-auto space-y-5">
                 <div
-                  className={`border rounded-3xl p-8 md:p-12 shadow-2xl ${
+                  className={`border rounded-3xl p-6 md:p-9 shadow-2xl ${
                     isLight
                       ? 'bg-white border-amber-300'
                       : 'bg-gradient-to-br from-amber-950/35 via-slate-900 to-slate-950 border-amber-500/35'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center gap-5 mb-6">
-                    <span className="text-6xl md:text-7xl">{activeTradition.icon}</span>
-                    <div>
+                  <div className="flex items-center gap-5 mb-5">
+                    <span className="text-5xl md:text-6xl shrink-0">{activeTradition.icon}</span>
+                    <div className="min-w-0">
                       <div
                         className={`text-xs md:text-sm uppercase tracking-widest font-bold ${
                           isLight ? 'text-amber-700' : 'text-amber-400'
@@ -1496,7 +1539,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                         {selectedCountry.name} · {selectedCountry.festivalName}
                       </div>
                       <h3
-                        className={`text-3xl md:text-5xl font-bold leading-tight mt-1 ${
+                        className={`text-2xl md:text-4xl font-bold leading-tight mt-0.5 ${
                           isLight ? 'text-slate-900' : 'text-white'
                         }`}
                       >
@@ -1515,11 +1558,11 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                 </div>
 
                 {/* Step 2 Footer */}
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-4">
                   <button
                     type="button"
                     onClick={() => setModalStep('COUNTRY')}
-                    className={`flex items-center gap-2 text-base px-4 py-3 rounded-xl border transition-colors ${
+                    className={`flex items-center gap-2 text-base px-5 py-3 rounded-xl border transition-colors ${
                       isLight
                         ? 'bg-white hover:bg-slate-100 border-slate-300 text-slate-700 hover:text-slate-950'
                         : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300 hover:text-white'
@@ -1529,26 +1572,26 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     <span>Back to {selectedCountry.name}</span>
                   </button>
 
-                  <Button onClick={() => setModalStep('PLAY')} className="text-xl px-10 py-4">
+                  <Button onClick={() => setModalStep('PLAY')} className="text-xl px-10 py-3.5">
                     Play Tradition →
                   </Button>
                 </div>
               </div>
             )}
 
-            {/* STEP 3: PLAY TRADITION (HOW WE PLAY + MODE RULES + LAUNCH) */}
+            {/* STEP 3: PLAY TRADITION (WIDE LAYOUT — HOW WE PLAY + MODE RULES + LAUNCH) */}
             {modalStep === 'PLAY' && activeTradition && (
-              <div className="max-w-5xl mx-auto space-y-6">
+              <div className="max-w-7xl mx-auto space-y-5">
                 <div
-                  className={`border rounded-3xl p-6 md:p-10 shadow-2xl space-y-6 ${
+                  className={`border rounded-3xl p-6 md:p-8 shadow-2xl space-y-5 ${
                     isLight
                       ? 'bg-white border-sky-200'
                       : 'bg-gradient-to-br from-slate-900 via-[#0f1f3d] to-slate-950 border-sky-500/35'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center gap-4">
-                    <span className="text-5xl md:text-6xl">{activeTradition.icon}</span>
-                    <div>
+                  <div className="flex items-center gap-4">
+                    <span className="text-5xl shrink-0">{activeTradition.icon}</span>
+                    <div className="min-w-0">
                       <div
                         className={`text-xs md:text-sm uppercase tracking-widest font-bold ${
                           isLight ? 'text-sky-700' : 'text-sky-400'
@@ -1566,61 +1609,63 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     </div>
                   </div>
 
-                  {/* Interactive Controls & Gameplay Instructions */}
-                  <div
-                    className={`border rounded-2xl p-5 md:p-6 ${
-                      isLight
-                        ? 'bg-sky-50/70 border-sky-200'
-                        : 'bg-slate-950/75 border-slate-800'
-                    }`}
-                  >
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {/* Interactive Controls & Gameplay Instructions */}
                     <div
-                      className={`text-xs md:text-sm uppercase tracking-wider font-bold mb-2 flex items-center gap-2 ${
-                        isLight ? 'text-sky-700' : 'text-sky-400'
+                      className={`border rounded-2xl p-5 md:p-6 ${
+                        isLight
+                          ? 'bg-sky-50/70 border-sky-200'
+                          : 'bg-slate-950/75 border-slate-800'
                       }`}
                     >
-                      <Sparkles size={16} />
-                      <span>How We Play</span>
+                      <div
+                        className={`text-xs md:text-sm uppercase tracking-wider font-bold mb-2 flex items-center gap-2 ${
+                          isLight ? 'text-sky-700' : 'text-sky-400'
+                        }`}
+                      >
+                        <Sparkles size={16} />
+                        <span>How We Play</span>
+                      </div>
+                      <p
+                        className={`text-base md:text-xl leading-relaxed ${
+                          isLight ? 'text-slate-800' : 'text-slate-100'
+                        }`}
+                      >
+                        {activeTradition.description}
+                      </p>
                     </div>
-                    <p
-                      className={`text-base md:text-xl leading-relaxed ${
-                        isLight ? 'text-slate-800' : 'text-slate-100'
-                      }`}
-                    >
-                      {activeTradition.description}
-                    </p>
-                  </div>
 
-                  {/* Active Mode Rules Banner */}
-                  <div
-                    className={`rounded-2xl p-5 md:p-6 border ${
-                      playMode === 'competitive'
-                        ? isLight
-                          ? 'bg-amber-50 border-amber-300 text-amber-950'
-                          : 'bg-amber-500/10 border-amber-400/40 text-amber-100'
-                        : isLight
-                        ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
-                        : 'bg-emerald-500/10 border-emerald-400/40 text-emerald-100'
-                    }`}
-                  >
-                    <div className="font-bold text-xs md:text-sm uppercase tracking-wider mb-2 flex items-center gap-2">
-                      {playMode === 'competitive' ? (
-                        <>
-                          <Trophy size={16} className={isLight ? 'text-amber-600' : 'text-amber-400'} />
-                          <span>Competitive Mode Rules</span>
-                        </>
-                      ) : (
-                        <>
-                          <Users size={16} className={isLight ? 'text-emerald-600' : 'text-emerald-400'} />
-                          <span>Collaborative Mode (No Points · Just Fun!)</span>
-                        </>
-                      )}
+                    {/* Active Mode Rules Banner */}
+                    <div
+                      className={`rounded-2xl p-5 md:p-6 border ${
+                        playMode === 'competitive'
+                          ? isLight
+                            ? 'bg-amber-50 border-amber-300 text-amber-950'
+                            : 'bg-amber-500/10 border-amber-400/40 text-amber-100'
+                          : isLight
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                          : 'bg-emerald-500/10 border-emerald-400/40 text-emerald-100'
+                      }`}
+                    >
+                      <div className="font-bold text-xs md:text-sm uppercase tracking-wider mb-2 flex items-center gap-2">
+                        {playMode === 'competitive' ? (
+                          <>
+                            <Trophy size={16} className={isLight ? 'text-amber-600' : 'text-amber-400'} />
+                            <span>Competitive Mode Rules</span>
+                          </>
+                        ) : (
+                          <>
+                            <Users size={16} className={isLight ? 'text-emerald-600' : 'text-emerald-400'} />
+                            <span>Collaborative Mode (No Points · Just Fun!)</span>
+                          </>
+                        )}
+                      </div>
+                      <p className="text-base md:text-xl leading-relaxed opacity-95">
+                        {playMode === 'competitive'
+                          ? activeTradition.competitiveRule
+                          : activeTradition.collaborativeRule}
+                      </p>
                     </div>
-                    <p className="text-sm md:text-lg leading-relaxed opacity-95">
-                      {playMode === 'competitive'
-                        ? activeTradition.competitiveRule
-                        : activeTradition.collaborativeRule}
-                    </p>
                   </div>
                 </div>
 
