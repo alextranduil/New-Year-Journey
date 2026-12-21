@@ -30,6 +30,8 @@ import {
   BookOpen,
 } from 'lucide-react';
 import Button from '../components/Button';
+import CountryFlag from '../components/CountryFlag';
+import { getCountryFlagImage } from '../utils/flagRenderer';
 
 interface WorldGlobeProps {
   playMode: PlayMode;
@@ -495,11 +497,16 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
         const isLocked = isCompleted && !allowReplayRef.current;
         const edgeFade = Math.min(1, (pin.z - 0.08) / 0.25);
 
-        const label = `${pin.country.flag} ${pin.country.name}`;
-        ctx.font = `${isHovered ? 'bold 13px' : '600 10.5px'} system-ui, -apple-system, sans-serif`;
-        const textW = ctx.measureText(label).width;
-        const pillW = textW + 12;
-        const pillH = isHovered ? 24 : 19;
+        const flagImg = getCountryFlagImage(pin.country.id);
+        const flagW = isHovered ? 20 : 16;
+        const flagH = isHovered ? 13 : 11;
+        const flagGap = 5;
+
+        const nameText = pin.country.name;
+        ctx.font = `${isHovered ? 'bold 13px' : '600 11px'} system-ui, -apple-system, sans-serif`;
+        const textW = ctx.measureText(nameText).width;
+        const pillW = flagW + flagGap + textW + 14;
+        const pillH = isHovered ? 25 : 21;
         const pillX = pin.x - pillW / 2;
         const pillY = pin.y - (isHovered ? 10 : 7) - pillH - 5;
 
@@ -519,23 +526,38 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
         ctx.globalAlpha = isHovered ? 1 : edgeFade;
         ctx.fillStyle = isHovered
           ? 'rgba(15, 23, 42, 0.96)'
-          : 'rgba(15, 23, 42, 0.78)';
+          : 'rgba(15, 23, 42, 0.82)';
         ctx.strokeStyle = isCompleted
-          ? 'rgba(52, 211, 153, 0.65)'
+          ? 'rgba(52, 211, 153, 0.7)'
           : isHovered
           ? '#fbbf24'
-          : 'rgba(251, 191, 36, 0.42)';
+          : 'rgba(251, 191, 36, 0.48)';
         ctx.lineWidth = isHovered ? 1.8 : 1.1;
 
         ctx.beginPath();
-        ctx.roundRect(pillX, pillY, pillW, pillH, 9);
+        ctx.roundRect(pillX, pillY, pillW, pillH, 10);
         ctx.fill();
         ctx.stroke();
 
+        // Draw crisp vector flag inside the pill
+        const fx = pillX + 7;
+        const fy = pillY + (pillH - flagH) / 2;
+        if (flagImg) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(fx, fy, flagW, flagH, 2);
+          ctx.clip();
+          ctx.drawImage(flagImg, fx, fy, flagW, flagH);
+          ctx.restore();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+          ctx.lineWidth = 0.6;
+          ctx.strokeRect(fx, fy, flagW, flagH);
+        }
+
         ctx.fillStyle = isLocked ? '#94a3b8' : '#f8fafc';
-        ctx.textAlign = 'center';
+        ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText(label, pin.x, pillY + pillH / 2 + 0.5);
+        ctx.fillText(nameText, fx + flagW + flagGap, pillY + pillH / 2 + 0.5);
         ctx.restore();
       };
 
@@ -805,7 +827,11 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
       {/* Hover Tooltip Pill */}
       {hoveredCountry && !selectedCountry && (
         <div className="pointer-events-none absolute bottom-20 left-1/2 -translate-x-1/2 z-20 bg-slate-950/92 backdrop-blur-md border border-amber-400/50 rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-3 animate-fade-in-up max-w-[90vw]">
-          <span className="text-3xl">{hoveredCountry.flag}</span>
+          <CountryFlag
+            countryId={hoveredCountry.id}
+            countryName={hoveredCountry.name}
+            className="w-11 h-7"
+          />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold text-white text-sm">{hoveredCountry.name}</span>
@@ -935,7 +961,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                       : 'bg-slate-900/80 border-slate-800 hover:border-amber-400/70 text-white'
                   }`}
                 >
-                  <span className="text-2xl">{c.flag}</span>
+                  <CountryFlag countryId={c.id} countryName={c.name} className="w-9 h-6" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-sm truncate">{c.name}</span>
@@ -962,95 +988,135 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
       )}
 
       {/* ===================================================================== */}
-      {/* TWO-STEP COUNTRY -> EXACT TRADITION MODAL                             */}
+      {/* FULL-SCREEN TWO-STEP COUNTRY -> EXACT TRADITION VIEW                  */}
       {/* ===================================================================== */}
       {selectedCountry && (
-        <div className="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-amber-500/40 rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-fade-in-up">
-            {/* Shared Country Header (Big Emoji Flag + Name + When Celebrated) */}
-            <div className="p-6 pb-4 border-b border-slate-800 flex items-start justify-between gap-4 bg-gradient-to-r from-slate-900 via-slate-800/80 to-slate-900">
-              <div className="flex items-center gap-4">
-                <span className="text-6xl leading-none drop-shadow">{selectedCountry.flag}</span>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-3xl font-christmas gold-text">
-                      {selectedCountry.name}
-                    </h2>
-                    <span className="px-2.5 py-0.5 rounded-full text-xs bg-slate-800 text-sky-300 border border-sky-500/30 font-mono">
-                      {selectedCountry.region}
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-xs bg-indigo-950 text-indigo-200 border border-indigo-500/30 font-mono">
-                      {selectedCountry.calendarType}
-                    </span>
-                  </div>
-                  <p className="text-sm font-semibold text-white mt-0.5">
-                    {selectedCountry.festivalName}
-                  </p>
-                  <div className="flex items-center gap-1.5 text-amber-300 text-xs font-mono mt-1">
-                    <Calendar size={13} />
-                    <span>When: {selectedCountry.celebrationDate}</span>
-                  </div>
+        <div className="fixed inset-0 z-40 bg-gradient-to-br from-slate-950 via-[#0a162e] to-slate-950 flex flex-col overflow-hidden animate-fade-in-up">
+          {/* Top Full-Width Country Banner Header */}
+          <div className="px-6 md:px-10 py-5 border-b border-amber-500/25 flex items-center justify-between gap-4 bg-slate-900/75 backdrop-blur-md shrink-0">
+            <div className="flex items-center gap-5 min-w-0">
+              <CountryFlag
+                countryId={selectedCountry.id}
+                countryName={selectedCountry.name}
+                className="w-20 h-14 md:w-28 md:h-[74px] rounded-xl shadow-xl border-2 border-white/25"
+              />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-3xl md:text-5xl font-christmas gold-text leading-tight">
+                    {selectedCountry.name}
+                  </h2>
+                  <span className="px-3 py-1 rounded-full text-xs md:text-sm bg-slate-800 text-sky-300 border border-sky-500/30 font-mono">
+                    {selectedCountry.region}
+                  </span>
+                  <span className="px-3 py-1 rounded-full text-xs md:text-sm bg-indigo-950 text-indigo-200 border border-indigo-500/30 font-mono">
+                    {selectedCountry.calendarType}
+                  </span>
+                </div>
+                <p className="text-base md:text-xl font-semibold text-white mt-1">
+                  {selectedCountry.festivalName}
+                </p>
+                <div className="flex items-center gap-2 text-amber-300 text-xs md:text-sm font-mono mt-1">
+                  <Calendar size={15} />
+                  <span>When Celebrated: {selectedCountry.celebrationDate}</span>
                 </div>
               </div>
-              <button
-                onClick={closeCountryModal}
-                className="text-slate-400 hover:text-white p-1.5 rounded-full hover:bg-slate-800"
-              >
-                <X size={22} />
-              </button>
             </div>
 
-            {/* Step Indicator */}
-            <div className="px-6 pt-3 flex items-center gap-2 text-xs font-mono">
-              <span
-                className={`px-2.5 py-0.5 rounded-full ${
+            <button
+              onClick={closeCountryModal}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-600 transition-colors shrink-0"
+              title="Back to 3D Globe"
+            >
+              <X size={20} />
+              <span className="hidden sm:inline text-sm font-bold">Globe</span>
+            </button>
+          </div>
+
+          {/* Progress Step Bar */}
+          <div className="px-6 md:px-10 py-3 border-b border-slate-800/80 bg-slate-950/60 flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-2 text-xs md:text-sm font-mono">
+              <button
+                type="button"
+                onClick={() => setModalStep('COUNTRY')}
+                className={`px-3.5 py-1 rounded-full transition-colors ${
                   modalStep === 'COUNTRY'
-                    ? 'bg-amber-500 text-slate-950 font-bold'
-                    : 'bg-slate-800 text-slate-400'
+                    ? 'bg-amber-500 text-slate-950 font-bold shadow'
+                    : 'bg-slate-800 text-slate-300 hover:text-white'
                 }`}
               >
                 1. About {selectedCountry.name}
-              </span>
+              </button>
               <span className="text-slate-600">→</span>
-              <span
-                className={`px-2.5 py-0.5 rounded-full ${
+              <button
+                type="button"
+                disabled={!activeTradition}
+                onClick={() => activeTradition && setModalStep('TRADITION')}
+                className={`px-3.5 py-1 rounded-full transition-colors ${
                   modalStep === 'TRADITION'
-                    ? 'bg-amber-500 text-slate-950 font-bold'
-                    : 'bg-slate-800 text-slate-400'
+                    ? 'bg-amber-500 text-slate-950 font-bold shadow'
+                    : 'bg-slate-800 text-slate-300 hover:text-white'
                 }`}
               >
                 2. Exact Tradition
-              </span>
+              </button>
               <span className="text-slate-600">→</span>
-              <span className="px-2.5 py-0.5 rounded-full bg-slate-800/60 text-slate-500">
+              <span className="px-3.5 py-1 rounded-full bg-slate-900 text-slate-500 border border-slate-800">
                 3. Play Together
               </span>
             </div>
 
+            <div className="flex items-center gap-2 text-xs font-mono">
+              <span
+                className={`px-3 py-1 rounded-full border font-bold ${
+                  playMode === 'competitive'
+                    ? 'bg-amber-500/15 border-amber-400/50 text-amber-300'
+                    : 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300'
+                }`}
+              >
+                {playMode === 'competitive' ? '🏆 Competitive Mode' : '🎉 Collaborative Mode'}
+              </span>
+            </div>
+          </div>
+
+          {/* Scrollable Main Full-Screen Content */}
+          <div className="flex-1 overflow-y-auto px-6 md:px-10 py-6 md:py-8">
             {/* STEP 1: WORDS ABOUT THE COUNTRY & CHOOSE SEPARATE TRADITION */}
             {modalStep === 'COUNTRY' && (
-              <div className="p-6 space-y-5">
-                <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-5">
-                  <h3 className="text-xs uppercase tracking-widest text-sky-400 font-bold mb-2 flex items-center gap-1.5">
-                    <BookOpen size={14} />
-                    <span>How People Celebrate New Year in {selectedCountry.name}</span>
-                  </h3>
-                  <p className="text-slate-200 text-sm leading-relaxed">
-                    {selectedCountry.aboutCountry}
-                  </p>
+              <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Left Column: Rich Story About the Country */}
+                <div className="lg:col-span-7 space-y-5">
+                  <div className="bg-slate-900/80 border border-sky-500/25 rounded-3xl p-6 md:p-8 shadow-xl">
+                    <h3 className="text-xs md:text-sm uppercase tracking-widest text-sky-400 font-bold mb-3 flex items-center gap-2">
+                      <BookOpen size={17} />
+                      <span>How People Celebrate New Year in {selectedCountry.name}</span>
+                    </h3>
+                    <p className="text-slate-100 text-base md:text-xl leading-relaxed">
+                      {selectedCountry.aboutCountry}
+                    </p>
+                  </div>
+
+                  <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 md:p-6">
+                    <div className="text-xs uppercase tracking-widest text-amber-400 font-bold mb-1.5">
+                      Real-Life Custom Tip
+                    </div>
+                    <p className="text-slate-300 text-sm md:text-base leading-relaxed">
+                      {selectedCountry.tryItYourself}
+                    </p>
+                  </div>
                 </div>
 
-                {/* Separate Traditions Selector */}
-                <div>
-                  <h3 className="text-xs uppercase tracking-widest text-amber-400 font-bold mb-2.5 flex items-center gap-1.5">
-                    <Sparkles size={14} />
+                {/* Right Column: Separate Traditions Picker */}
+                <div className="lg:col-span-5 bg-slate-900/80 border border-amber-500/30 rounded-3xl p-6 shadow-xl space-y-4">
+                  <h3 className="text-xs md:text-sm uppercase tracking-widest text-amber-400 font-bold flex items-center gap-2">
+                    <Sparkles size={16} />
                     <span>
                       {selectedCountry.traditions.length > 1
-                        ? `Choose a Tradition to Experience (${selectedCountry.traditions.length} Separate Traditions)`
+                        ? `Choose a Tradition (${selectedCountry.traditions.length} Separate Traditions)`
                         : 'Signature New Year Tradition'}
                     </span>
                   </h3>
-                  <div className="space-y-2.5">
+
+                  <div className="space-y-3">
                     {selectedCountry.traditions.map((trad) => {
                       const isPicked = activeTradition?.id === trad.id;
                       const isDone = completedTraditionIds.includes(trad.id);
@@ -1060,47 +1126,44 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                           key={trad.id}
                           type="button"
                           onClick={() => setSelectedTradition(trad)}
-                          className={`w-full text-left p-4 rounded-2xl border transition-all flex items-center gap-3.5 ${
+                          className={`w-full text-left p-4 md:p-5 rounded-2xl border transition-all flex items-center gap-4 ${
                             isPicked
-                              ? 'bg-amber-500/15 border-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.18)]'
-                              : 'bg-slate-950/60 border-slate-800 hover:border-slate-600'
+                              ? 'bg-amber-500/15 border-amber-400 shadow-[0_0_24px_rgba(251,191,36,0.2)]'
+                              : 'bg-slate-950/70 border-slate-800 hover:border-slate-600'
                           }`}
                         >
-                          <span className="text-3xl shrink-0">{trad.icon}</span>
+                          <span className="text-4xl shrink-0">{trad.icon}</span>
                           <div className="flex-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-bold text-white text-base">
+                              <span className="font-bold text-white text-base md:text-lg">
                                 {trad.title}
                               </span>
                               {isDone && (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-500/40 font-bold flex items-center gap-1">
-                                  <CheckCircle2 size={11} /> Completed
+                                <span className="px-2 py-0.5 rounded-full text-[11px] bg-emerald-950 text-emerald-300 border border-emerald-500/40 font-bold flex items-center gap-1">
+                                  <CheckCircle2 size={12} /> Completed
                                 </span>
                               )}
                               {isLocked && (
                                 <span className="text-amber-400">
-                                  <Lock size={12} />
+                                  <Lock size={13} />
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-slate-300 mt-1 line-clamp-2">
+                            <p className="text-xs md:text-sm text-slate-300 mt-1.5 leading-relaxed">
                               {trad.description}
                             </p>
                           </div>
-                          <ChevronRight size={18} className="text-amber-400 shrink-0" />
+                          <ChevronRight size={20} className="text-amber-400 shrink-0" />
                         </button>
                       );
                     })}
                   </div>
-                </div>
 
-                {/* Step 1 Footer */}
-                <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-                  <Button variant="secondary" onClick={closeCountryModal}>
-                    Back to Globe
-                  </Button>
                   {activeTradition && (
-                    <Button onClick={() => setModalStep('TRADITION')}>
+                    <Button
+                      onClick={() => setModalStep('TRADITION')}
+                      className="w-full text-lg md:text-xl py-4 mt-2"
+                    >
                       See Exact Tradition →
                     </Button>
                   )}
@@ -1110,68 +1173,70 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
 
             {/* STEP 2: EXACT TRADITION SCREEN (BEFORE LAUNCHING ACTUAL TRADITION) */}
             {modalStep === 'TRADITION' && activeTradition && (
-              <div className="p-6 space-y-5">
-                <div className="bg-gradient-to-br from-amber-950/40 via-slate-900 to-slate-950 border border-amber-500/35 rounded-2xl p-5">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="text-5xl">{activeTradition.icon}</span>
+              <div className="max-w-5xl mx-auto space-y-6">
+                <div className="bg-gradient-to-br from-amber-950/40 via-slate-900 to-slate-950 border border-amber-500/35 rounded-3xl p-6 md:p-10 shadow-2xl">
+                  <div className="flex flex-wrap items-center gap-5 mb-5">
+                    <span className="text-6xl md:text-7xl">{activeTradition.icon}</span>
                     <div>
-                      <div className="text-xs uppercase tracking-widest text-amber-400 font-bold">
-                        Exact Tradition
+                      <div className="text-xs md:text-sm uppercase tracking-widest text-amber-400 font-bold">
+                        Exact Tradition · {selectedCountry.name}
                       </div>
-                      <h3 className="text-2xl font-bold text-white leading-tight">
+                      <h3 className="text-2xl md:text-4xl font-bold text-white leading-tight mt-1">
                         {activeTradition.title}
                       </h3>
                     </div>
                   </div>
 
-                  <p className="text-slate-200 text-sm leading-relaxed mb-4">
+                  <p className="text-slate-100 text-base md:text-xl leading-relaxed mb-6">
                     {activeTradition.description}
                   </p>
 
-                  {/* Real-Life Custom Tip from the Guide */}
-                  <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 mb-4">
-                    <div className="text-[11px] uppercase tracking-wider text-sky-400 font-bold mb-1">
-                      Try It in Real Life
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Active Mode Rules Banner */}
+                    <div
+                      className={`rounded-2xl p-5 border ${
+                        playMode === 'competitive'
+                          ? 'bg-amber-500/10 border-amber-400/40 text-amber-100'
+                          : 'bg-emerald-500/10 border-emerald-400/40 text-emerald-100'
+                      }`}
+                    >
+                      <div className="font-bold text-xs md:text-sm uppercase tracking-wider mb-2 flex items-center gap-2">
+                        {playMode === 'competitive' ? (
+                          <>
+                            <Trophy size={16} className="text-amber-400" />
+                            <span>Competitive Mode Rules</span>
+                          </>
+                        ) : (
+                          <>
+                            <Users size={16} className="text-emerald-400" />
+                            <span>Collaborative Mode (No Points · Just Fun!)</span>
+                          </>
+                        )}
+                      </div>
+                      <p className="text-sm md:text-base leading-relaxed opacity-95">
+                        {playMode === 'competitive'
+                          ? activeTradition.competitiveRule
+                          : activeTradition.collaborativeRule}
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      {selectedCountry.tryItYourself}
-                    </p>
-                  </div>
 
-                  {/* Active Mode Rules Banner */}
-                  <div
-                    className={`rounded-xl p-3.5 border text-sm ${
-                      playMode === 'competitive'
-                        ? 'bg-amber-500/10 border-amber-400/40 text-amber-100'
-                        : 'bg-emerald-500/10 border-emerald-400/40 text-emerald-100'
-                    }`}
-                  >
-                    <div className="font-bold text-xs uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                      {playMode === 'competitive' ? (
-                        <>
-                          <Trophy size={13} className="text-amber-400" />
-                          <span>Competitive Mode Rules</span>
-                        </>
-                      ) : (
-                        <>
-                          <Users size={13} className="text-emerald-400" />
-                          <span>Collaborative Mode (No Points · Just Fun!)</span>
-                        </>
-                      )}
+                    {/* Real-Life Custom Tip from the Guide */}
+                    <div className="bg-slate-950/75 border border-slate-800 rounded-2xl p-5">
+                      <div className="text-xs md:text-sm uppercase tracking-wider text-sky-400 font-bold mb-2">
+                        Try It in Real Life
+                      </div>
+                      <p className="text-sm md:text-base text-slate-300 leading-relaxed">
+                        {selectedCountry.tryItYourself}
+                      </p>
                     </div>
-                    <p className="text-xs leading-relaxed opacity-90">
-                      {playMode === 'competitive'
-                        ? activeTradition.competitiveRule
-                        : activeTradition.collaborativeRule}
-                    </p>
                   </div>
                 </div>
 
                 {/* Locked Notice if completed & replay OFF */}
                 {activeTraditionLocked && (
-                  <div className="flex items-center justify-between gap-3 bg-slate-800/80 border border-slate-700 rounded-xl p-3.5 text-xs text-slate-300">
-                    <div className="flex items-center gap-2">
-                      <Lock size={16} className="text-amber-400 shrink-0" />
+                  <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-700 rounded-2xl p-4 text-sm text-slate-200">
+                    <div className="flex items-center gap-2.5">
+                      <Lock size={18} className="text-amber-400 shrink-0" />
                       <span>
                         This tradition is already completed. Enable <strong>Replay: ON</strong> to
                         play it again.
@@ -1179,7 +1244,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     </div>
                     <button
                       onClick={onToggleAllowReplay}
-                      className="px-3 py-1 rounded-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold shrink-0"
+                      className="px-4 py-1.5 rounded-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold shrink-0"
                     >
                       Allow Replay
                     </button>
@@ -1187,13 +1252,13 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                 )}
 
                 {/* Step 2 Footer */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
                   <button
                     type="button"
                     onClick={() => setModalStep('COUNTRY')}
-                    className="flex items-center gap-1.5 text-sm text-slate-300 hover:text-white px-3 py-2 rounded-xl hover:bg-slate-800 transition-colors"
+                    className="flex items-center gap-2 text-base text-slate-300 hover:text-white px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 transition-colors"
                   >
-                    <ArrowLeft size={16} />
+                    <ArrowLeft size={18} />
                     <span>Back to {selectedCountry.name}</span>
                   </button>
 
@@ -1202,6 +1267,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                       onClick={() =>
                         handleStartActualTradition(selectedCountry, activeTradition)
                       }
+                      className="text-xl px-10 py-4"
                     >
                       {playMode === 'competitive'
                         ? 'Start Tradition (Demo Preview)'

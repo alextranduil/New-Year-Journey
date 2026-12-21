@@ -2,6 +2,7 @@ import React from 'react';
 import { PlayerProfile } from '../types';
 import { COUNTRIES } from '../data/countries';
 import { X, Trophy } from 'lucide-react';
+import CountryFlag from '../components/CountryFlag';
 
 interface LeaderboardProps {
   players: PlayerProfile[];
@@ -64,7 +65,11 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, onClose }) => {
                                 title={country ? `${country.name}: ${pts} pts` : `${pts} pts`}
                                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-xs text-slate-200 font-mono"
                               >
-                                <span>{country?.flag || '🌍'}</span>
+                                <CountryFlag
+                                  countryId={countryId}
+                                  countryName={country?.name}
+                                  className="w-5 h-3.5"
+                                />
                                 <span>{pts}</span>
                               </span>
                             );
