@@ -23,7 +23,7 @@ import {
 } from '../services/relicService';
 import { isSoundMuted, setSoundMuted, playChime, playFireworkBoom } from '../services/soundService';
 import { CANVAS_TRADITION_THEMES } from './traditions/traditionConfigs';
-import TurnEatingTradition from './traditions/TurnEatingTradition';
+import ThreeEatingTradition from './traditions/ThreeEatingTradition';
 import CanvasTraditionEngine from './traditions/CanvasTraditionEngine';
 import CountryFlag from '../components/CountryFlag';
 import Button from '../components/Button';
@@ -638,7 +638,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
               />
             )}
             <div className="relative z-10 w-full h-full">
-              <TurnEatingTradition
+              <ThreeEatingTradition
                 country={country}
                 tradition={tradition}
                 players={activePlayers}
@@ -649,6 +649,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
                 lang={lang}
                 isPaused={phase === 'PAUSED'}
                 detectedInputRef={detectedRef}
+                videoElement={videoRef.current}
                 onComplete={(results, blessing) => onFinish(results, blessing)}
               />
             </div>
