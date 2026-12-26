@@ -98,7 +98,6 @@ export interface TraditionItem {
   id: string;
   title: string;
   icon: string;
-  culturalStory: string;
   description: string;
   mechanic: TraditionMechanic;
   competitiveRule: string;

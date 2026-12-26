@@ -19,8 +19,7 @@
         "mechanic": "mouth_rhythm_12",
         "competitiveRule": "Timed rhythm challenge! Eat each grape right on the chime for combo points—a clean 12/12 with zero false starts earns the Puerta del Sol Master Bonus!",
         "collaborativeRule": "No points or penalties—pace the 12 chimes together as a group and make a shared wish for each month of the year.",
-        "blessingTemplate": "🍇 All 12 midnight grapes eaten on beat—wishing {player} and the whole group 12 sweet, prosperous months ahead!",
-        "culturalStory": "As the clock tower at Madrid’s Puerta del Sol nears midnight—broadcast nationwide since 1962—four warning quarter-chimes sound first, followed by twelve main strokes (campanadas). Spaniards swallow las doce uvas de la suerte (twelve lucky grapes), eating one grape on each chime to invite prosperity for every month of the coming year before toasting with Catalan cava. First documented in 1895–1897 when working-class crowds satirized wealthy champagne parties, the custom was later popularized nationwide—and younger Spaniards even eat their twelve grapes under the table to invite love."
+        "blessingTemplate": "🍇 All 12 midnight grapes eaten on beat—wishing {player} and the whole group 12 sweet, prosperous months ahead!"
       }
     ]
   },
@@ -44,8 +43,7 @@
         "mechanic": "full_body_pose_relay",
         "competitiveRule": "Each player races to lock their symbolic First-Footing pose in the camera scanner—fastest threshold deliveries earn top Hogmanay points!",
         "collaborativeRule": "Every traveler steps across the threshold bearing a symbolic gift to bless the home together—no timer, pure warmth.",
-        "blessingTemplate": "🔥 Warm hearth, full table, and good cheer—{player} brought Hogmanay luck across the threshold!",
-        "culturalStory": "Just before midnight on Hogmanay, Scottish households open the back door to let the old year leave, cross arms to sing Robert Burns’ 1788 'Auld Lang Syne,' and await 'first-footing'—the first guest to cross the front threshold after midnight sets the home’s fortune for the coming year. A first-footer never arrives empty-handed, carrying symbolic gifts: coal for a warm hearth, shortbread or black bun so the pantry stays full, salt for flavor and preservation, whisky for good cheer, or a silver coin."
+        "blessingTemplate": "🔥 Warm hearth, full table, and good cheer—{player} brought Hogmanay luck across the threshold!"
       },
       {
         "id": "scotland_redding_sweep",
@@ -55,8 +53,7 @@
         "mechanic": "four_hands_coop",
         "competitiveRule": "Clear every ash cloud and spin up blazing fireballs before midnight strikes for bonus purification points!",
         "collaborativeRule": "Work together with big sweeping arm motions to clear out last year's gloom and make room for a fresh start.",
-        "blessingTemplate": "✨ The house is swept spotless and the old year has departed—welcome a bright new January!",
-        "culturalStory": "Hogmanay begins with 'redding the house'—deep-cleaning cabinets and sweeping old ashes out of the fireplace so last year’s grime never enters January—and Highland 'saining,' blessing rooms with sprinkled water and fragrant smoking juniper branches. Along the coast in towns like Stonehaven, revelers swing blazing wire-cage fireballs overhead before casting them into the harbor to purify the night and welcome light back to winter."
+        "blessingTemplate": "✨ The house is swept spotless and the old year has departed—welcome a bright new January!"
       }
     ]
   },
@@ -80,8 +77,7 @@
         "mechanic": "full_body_jump",
         "competitiveRule": "Timed midnight countdown! Jump closest to 00:00 and highest above your calibrated standing height for maximum Danish leap points!",
         "collaborativeRule": "Count down 3-2-1 together and leap into the New Year as a group—everyone lands in January with laughter!",
-        "blessingTemplate": "🎉 You leaped straight past bad spirits into January—Godt Nytår to {player} and the whole crew!",
-        "culturalStory": "At the stroke of midnight on Nytårsaften, Danes climb onto chairs or sofas and leap off onto the floor together—a joyful ritual called 'Hoppe ind i det nye år' ('jumping into the new year'). Springing into January at the exact moment the clock strikes twelve is meant to leap cleanly past bad spirits and carry fresh energy straight into the coming year."
+        "blessingTemplate": "🎉 You leaped straight past bad spirits into January—Godt Nytår to {player} and the whole crew!"
       },
       {
         "id": "denmark_lucky_plates",
@@ -91,8 +87,7 @@
         "mechanic": "four_hands_coop",
         "competitiveRule": "Shatter as many lucky plates as possible in 30 seconds to build the biggest friendship pile on the leaderboard!",
         "collaborativeRule": "Team up freely to shatter a joyful mountain of virtual plates celebrating friendship—zero mess to sweep up!",
-        "blessingTemplate": "🍽️ A mountain of lucky porcelain shards—may your New Year overflow with loyal friends!",
-        "culturalStory": "A long-documented Danish folk custom involves saving chipped or old porcelain plates all year and tossing them against friends’ and neighbors’ front doors on New Year’s Eve. Far from rude, waking up on January 1 to a huge pile of broken crockery on your doorstep is a noisy, affectionate badge of friendship and a way to chase away bad luck."
+        "blessingTemplate": "🍽️ A mountain of lucky porcelain shards—may your New Year overflow with loyal friends!"
       }
     ]
   },
@@ -116,8 +111,7 @@
         "mechanic": "turn_mouth_surprise",
         "competitiveRule": "Eat fast for sweet-jam points, dodge the mustard prank, and score a +100 Lucky Pig ('Schwein haben!') jackpot!",
         "collaborativeRule": "No points—just laugh together as players bite through the tray to see who gets the hilarious mustard surprise and who wins the Lucky Pig!",
-        "blessingTemplate": "🐷 Schwein gehabt! {player} found the Golden Lucky Pig—a year full of humor and good fortune!",
-        "culturalStory": "On Silvester (December 31), Germans and Austrians exchange miniature Glücksbringer good-luck charms—chimney sweeps, four-leaf clovers, and marzipan Glücksschwein (lucky pigs, echoing 'Schwein haben,' meaning to be lucky)—and share platters of warm jam-filled Berliner Pfannkuchen doughnuts. As a playful holiday prank, bakers or hosts sometimes sneak tangy mustard into a single doughnut!"
+        "blessingTemplate": "🐷 Schwein gehabt! {player} found the Golden Lucky Pig—a year full of humor and good fortune!"
       },
       {
         "id": "germany_wax_shadows",
@@ -127,8 +121,7 @@
         "mechanic": "esp32_camera_coop",
         "competitiveRule": "Pour with steady timing and match the revealed shadow silhouette fast for Silvester Divination points!",
         "collaborativeRule": "Pour melted wax together and read playful shadow fortunes for everyone in the room.",
-        "blessingTemplate": "🕯️ The wax shadow revealed a bright omen for {player}—Guten Rutsch ins neue Jahr!",
-        "culturalStory": "For centuries across Germany and Austria, friends gathered on Silvester to melt metal over a candle and pour it into cold water to forecast the coming year from the solidified shape’s shadow. Since toxic lead was banned across the EU in 2018, families safely practice Wachsgießen—pouring melted candle wax into cold water and reading playful omens from the shadows cast against a lamp."
+        "blessingTemplate": "🕯️ The wax shadow revealed a bright omen for {player}—Guten Rutsch ins neue Jahr!"
       }
     ]
   },
@@ -152,8 +145,7 @@
         "mechanic": "face_eat_catch",
         "competitiveRule": "Catch coin-shaped lentils rapidly before midnight—every lentil boosts your prosperity score!",
         "collaborativeRule": "Scoop 12 cozy spoonfuls together at your own pace and raise a celebratory group toast!",
-        "blessingTemplate": "🥂 Buon Anno! Twelve golden spoonfuls shared—may wealth and warmth grow all year for {player}!",
-        "culturalStory": "Italian New Year’s Eve (La Festa di San Silvestro) celebrates abundance and letting go of the past. At midnight, families enjoy cotechino or zampone paired with lentils—small, round, coin-shaped legumes symbolizing growing wealth, often eaten as twelve lucky spoonfuls alongside a sparkling spumante toast while wearing red for good fortune and passion."
+        "blessingTemplate": "🥂 Buon Anno! Twelve golden spoonfuls shared—may wealth and warmth grow all year for {player}!"
       }
     ]
   },
@@ -177,8 +169,7 @@
         "mechanic": "vasilopita_coin_bread",
         "competitiveRule": "Eat your chosen slice as fast as possible for speed points—and whoever finds the hidden gold coin wins a massive +100 Flouri Jackpot!",
         "collaborativeRule": "No timer, no points! Take turns choosing and eating slices together until someone discovers the lucky coin and receives the New Year fortune.",
-        "blessingTemplate": "🪙 {player} found the lucky Vasilopita coin (flouri)—special luck, health, and joy all year long!",
-        "culturalStory": "On January 1 (Protochronia, the Feast of Saint Basil), Greek families gather to slice the Vasilopita—a fragrant round orange cake or sweet bread baked with a hidden foil-wrapped lucky coin (flouri). Inspired by a legend of Saint Basil returning confiscated valuables baked inside loaves, slices are cut in ceremonial order—first for Christ, St. Basil, the house, and the poor, then from eldest to youngest—and whoever finds the coin receives special good fortune all year long."
+        "blessingTemplate": "🪙 {player} found the lucky Vasilopita coin (flouri)—special luck, health, and joy all year long!"
       },
       {
         "id": "greece_podariko_pomegranate",
@@ -188,8 +179,7 @@
         "mechanic": "full_body_esp32_action",
         "competitiveRule": "Time your right-foot step and power smash to scatter the maximum number of ruby blessing seeds!",
         "collaborativeRule": "Step inside right foot first together and scatter ruby pomegranate seeds of abundance across the room.",
-        "blessingTemplate": "❤️ Me to dexi! Ruby pomegranate seeds scattered everywhere—abundant blessings for the whole household!",
-        "culturalStory": "At the stroke of midnight in Greece, families switch off the lights, step outside, and perform Podariko: a designated 'lucky' person (often a child) steps back inside right foot first ('Me to dexi!' — 'With the right one!') and smashes a pomegranate (rodi) against the doorstep so its ruby seeds scatter across the threshold, symbolizing abundant blessings and joy for the household."
+        "blessingTemplate": "❤️ Me to dexi! Ruby pomegranate seeds scattered everywhere—abundant blessings for the whole household!"
       }
     ]
   },
@@ -213,8 +203,7 @@
         "mechanic": "four_hands_coop",
         "competitiveRule": "Cover every tile of the room with golden grain before sunrise ends to earn maximum harvest points!",
         "collaborativeRule": "Scatter golden grain together across the doorway while wishing everyone 'Z Novym rokom!'",
-        "blessingTemplate": "🌾 Siiu, viiu, posivaiu! Golden grain covers the floor—peace, health, and abundance to {player} and all!",
-        "culturalStory": "After the abundant Shchedryi Vechir feast of shchedra kutia, peace-making with neighbors, and festive shchedrivky wish-songs, sunrise on January 1 brings Zasivannia (Posivannia). Visitors enter the home first to scatter live grain—wheat, rye, oats, or barley—across the floor while chanting ancient blessings for harvest abundance, health, and peace: 'Siiu, viiu, posivaiu, z Novym rokom vas vitaiu!'"
+        "blessingTemplate": "🌾 Siiu, viiu, posivaiu! Golden grain covers the floor—peace, health, and abundance to {player} and all!"
       }
     ]
   },
@@ -238,8 +227,7 @@
         "mechanic": "esp32_camera_coop",
         "competitiveRule": "Sync the Bear Dance stomps with ESP32 drum beats to build huge carnival combo points!",
         "collaborativeRule": "Dance and drum together in sync to chase away winter gloom and cheer 'La mulți ani!'",
-        "blessingTemplate": "🐻 La mulți ani! The Bear Dance drove away every winter shadow—strength and joy to {player}!",
-        "culturalStory": "Between December 27 and 31 in Romanian towns such as Comănești and Dofteana, masked folk troupes perform Jocul Ursului (the Bear Dance), rooted in ancient Geto-Dacian reverence for the bear. Performers dressed in bear costumes decorated with bright red woolen tassels (canafi) dance to thunderous 30-kilogram drums (doboșari) and tamers’ whistles to banish winter misfortune and summon strength and abundance, followed on January 1 by children’s flower-bedecked Sorcova wishes."
+        "blessingTemplate": "🐻 La mulți ani! The Bear Dance drove away every winter shadow—strength and joy to {player}!"
       }
     ]
   },
@@ -263,8 +251,7 @@
         "mechanic": "face_eat_discipline",
         "competitiveRule": "Hit the exact lucky count (7, 9, or 12) quickly without accidentally eating the reserved ancestor dish for a big bonus!",
         "collaborativeRule": "Take turns enjoying 7 lucky bites together and carefully leave the final gratitude plate intact.",
-        "blessingTemplate": "🕯️ Seven lucky bites enjoyed and the gratitude plate honored—the strength of seven people for {player}!",
-        "culturalStory": "Estonian New Year’s Eve (Vana-aastaõhtu) pairs northern winter hospitality with ancestral memory. Folk tradition calls for eating 7, 9, or 12 times on December 31—lucky numbers believed to secure a full pantry and grant the strength of that many people in the year ahead. Crucially, families deliberately leave food on the plate and table overnight so returning ancestral spirits can share in the celebration."
+        "blessingTemplate": "🕯️ Seven lucky bites enjoyed and the gratitude plate honored—the strength of seven people for {player}!"
       }
     ]
   },
@@ -288,8 +275,7 @@
         "mechanic": "full_body_pose_relay",
         "competitiveRule": "Sprint fastest into the waves and snag hot powdered oliebollen for top Dutch New Year points!",
         "collaborativeRule": "Brave the virtual North Sea plunge together and celebrate with a warm shower of oliebollen!",
-        "blessingTemplate": "🌊 Gelukkig Nieuwjaar! Fresh as the North Sea and sweet as oliebollen for {player}!",
-        "culturalStory": "Dutch Oud en Nieuw pairs warm powdered-sugar oliebollen (fried dough balls documented since 1667) and playful year-in-review comedy with one of Europe’s boldest January 1 customs: the Nieuwjaarsduik. Wearing bright orange hats, thousands of revelers sprint together into the icy waters of the North Sea—most famously at Scheveningen beach—to start the New Year feeling completely refreshed, before warming up with hot soup and sweet pastries."
+        "blessingTemplate": "🌊 Gelukkig Nieuwjaar! Fresh as the North Sea and sweet as oliebollen for {player}!"
       }
     ]
   },
@@ -313,8 +299,7 @@
         "mechanic": "esp32_rhythm_bell",
         "competitiveRule": "Hit perfect zen timing on each resonant temple chime to build serene combo multipliers!",
         "collaborativeRule": "Take turns ringing the calm bronze temple bell together, letting go of last year's stress with every chime.",
-        "blessingTemplate": "🔔 Akemashite Omedetō! The temple bell echoes clearly—peace, health, and clarity for {player}!",
-        "culturalStory": "Around midnight on Ōmisoka (December 31), Buddhist temples across Japan strike their massive bronze bells 108 times in the serene ritual of Joya no Kane. Each deep, resonant chime symbolizes dispelling one of the 108 bonnō—worldly anxieties, attachments, and worries—so people enter Oshōgatsu with a calm, purified heart and fresh clarity."
+        "blessingTemplate": "🔔 Akemashite Omedetō! The temple bell echoes clearly—peace, health, and clarity for {player}!"
       },
       {
         "id": "japan_omikuji_soba",
@@ -324,8 +309,7 @@
         "mechanic": "four_hands_coop",
         "competitiveRule": "Catch lucky Daikichi slips and slurp longevity soba noodles cleanly before the timer runs out!",
         "collaborativeRule": "Every traveler draws a playful Japanese fortune slip and ties any worries safely onto the shrine rack.",
-        "blessingTemplate": "🎋 Daikichi (Great Blessing)! Every worry stayed on the shrine rack—a peaceful year awaits {player}!",
-        "culturalStory": "Before midnight, Japanese families eat toshikoshi soba ('year-crossing buckwheat noodles'), whose length symbolizes longevity and whose clean bite represents severing the past year’s hardships. On January 1, visitors make Hatsumōde—the first shrine visit—and draw paper omikuji fortune slips, keeping blessings and tying unlucky slips onto shrine racks so misfortune stays behind."
+        "blessingTemplate": "🎋 Daikichi (Great Blessing)! Every worry stayed on the shrine rack—a peaceful year awaits {player}!"
       }
     ]
   },
@@ -349,8 +333,7 @@
         "mechanic": "four_hands_coop",
         "competitiveRule": "Grab all 12 round fruits fastest without touching thorny obstacles, then jump high for a Media Noche bonus!",
         "collaborativeRule": "Fill the 12-fruit prosperity basket together and jump into midnight shouting 'Manigong Bagong Taon!'",
-        "blessingTemplate": "🍊 Twelve round fruits gathered and a sky-high midnight jump—prosperity all 12 months for {player}!",
-        "culturalStory": "On Filipino Media Noche (December 31–January 1), families arrange 12 (or 13) different kinds of round fruits—oranges, grapes, apples, melons, and longans—mirroring round coins for every month of the year, while avoiding thorny fruits like pineapple or durian. Celebrants wear polka dots, jingle coins, open all doors and windows to welcome fresh energy, and children jump as high as they can at midnight hoping to grow taller."
+        "blessingTemplate": "🍊 Twelve round fruits gathered and a sky-high midnight jump—prosperity all 12 months for {player}!"
       }
     ]
   },
@@ -374,8 +357,7 @@
         "mechanic": "full_body_jump",
         "competitiveRule": "Time all 7 wave jumps with zero splashes to win the Copacabana Champion multiplier!",
         "collaborativeRule": "Jump all 7 waves together at a relaxed pace, shouting out a shared wish on each wave!",
-        "blessingTemplate": "🌊 Feliz Ano Novo! Seven waves leaped facing the ocean—may all seven wishes come true for {player}!",
-        "culturalStory": "In Southern Hemisphere midsummer on Copacabana Beach and coastlines across Brazil, millions dressed in white for peace offer flowers to Iemanjá, goddess of the sea, and wade into the midnight surf to jump over seven waves (Pular Sete Ondas). Each wave carries one wish for the New Year—while obeying one timeless rule: never turn your back to the ocean when stepping back onto the shore."
+        "blessingTemplate": "🌊 Feliz Ano Novo! Seven waves leaped facing the ocean—may all seven wishes come true for {player}!"
       }
     ]
   },
@@ -399,8 +381,7 @@
         "mechanic": "full_body_dodge_run",
         "competitiveRule": "Sprint farther and collect more passport stamps before time runs out for top globe-trotter points!",
         "collaborativeRule": "Take turns jogging the magic suitcase around the block so everyone in the room gets a year full of travel!",
-        "blessingTemplate": "🧳 Suitcase packed and blessed—get ready for unforgettable travels this year, {player}!",
-        "culturalStory": "Across Colombia and its Latin American neighbors, New Year’s Eve sparkles with playful cábalas—folk rituals tailored to specific dreams. Anyone wishing for a year of travel and discovery grabs an empty suitcase right at midnight and walks or sprints around the block: tradition promises that the longer your midnight lap, the farther your journeys will take you in the coming year."
+        "blessingTemplate": "🧳 Suitcase packed and blessed—get ready for unforgettable travels this year, {player}!"
       }
     ]
   },
@@ -424,8 +405,7 @@
         "mechanic": "esp32_camera_coop",
         "competitiveRule": "Clear as many Old Year worry bubbles as possible with synchronized Camera + ESP32 bursts!",
         "collaborativeRule": "Release last year's worries together in a bright burst of golden sparks—fresh energy ahead!",
-        "blessingTemplate": "🔥 ¡Feliz Año Nuevo! Last year's worries turned to golden stardust for {player}!",
-        "culturalStory": "Ecuador’s signature New Year spectacle is the burning of the Año Viejo (monigote or muñeco)—a life-size effigy stuffed with sawdust, old clothes, newspapers, and painful memories from the past twelve months. Families read a witty rhyming testamento ('last will') poking fun at the year gone by before lighting the effigy at midnight so old troubles turn to ash and make way for renewal."
+        "blessingTemplate": "🔥 ¡Feliz Año Nuevo! Last year's worries turned to golden stardust for {player}!"
       }
     ]
   },
@@ -449,8 +429,7 @@
         "mechanic": "four_hands_coop",
         "competitiveRule": "Sweep clean and hang the wool lamb fastest to earn top Fiesta Cábala points!",
         "collaborativeRule": "Team up to sweep away stale energy and hang the lucky borreguito charm for a joyful year!",
-        "blessingTemplate": "🐑 The lucky wool lamb hangs above your door—abundance, love, and adventure to {player}!",
-        "culturalStory": "Mexican Año Nuevo blends twelve midnight grapes with vivid home-renewal cábalas: sweeping floors toward the front door and tossing water outside to clear stale energy, tucking lentils into pockets for abundance, choosing lucky New Year colors (yellow for prosperity, red for love, green for adventure), and hanging a charming wool toy lamb (borreguito) on the front door to invite good fortune."
+        "blessingTemplate": "🐑 The lucky wool lamb hangs above your door—abundance, love, and adventure to {player}!"
       }
     ]
   },
@@ -474,8 +453,7 @@
         "mechanic": "esp32_camera_coop",
         "competitiveRule": "Serve as many piping-hot bowls of Soup Joumou to neighbors as possible before time runs out!",
         "collaborativeRule": "Cook the golden freedom soup together and share warm bowls with the whole community!",
-        "blessingTemplate": "🎃 Bon Ane! Warm bowls of golden Soup Joumou shared in freedom, unity, and generosity!",
-        "culturalStory": "In Haiti, January 1 commemorates liberation from colonial slavery on January 1, 1804. Its heart is cooking and sharing Soup Joumou—inscribed by UNESCO as Intangible Cultural Heritage. Once cultivated by enslaved Haitians who were strictly forbidden to taste it themselves, winning independence turned this golden stew of puréed squash, vegetables, herbs, lime, and pasta into the joyful first meal of freedom, shared generously with neighbors and family."
+        "blessingTemplate": "🎃 Bon Ane! Warm bowls of golden Soup Joumou shared in freedom, unity, and generosity!"
       }
     ]
   },
@@ -499,8 +477,7 @@
         "mechanic": "vasilopita_coin_bread",
         "competitiveRule": "Scoop & eat fast for prosperity points, plus a +100 Lucky Pot Coin jackpot for the finder!",
         "collaborativeRule": "Share bowls of Hoppin' John together until someone discovers the lucky coin—celebrating freedom and gratitude!",
-        "blessingTemplate": "🪙 {player} found the lucky coin in the Hoppin' John pot—prosperity and gratitude all year!",
-        "culturalStory": "Following the quiet midnight gratitude of Watch Night ('Freedom’s Eve,' honoring the January 1, 1863 Emancipation Proclamation), Southern and African American families gather on January 1 around a lucky plate of Hoppin’ John: swelling black-eyed peas symbolize coins, stewed collard greens stand for folded bills, golden cornbread represents gold, and some cooks tuck a clean coin inside the pot to bless the finder with extra fortune."
+        "blessingTemplate": "🪙 {player} found the lucky coin in the Hoppin' John pot—prosperity and gratitude all year!"
       }
     ]
   },
@@ -524,8 +501,7 @@
         "mechanic": "four_hands_coop",
         "competitiveRule": "Stay locked on the carnival rhythm and nail every parasol pose for top Cape Town parade points!",
         "collaborativeRule": "March, twirl, and clap together with zero pressure—'Dis onse dag!'",
-        "blessingTemplate": "🥁 Dis onse dag! The Kaapse Klopse rhythm fills the room with resilience and joy for {player}!",
-        "culturalStory": "Observed every January 2 in Cape Town, Tweede Nuwe Jaar ('Second New Year') celebrates emancipation, resilience, and creole heritage—rooted in the single holiday granted to enslaved people in the 19th-century Cape. Today, up to 13,000 minstrels of the Kaapse Klopse parade in bright satin suits with colorful parasols, banjos, brass horns, and ghoema drums, living out the joyous declaration: 'Dis onse dag!' ('It is our day!')."
+        "blessingTemplate": "🥁 Dis onse dag! The Kaapse Klopse rhythm fills the room with resilience and joy for {player}!"
       }
     ]
   },
@@ -549,8 +525,7 @@
         "mechanic": "esp32_camera_coop",
         "competitiveRule": "Detonate rockets right inside golden star rings over the Opera House for explosive score combos!",
         "collaborativeRule": "Paint the summer Sydney night sky together with synchronized colorful fireworks!",
-        "blessingTemplate": "🎆 Happy New Year from Sydney Harbour! The summer sky glows bright for {player}!",
-        "culturalStory": "Arriving in warm midsummer as one of Earth’s earliest major countdowns, Sydney’s flagship New Year’s Eve celebration weaves Indigenous ceremony into the global spectacle: beginning with an evening Smoking Ceremony on the water and a Welcome to Country from Gadigal Elders, lighting the sky with the 9:00 PM Calling Country Fireworks for families, and culminating in the iconic midnight display from the Sydney Harbour Bridge and Opera House."
+        "blessingTemplate": "🎆 Happy New Year from Sydney Harbour! The summer sky glows bright for {player}!"
       }
     ]
   },
@@ -574,8 +549,7 @@
         "mechanic": "vasilopita_coin_bread",
         "competitiveRule": "Eat fast for Spring Festival points—and whoever finds the coin inside their dumpling wins a giant Hóngbāo +100 Bonus!",
         "collaborativeRule": "Share the niányèfàn dumpling feast together with no timer until someone uncovers the lucky coin!",
-        "blessingTemplate": "🧧 Xīn Nián Kuài Lè! {player} found the lucky dumpling coin—surplus and fortune all year!",
-        "culturalStory": "On Chinese New Year’s Eve (Chúxī), multigenerational families gather for the niányèfàn reunion feast filled with auspicious shapes and wordplay: a whole fish with part left uneaten for 'surplus every year,' uncut longevity noodles, and platters of gold-ingot-shaped dumplings (jiǎozi). Families often hide a single clean lucky coin inside one dumpling—whoever bites into it is celebrated as the luckiest person of the new lunar year!"
+        "blessingTemplate": "🧧 Xīn Nián Kuài Lè! {player} found the lucky dumpling coin—surplus and fortune all year!"
       },
       {
         "id": "china_fu_lantern_dragon",
@@ -585,8 +559,7 @@
         "mechanic": "full_body_pose_coop",
         "competitiveRule": "Lock synchronized two-player Dragon poses rapidly to climb the Spring Festival leaderboard!",
         "collaborativeRule": "Guide the golden dragon smoothly through the lantern gates together to welcome spring!",
-        "blessingTemplate": "🐉 The Golden Dragon soars—wishing {player} and family energy, reunion, and prosperity!",
-        "culturalStory": "During the 15-day Spring Festival (Chūnjié), streets and homes glow with red poetic couplets (chūnlián), squares inscribed with Fú ('fortune'—often hung upside down so 'fortune arrives'), red hóngbāo envelopes, and jubilant Dragon & Lion Dances weaving beneath swaying lanterns to welcome spring renewal and joyful energy."
+        "blessingTemplate": "🐉 The Golden Dragon soars—wishing {player} and family energy, reunion, and prosperity!"
       }
     ]
   },
@@ -610,8 +583,7 @@
         "mechanic": "full_body_esp32_action",
         "competitiveRule": "Nail the Sebae bow and roll high Yut/Mo throws to race around the Yutnori board for top score!",
         "collaborativeRule": "Bow in gratitude together and toss Yutnori sticks as a team to finish the festive lap!",
-        "blessingTemplate": "🙇 Saehae Bok Mani Badeuseyo! May {player} receive abundant New Year blessings!",
-        "culturalStory": "On Seollal, Korean families dress in colorful hanbok to honor ancestors (Charye), and younger generations perform Sebae—a deep, respectful formal bow to elders in exchange for warm blessings and sebaetdon New Year’s money. After sharing hot bowls of Tteokguk (sliced white rice cake soup) to welcome a new year of age, afternoons burst into laughter with Yutnori, a lively traditional board game played by tossing four wooden sticks."
+        "blessingTemplate": "🙇 Saehae Bok Mani Badeuseyo! May {player} receive abundant New Year blessings!"
       }
     ]
   },
@@ -635,8 +607,7 @@
         "mechanic": "four_hands_coop",
         "competitiveRule": "Guide as many red carp through the Dragon Gate as possible before the lunar clock strikes!",
         "collaborativeRule": "Release the red carp together so the Kitchen Gods carry sweet reports up to Heaven!",
-        "blessingTemplate": "🎏 Chúc Mừng Năm Mới! Every red carp soared as a golden dragon—sweet blessings for {player}!",
-        "culturalStory": "A week before Tết Nguyên Đán, Vietnam celebrates Kitchen Gods’ Day (Ông Công Ông Táo). Honoring the devoted hearth trio who watch over the household all year, families release live red carp into rivers and lakes—believing the graceful fish transform into golden dragons carrying the Kitchen Gods up to Heaven to deliver a sweet report on the family’s year."
+        "blessingTemplate": "🎏 Chúc Mừng Năm Mới! Every red carp soared as a golden dragon—sweet blessings for {player}!"
       }
     ]
   },
@@ -660,8 +631,7 @@
         "mechanic": "full_body_freeze_dance",
         "competitiveRule": "Build high energy on Ogoh-Ogoh Eve and stay rock-still during Nyepi Silence for massive zen multiplier points!",
         "collaborativeRule": "Celebrate the loud eve parade together, then share a peaceful moment of total stillness as a group.",
-        "blessingTemplate": "🌺 Rahajeng Nyanggra Rahina Nyepi! Perfect calm achieved—peace and fresh renewal for {player}!",
-        "culturalStory": "Bali’s Hindu Saka New Year opens with dramatic contrast: on the eve (Pengerupukan), villages parade towering 8-meter Ogoh-ogoh papier-mâché demon effigies through torchlit streets with drumming before banishing negativity. Then at 6:00 AM on Nyepi, the entire island enters 24 hours of complete stillness—lights off, streets empty, even the airport closed—inviting deep peace while convincing roaming spirits that Bali is uninhabited so they pass harmlessly by."
+        "blessingTemplate": "🌺 Rahajeng Nyanggra Rahina Nyepi! Perfect calm achieved—peace and fresh renewal for {player}!"
       }
     ]
   },
@@ -685,8 +655,7 @@
         "mechanic": "full_body_jump",
         "competitiveRule": "Clear every glowing bonfire with crisp full-body leaps for top Vitality Flame points!",
         "collaborativeRule": "Take turns leaping over the warm spring bonfires together chanting 'Zardi-ye man az to, sorkhi-ye to az man!'",
-        "blessingTemplate": "🔥 Nowruz Mobarak! Winter left behind and bright spring vitality gifted to {player}!",
-        "culturalStory": "On the last Tuesday evening before the spring equinox (Chaharshanbe Suri, 'Red Wednesday'), people across Iran ignite the Nowruz season by leaping over small bonfires while chanting an ancient verse of renewal: 'Zardi-ye man az to, sorkhi-ye to az man!' ('My yellowness [illness and fatigue] to you; your redness [vitality and warmth] to me!')."
+        "blessingTemplate": "🔥 Nowruz Mobarak! Winter left behind and bright spring vitality gifted to {player}!"
       },
       {
         "id": "iran_haft_sin",
@@ -696,8 +665,7 @@
         "mechanic": "four_hands_coop",
         "competitiveRule": "Complete the 7-item Haft-Sin table fastest with zero misplacements for a Persian Equinox bonus!",
         "collaborativeRule": "Arrange the seven symbols of rebirth, love, health, and sunrise together as a group.",
-        "blessingTemplate": "🌱 All seven Haft-Sin blessings shine on your table—rebirth, love, and health to {player}!",
-        "culturalStory": "At the exact astronomical moment of the vernal equinox, every Iranian home gathers around the Haft-Sin table holding seven symbolic items beginning with the Persian letter S: Sabzeh (sprouts for rebirth), Samanu (sweet wheat pudding for abundance), Senjed (dried oleaster for love), Serkeh (vinegar for patience), Seeb (apple for health and beauty), Seer (garlic for medicine), and Somagh (sumac for the color of sunrise)."
+        "blessingTemplate": "🌱 All seven Haft-Sin blessings shine on your table—rebirth, love, and health to {player}!"
       }
     ]
   },
@@ -721,8 +689,7 @@
         "mechanic": "esp32_camera_coop",
         "competitiveRule": "Gather all 7 sacred ingredients and fill 7 hospitality bowls fastest for top Steppe Host points!",
         "collaborativeRule": "Cook the 7-ingredient Nauryz kozhe together and share seven warm bowls of unity!",
-        "blessingTemplate": "🥣 Nauryz Qutty Bolsyn! All seven elements of life unite in abundance for {player}!",
-        "culturalStory": "During Kazakhstan’s spring Nauryz, the sacred number seven shapes hospitality—seven bowls on the table, seven invited guests, and seven homes visited. Families prepare Nauryz kozhe, a hearty ritual soup uniting seven obligatory ingredients (water, meat, salt, fat, flour, grain, and fermented ayran or katyk) representing the seven elements of life, alongside felt yurts, altybakan swings, and musical aitys poetry duels."
+        "blessingTemplate": "🥣 Nauryz Qutty Bolsyn! All seven elements of life unite in abundance for {player}!"
       }
     ]
   },
@@ -746,8 +713,7 @@
         "mechanic": "vasilopita_coin_bread",
         "competitiveRule": "Keep the giant cauldron stirring smoothly without burning for team speed points, plus a +100 Lucky Walnut Wish Bonus!",
         "collaborativeRule": "Take turns stirring the overnight Sumalak together while making wishes until someone finds the lucky walnut!",
-        "blessingTemplate": "🌰 Navruz Muborak! {player} found the lucky Sumalak walnut—your New Year wish is destined to come true!",
-        "culturalStory": "For Navruz in Uzbekistan and Tajikistan, neighborhood communities (mahallas) gather overnight around giant kazan cauldrons to cook UNESCO-inscribed Sumalak—a naturally caramel-sweet paste made purely from sprouted wheat juice, flour, water, and oil with zero added sugar. Stirred continuously for 12–20 hours while singing and making wishes, smooth pebbles or whole walnuts line the pot bottom; finding one in your morning bowl means your wish is destined to come true!"
+        "blessingTemplate": "🌰 Navruz Muborak! {player} found the lucky Sumalak walnut—your New Year wish is destined to come true!"
       }
     ]
   },
@@ -771,8 +737,7 @@
         "mechanic": "four_hands_coop",
         "competitiveRule": "Complete balanced 6-flavor sets rapidly for harmonic score multipliers!",
         "collaborativeRule": "Collect all six tastes of life together, honoring both joyful and challenging moments ahead.",
-        "blessingTemplate": "🥭 All six flavors blended in harmony—wishing {player} balance, wisdom, and joy!",
-        "culturalStory": "Across southern India during Ugadi (and Tamil Puthandu), families begin the New Year with Ugadi Pachadi—a mindful dish combining six distinct flavors: bitter neem flowers, sweet jaggery, sour tamarind, tangy raw mango, spicy green chili, and salt. Tasting all six together teaches a gentle philosophy: welcoming every emotion of the coming year—both sweet triumphs and bitter lessons—with balance and grace."
+        "blessingTemplate": "🥭 All six flavors blended in harmony—wishing {player} balance, wisdom, and joy!"
       },
       {
         "id": "india_gudi_bhangra",
@@ -782,8 +747,7 @@
         "mechanic": "full_body_pose_relay",
         "competitiveRule": "Lock each vibrant harvest dance pose cleanly in the scanner for top festival points!",
         "collaborativeRule": "Hoist the Gudi banner and dance through the harvest relay together in pure celebration!",
-        "blessingTemplate": "🥁 The Gudi banner flies high—victory, harvest abundance, and bright music for {player}!",
-        "culturalStory": "Across India’s spring New Year festivals, Maharashtra raises the Gudi Padwa banner—a tall bamboo pole adorned with vibrant silk, flowers, a sugar garland, and an inverted metal pot (kalash) symbolizing victory and prosperity—while Punjab’s Baisakhi and Assam’s Bohag Bihu fill the season with thanksgiving harvest feasts, rhythmic dhol drums, and joyous Bhangra and Bihu dances."
+        "blessingTemplate": "🥁 The Gudi banner flies high—victory, harvest abundance, and bright music for {player}!"
       }
     ]
   },
@@ -807,8 +771,7 @@
         "mechanic": "esp32_camera_coop",
         "competitiveRule": "Build the tallest glowing sand pagoda and tag floating blossom targets with jasmine water splashes!",
         "collaborativeRule": "Pour cool jasmine water blessings together and build a peaceful temple sand pagoda as a team.",
-        "blessingTemplate": "💦 Sawasdee Pee Mai! Cool jasmine blessings and zero quarrels for {player} all year!",
-        "culturalStory": "Inscribed by UNESCO in 2023, Thailand’s April Songkran ('passage') celebrates renewal during the hottest post-harvest season. Beneath playful street water blessings lie deeply serene customs: building decorative temple sand pagodas (kaw chedi sai) to return grains of sand carried out on shoes over the year, and Rod Nam Dam Hua—gently pouring cool jasmine-scented water over elders’ hands to express gratitude, ask forgiveness, and receive blessings."
+        "blessingTemplate": "💦 Sawasdee Pee Mai! Cool jasmine blessings and zero quarrels for {player} all year!"
       }
     ]
   },
@@ -832,8 +795,7 @@
         "mechanic": "calm_lantern_trace",
         "competitiveRule": "Trace the silver crescent moon with steady precision to illuminate every lantern of kindness!",
         "collaborativeRule": "Move calmly together to light the lanterns of compassion and share one kind intention for the year.",
-        "blessingTemplate": "🌙 Kullu 'am wa antum bi-khair! The crescent moon rises—peace, compassion, and light to {player}!",
-        "culturalStory": "Opening the pure lunar Hijri calendar on 1 Muharram, the Islamic New Year commemorates the 622 CE Hijrah migration from Makkah to Madinah. Because Muharram is one of four sacred months of peace, communities welcome the new crescent moon quietly—gathering for ethical reflection, gratitude, strengthening family kinship, and illuminating the start of the year through charitable giving (sadaqah)."
+        "blessingTemplate": "🌙 Kullu 'am wa antum bi-khair! The crescent moon rises—peace, compassion, and light to {player}!"
       }
     ]
   },
@@ -857,8 +819,7 @@
         "mechanic": "four_hands_coop",
         "competitiveRule": "Illuminate the entire 9-star Matariki constellation swiftly before dawn breaks!",
         "collaborativeRule": "Reach up together to light each star of Matariki and send your group's hopes to Hiwa-i-te-rangi.",
-        "blessingTemplate": "✨ Mānawatia a Matariki! All nine stars shine bright over {player} and whānau!",
-        "culturalStory": "In Aotearoa New Zealand, midwinter’s pre-dawn rising of the Matariki star cluster (the Pleiades) ushers in the Māori New Year. Communities gather for the hautapu ceremony along the northeastern horizon to honor three timeless pillars: remembering loved ones who passed away during the year, feasting gratefully with family (whānau), and sending hopes and dreams for the year ahead up to the wishing star Hiwa-i-te-rangi."
+        "blessingTemplate": "✨ Mānawatia a Matariki! All nine stars shine bright over {player} and whānau!"
       }
     ]
   },
@@ -882,8 +843,7 @@
         "mechanic": "esp32_camera_coop",
         "competitiveRule": "Gather the biggest golden Adey Abeba bouquet before the sun crests the Ethiopian highlands!",
         "collaborativeRule": "Pick blooming yellow flowers together and light the celebratory Enkutatash bonfire!",
-        "blessingTemplate": "🌼 Melkam Addis Amet! Golden Adey Abeba blossoms and sunny skies ahead for {player}!",
-        "culturalStory": "Following the 13-month Alexandrian calendar, Ethiopia’s Enkutatash ('Gift of Jewels,' linked to the Queen of Sheba’s return) arrives as the long rainy season clears and the highlands turn gold with blooming yellow Adey Abeba wildflowers. Families light New Year’s Eve bonfires, wear crisp white shawls, welcome singing children carrying yellow flower bouquets, and share injera and a slow, fragrant Ethiopian coffee ceremony."
+        "blessingTemplate": "🌼 Melkam Addis Amet! Golden Adey Abeba blossoms and sunny skies ahead for {player}!"
       }
     ]
   },
@@ -907,8 +867,7 @@
         "mechanic": "full_body_pose_relay",
         "competitiveRule": "Reach high and catch falling red dates & guavas cleanly for top Nile Harvest points!",
         "collaborativeRule": "Harvest and share sweet red dates and guavas together, celebrating courage and purity of heart.",
-        "blessingTemplate": "🌴 Kol Sana Wentom Tayebeen! Sweet red dates and steadfast strength for {player}!",
-        "culturalStory": "On 1 Thout (Coptic Nayrouz), Egypt’s Coptic Orthodox community weaves ancient Nile-flood prayers with a celebration of steadfast courage and faith. Alongside festive gatherings, families share seasonal red dates and guavas—where the bright red skin recalls courage, the crisp white flesh symbolizes purity of heart, and the firm inner seed stands for unshakeable resilience."
+        "blessingTemplate": "🌴 Kol Sana Wentom Tayebeen! Sweet red dates and steadfast strength for {player}!"
       }
     ]
   },
@@ -932,8 +891,7 @@
         "mechanic": "esp32_camera_coop",
         "competitiveRule": "Dip, taste, and sound clean Tekiah-Shevarim-Teruah shofar rhythms for top Shanah Tovah points!",
         "collaborativeRule": "Share sweet apples and honey together and sound a joyful shofar fanfare for renewal!",
-        "blessingTemplate": "🍎🍯 Shanah Tovah U'Metukah! Wishing {player} a truly good and sweet New Year!",
-        "culturalStory": "Observed on 1–2 Tishrei, Rosh Hashanah ('Head of the Year') welcomes the Hebrew New Year with warm symbolism and reflection. Families light holiday candles, dip round challah bread and crisp sweet apples into golden honey while wishing for a good and sweet year ('Shanah Tovah U’Metukah'), share pomegranates, listen to the stirring calls of the shofar (ram’s horn), and walk to flowing water for Tashlich to cast away past mistakes."
+        "blessingTemplate": "🍎🍯 Shanah Tovah U'Metukah! Wishing {player} a truly good and sweet New Year!"
       }
     ]
   }

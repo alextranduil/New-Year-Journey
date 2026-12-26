@@ -1598,13 +1598,6 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                                 </span>
                               )}
                             </div>
-                            <p
-                              className={`text-sm md:text-base mt-2 leading-relaxed ${
-                                isLight ? 'text-slate-700' : 'text-slate-200'
-                              }`}
-                            >
-                              {trad.culturalStory}
-                            </p>
                           </div>
                           <ChevronRight
                             size={20}
