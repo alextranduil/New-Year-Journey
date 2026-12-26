@@ -3,6 +3,7 @@ import {
   CountryTradition,
   DetectedInput,
   InputHardwareMode,
+  LanguageCode,
   PlayMode,
   PlayerProfile,
   PlayerResult,
@@ -10,6 +11,7 @@ import {
   TraditionItem,
 } from '../../types';
 import { TURN_EATING_THEMES } from './traditionConfigs';
+import { UI_STRINGS } from '../../utils/i18n';
 import {
   playChime,
   playFireworkBoom,
@@ -20,6 +22,38 @@ import {
 import Button from '../../components/Button';
 import { Trophy, Sparkles, Timer, Utensils } from 'lucide-react';
 
+const TURN_EATING_RU: Record<
+  string,
+  { platterTitle: string; pieceName: string; treasureName: string; prankName?: string }
+> = {
+  greece_vasilopita: {
+    platterTitle: 'Новогодний пирог Василопита',
+    pieceName: 'Кусочек',
+    treasureName: 'Счастливая монетка Флури',
+  },
+  china_jiaozi_coin: {
+    platterTitle: 'Полночное блюдо с пельменями Цзяоцзы',
+    pieceName: 'Пельмень',
+    treasureName: 'Золотая монетка удачи',
+  },
+  usa_hoppin_john: {
+    platterTitle: 'Горшочек удачи Хоппин-Джон',
+    pieceName: 'Порция',
+    treasureName: 'Счастливый пенни',
+  },
+  uzbekistan_sumalak: {
+    platterTitle: 'Казан праздничного Сумаляка',
+    pieceName: 'Пиала',
+    treasureName: 'Счастливый орешек',
+  },
+  germany_berliner_prank: {
+    platterTitle: 'Поднос с берлинскими пончиками',
+    pieceName: 'Пончик',
+    treasureName: 'Сладкий джем удачи',
+    prankName: 'Сюрприз с горчицей!',
+  },
+};
+
 interface TurnEatingTraditionProps {
   country: CountryTradition;
   tradition: TraditionItem;
@@ -27,6 +61,7 @@ interface TurnEatingTraditionProps {
   playMode: PlayMode;
   hardwareMode: InputHardwareMode;
   theme: ThemeMode;
+  lang: LanguageCode;
   isPaused: boolean;
   detectedInputRef: React.MutableRefObject<DetectedInput | null>;
   onComplete: (results?: PlayerResult[], blessingText?: string) => void;
@@ -56,12 +91,25 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
   playMode,
   hardwareMode,
   theme,
+  lang,
   isPaused,
   detectedInputRef,
   onComplete,
 }) => {
   const isLight = theme === 'light';
-  const cfg = TURN_EATING_THEMES[tradition.id] || TURN_EATING_THEMES.greece_vasilopita;
+  const isRu = lang === 'ru';
+  const t = UI_STRINGS[lang];
+  const baseCfg = TURN_EATING_THEMES[tradition.id] || TURN_EATING_THEMES.greece_vasilopita;
+  const ruMeta = isRu ? TURN_EATING_RU[tradition.id] : undefined;
+  const cfg = ruMeta
+    ? {
+        ...baseCfg,
+        platterTitle: ruMeta.platterTitle,
+        pieceName: ruMeta.pieceName,
+        treasureName: ruMeta.treasureName,
+        prankName: ruMeta.prankName ?? baseCfg.prankName,
+      }
+    : baseCfg;
   const activePlayers =
     players.length > 0
       ? players
@@ -70,8 +118,9 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
   // In Competitive Mode with >=2 players, match slice count to player count so every player gets 1 timed turn
   // and someone is guaranteed to uncover the hidden coin/treasure at the end!
   // In Collaborative Mode (or solo), give a generous platter so players take turns until the coin is discovered.
+  const isScoredMode = playMode !== 'collaborative';
   const totalPieces =
-    playMode === 'competitive' && activePlayers.length >= 2
+    isScoredMode && activePlayers.length >= 2
       ? activePlayers.length
       : Math.min(10, Math.max(activePlayers.length * 2, 6));
 
@@ -176,7 +225,11 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
 
     if (slot.hasPrank && cfg.prankName) {
       playHitFail();
-      setToastMsg(`${cfg.prankEmoji} Oh no! ${player.name} bit into the ${cfg.prankName}`);
+      setToastMsg(
+        isRu
+          ? `${cfg.prankEmoji} Ой! ${player.name} попался ${cfg.prankName}`
+          : `${cfg.prankEmoji} Oh no! ${player.name} bit into the ${cfg.prankName}`
+      );
       setTimeout(() => setToastMsg(null), 2600);
     }
 
@@ -190,15 +243,27 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
       } else {
         // Competitive Mode: keep secret until EVERY player finishes their timed slice, OR finish if all players done!
         playScoreDing();
-        setToastMsg(`✨ ${player.name} finished in ${newRec.timeSec}s! (+${speedPoints} speed pts)`);
+        setToastMsg(
+          isRu
+            ? `✨ ${player.name} справился(ась) за ${newRec.timeSec}с! (+${speedPoints} очк.)`
+            : `✨ ${player.name} finished in ${newRec.timeSec}s! (+${speedPoints} speed pts)`
+        );
         setTimeout(() => setToastMsg(null), 2200);
       }
     } else {
       playScoreDing();
-      if (playMode === 'competitive') {
-        setToastMsg(`⚡ ${player.name} finished in ${newRec.timeSec}s! (+${speedPoints} speed pts)`);
+      if (playMode !== 'collaborative') {
+        setToastMsg(
+          isRu
+            ? `⚡ ${player.name} справился(ась) за ${newRec.timeSec}с! (+${speedPoints} очк.)`
+            : `⚡ ${player.name} finished in ${newRec.timeSec}s! (+${speedPoints} speed pts)`
+        );
       } else {
-        setToastMsg(`😋 Delicious ${cfg.pieceName.toLowerCase()}! No ${cfg.treasureName.toLowerCase()} here — next turn!`);
+        setToastMsg(
+          isRu
+            ? `😋 Вкусно! Здесь нет сюрприза — следующий ход!`
+            : `😋 Delicious ${cfg.pieceName.toLowerCase()}! No ${cfg.treasureName.toLowerCase()} here — next turn!`
+        );
       }
       setTimeout(() => setToastMsg(null), 2200);
     }
@@ -209,7 +274,7 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
     // - Competitive: once every player has had 1 timed turn (or no pieces remain) -> Reveal who had the hidden coin!
     // - Collaborative: continue rotating turns until someone discovers the coin (or platter empty)
     const allCompetitivePlayersDone =
-      playMode === 'competitive' &&
+      isScoredMode &&
       (nextRecords.length >= activePlayers.length || remaining.length === 0);
 
     if (allCompetitivePlayersDone || remaining.length === 0) {
@@ -252,7 +317,7 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
         setMouthRatio(Math.min(1, (inp?.mouthRatio ?? 0) * 2.4));
 
         if (stepRef.current === 'EAT') {
-          if (playMode === 'competitive') {
+          if (isScoredMode) {
             setTurnElapsedMs(performance.now() - turnStartRef.current);
           }
 
@@ -327,7 +392,7 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
   }, []);
 
   const handleFinishReveal = () => {
-    if (playMode === 'competitive') {
+    if (isScoredMode) {
       const results: PlayerResult[] = activePlayers.map((p) => {
         const pRecs = records.filter((r) => r.playerId === p.id);
         const score = pRecs.reduce(
@@ -372,11 +437,15 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
                 isLight ? 'text-amber-800' : 'gold-text'
               }`}
             >
-              {currentPlayer.name}’s Turn — Pick Your {cfg.pieceName}!
+              {currentPlayer.name} · {t.turnPickPrefix} {cfg.pieceName}!
             </h2>
             <p className={`text-sm mt-1 ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
-              {playMode === 'competitive'
-                ? `Cut & eat your ${cfg.pieceName.toLowerCase()} as fast as you can — whoever gets the hidden ${cfg.treasureName} wins +${cfg.treasureBonus} bonus points at the end!`
+              {playMode !== 'collaborative'
+                ? isRu
+                  ? `Съешьте свой ${cfg.pieceName.toLowerCase()} как можно быстрее — кто найдёт «${cfg.treasureName}», получит +${cfg.treasureBonus} бонусных очков в финале!`
+                  : `Cut & eat your ${cfg.pieceName.toLowerCase()} as fast as you can — whoever gets the hidden ${cfg.treasureName} wins +${cfg.treasureBonus} bonus points at the end!`
+                : isRu
+                ? `Без таймера и очков! Выбирайте по очереди, пока кто-нибудь не найдёт «${cfg.treasureName}»!`
                 : `No timer, no points! Choose a ${cfg.pieceName.toLowerCase()} and eat it until someone uncovers the ${cfg.treasureName}!`}
             </p>
           </div>
@@ -449,8 +518,8 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
           )}
 
           <p className={`text-xs font-mono ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-            Click any {cfg.pieceName.toLowerCase()} (or press Arrow keys + Space
-            {hardwareMode === 'camera_esp32' ? ' · ESP32 T1/T2 + BOOT' : ''})
+            {t.clickPieceHint}
+            {hardwareMode === 'camera_esp32' ? ' · ESP32 T1/T2 + BOOT' : ''}
           </p>
         </div>
       )}
@@ -462,7 +531,7 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
             <span className="px-4 py-1.5 rounded-full bg-amber-500 text-slate-950 font-bold text-sm">
               {currentPlayer.name} · {cfg.pieceName} #{(pickedPieceIdx ?? 0) + 1}
             </span>
-            {playMode === 'competitive' && (
+            {playMode !== 'collaborative' && (
               <span className="px-4 py-1.5 rounded-full bg-slate-900 border border-amber-400 text-amber-300 font-mono font-bold text-sm flex items-center gap-1.5">
                 <Timer size={15} />
                 {(turnElapsedMs / 1000).toFixed(1)}s
@@ -475,7 +544,7 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
               isLight ? 'text-amber-800' : 'gold-text'
             }`}
           >
-            Open &amp; Close Your Mouth to Eat!
+            {t.openCloseMouthTitle}
           </h2>
 
           {/* Animated Piece shrinking with each bite */}
@@ -505,10 +574,10 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
             <div>
               <div className="flex justify-between text-xs font-mono mb-1.5">
                 <span className={isLight ? 'text-slate-600' : 'text-slate-300'}>
-                  Bites Eaten: {bitesDone} / {cfg.bitesPerPiece}
+                  {t.bitesEaten}: {bitesDone} / {cfg.bitesPerPiece}
                 </span>
                 <span className={mouthOpenNow ? 'text-emerald-500 font-bold' : 'text-amber-500'}>
-                  {mouthOpenNow ? '😮 MOUTH OPEN — NOW CLOSE TO CHEW!' : 'OPEN MOUTH WIDE 😮'}
+                  {mouthOpenNow ? t.mouthOpenCloseNow : t.openMouthWide}
                 </span>
               </div>
               <div className="h-5 rounded-full bg-slate-800 overflow-hidden border border-slate-600">
@@ -522,7 +591,7 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
             {/* Live Face Mouth Sensor Bar */}
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] font-mono text-slate-400">
-                <span>Camera Mouth Sensor</span>
+                <span>{t.mouthSensor}</span>
                 <span>{Math.round(mouthRatio * 100)}%</span>
               </div>
               <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
@@ -537,7 +606,7 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
 
             <div className="pt-2">
               <Button onClick={triggerOneBite} className="px-8 py-3 text-lg">
-                Chomp Bite! (Space{hardwareMode === 'camera_esp32' ? ' / ESP32 BOOT' : ''})
+                {t.chompBite} (Space{hardwareMode === 'camera_esp32' ? ' / ESP32 BOOT' : ''})
               </Button>
             </div>
           </div>
@@ -554,10 +623,10 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
               isLight ? 'text-amber-800' : 'gold-text'
             }`}
           >
-            {treasureFinderName} Found the {cfg.treasureName}!
+            {treasureFinderName} {t.foundTreasurePrefix} {cfg.treasureName}!
           </h2>
 
-          {playMode === 'competitive' ? (
+          {playMode !== 'collaborative' ? (
             <div
               className={`rounded-3xl border p-6 shadow-2xl space-y-4 ${
                 isLight ? 'bg-white border-amber-300' : 'bg-slate-950/85 border-amber-400/50'
@@ -565,7 +634,7 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
             >
               <div className="flex items-center justify-center gap-2 text-amber-400 font-bold text-sm uppercase tracking-wider">
                 <Trophy size={16} />
-                <span>Speed + {cfg.treasureName} Bonus Results</span>
+                <span>{t.speedBonusResults}</span>
               </div>
 
               <div className="space-y-2">
@@ -599,12 +668,15 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
                               {rec.playerName}{' '}
                               {rec.foundTreasure && (
                                 <span className="ml-1 text-xs px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-bold">
-                                  {cfg.treasureEmoji} +{cfg.treasureBonus} COIN BONUS!
+                                  {cfg.treasureEmoji} +{cfg.treasureBonus}{' '}
+                                  {isRu ? 'БОНУС!' : 'COIN BONUS!'}
                                 </span>
                               )}
                             </div>
                             <div className="text-xs text-slate-400 font-mono">
-                              Time: {rec.timeSec}s · Speed: +{rec.speedPoints} pts
+                              {isRu
+                                ? `Время: ${rec.timeSec}с · Скорость: +${rec.speedPoints}`
+                                : `Time: ${rec.timeSec}s · Speed: +${rec.speedPoints} pts`}
                             </div>
                           </div>
                         </div>
@@ -617,7 +689,7 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
               </div>
 
               <Button onClick={handleFinishReveal} className="w-full text-xl py-4">
-                Save Scores to Leaderboard →
+                {t.saveScoresBtn}
               </Button>
             </div>
           ) : (
@@ -628,7 +700,9 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
             >
               <div className="inline-flex items-center gap-2 text-emerald-500 font-bold text-xs uppercase tracking-widest">
                 <Sparkles size={15} />
-                <span>{country.name} · New Year Fortune</span>
+                <span>
+                  {country.name} · {t.newYearFortune}
+                </span>
               </div>
               <p
                 className={`text-xl md:text-2xl leading-relaxed ${
@@ -638,7 +712,7 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
                 {tradition.blessingTemplate.replace('{player}', treasureFinderName)}
               </p>
               <Button onClick={handleFinishReveal} className="w-full text-xl py-4">
-                Finish Tradition →
+                {t.finishTraditionBtn}
               </Button>
             </div>
           )}

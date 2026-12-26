@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   AppState,
   CountryTradition,
+  LanguageCode,
   PlayMode,
   PlayerProfile,
   PlayerResult,
@@ -12,9 +13,11 @@ import Welcome from './views/Welcome';
 import WorldGlobe from './views/WorldGlobe';
 import PlayerSetup from './views/PlayerSetup';
 import Leaderboard from './views/Leaderboard';
+import { UI_STRINGS } from './utils/i18n';
 
 const WORLD_STATE_KEY = 'nyj_world_state_v2';
 const THEME_STORAGE_KEY = 'nyj_theme_v1';
+const LANG_STORAGE_KEY = 'nyj_lang_v1';
 
 interface SavedWorldState {
   appState: AppState;
@@ -39,10 +42,17 @@ const loadSavedState = (): SavedWorldState | null => {
 
 const loadSavedTheme = (): ThemeMode => {
   try {
-    const raw = localStorage.getItem(THEME_STORAGE_KEY);
-    return raw === 'light' ? 'light' : 'dark';
+    return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
   } catch {
     return 'dark';
+  }
+};
+
+const loadSavedLang = (): LanguageCode => {
+  try {
+    return localStorage.getItem(LANG_STORAGE_KEY) === 'ru' ? 'ru' : 'en';
+  } catch {
+    return 'en';
   }
 };
 
@@ -50,6 +60,7 @@ const App: React.FC = () => {
   const saved = loadSavedState();
 
   const [theme, setTheme] = useState<ThemeMode>(loadSavedTheme);
+  const [lang, setLang] = useState<LanguageCode>(loadSavedLang);
   const [playMode, setPlayMode] = useState<PlayMode>(saved?.playMode || 'collaborative');
   const [allowReplay, setAllowReplay] = useState<boolean>(saved?.allowReplay ?? false);
   const [completedCountryIds, setCompletedCountryIds] = useState<string[]>(
@@ -83,15 +94,23 @@ const App: React.FC = () => {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
-      // ignore storage errors
+      // ignore
     }
   }, [theme]);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
+  // Apply & persist EN / RU language
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch {
+      // ignore
+    }
+  }, [lang]);
 
-  // Auto-save world progress on every change so reloads preserve the globe state
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+
+  // Auto-save world progress
   useEffect(() => {
     try {
       const toSave: SavedWorldState = {
@@ -104,7 +123,7 @@ const App: React.FC = () => {
       };
       localStorage.setItem(WORLD_STATE_KEY, JSON.stringify(toSave));
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
   }, [appState, playMode, allowReplay, completedCountryIds, completedTraditionIds, players]);
 
@@ -128,7 +147,7 @@ const App: React.FC = () => {
     }
   };
 
-  const handleCompleteTraditionDemo = (
+  const handleCompleteTradition = (
     country: CountryTradition,
     tradition: TraditionItem,
     results?: PlayerResult[]
@@ -164,7 +183,7 @@ const App: React.FC = () => {
   };
 
   const handleResetGame = () => {
-    if (!window.confirm('Reset all travelers, scores, and visited countries?')) return;
+    if (!window.confirm(UI_STRINGS[lang].resetConfirm)) return;
     localStorage.removeItem(WORLD_STATE_KEY);
     setPlayers([]);
     setCompletedCountryIds([]);
@@ -181,10 +200,12 @@ const App: React.FC = () => {
       {appState === AppState.WELCOME && (
         <Welcome
           theme={theme}
+          lang={lang}
           playMode={playMode}
           allowReplay={allowReplay}
           hasSavedSession={players.length > 0}
           onToggleTheme={toggleTheme}
+          onChangeLang={setLang}
           onSelectMode={setPlayMode}
           onToggleAllowReplay={() => setAllowReplay((prev) => !prev)}
           onStart={handleStart}
@@ -194,8 +215,10 @@ const App: React.FC = () => {
       {appState === AppState.PLAYER_SETUP && (
         <PlayerSetup
           theme={theme}
+          lang={lang}
           playMode={playMode}
           onToggleTheme={toggleTheme}
+          onChangeLang={setLang}
           onComplete={handlePlayersConfigured}
         />
       )}
@@ -203,24 +226,27 @@ const App: React.FC = () => {
       {appState === AppState.MAP && (
         <WorldGlobe
           theme={theme}
+          lang={lang}
           playMode={playMode}
           allowReplay={allowReplay}
           completedCountryIds={completedCountryIds}
           completedTraditionIds={completedTraditionIds}
           players={players}
           onToggleTheme={toggleTheme}
+          onChangeLang={setLang}
           onChangeMode={handleChangeMode}
           onToggleAllowReplay={() => setAllowReplay((prev) => !prev)}
           onOpenLeaderboard={() => setAppState(AppState.LEADERBOARD)}
           onEditRoster={() => setAppState(AppState.PLAYER_SETUP)}
           onResetGame={handleResetGame}
-          onCompleteTradition={handleCompleteTraditionDemo}
+          onCompleteTradition={handleCompleteTradition}
         />
       )}
 
       {appState === AppState.LEADERBOARD && playMode !== 'collaborative' && (
         <Leaderboard
           theme={theme}
+          lang={lang}
           players={players}
           onClose={() => setAppState(AppState.MAP)}
         />

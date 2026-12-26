@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   CountryTradition,
+  LanguageCode,
   PlayMode,
   PlayerProfile,
   PlayerResult,
   ThemeMode,
   TraditionItem,
 } from '../types';
-import { COUNTRIES } from '../data/countries';
+import { getCountriesByLanguage } from '../data/countries';
+import { UI_STRINGS } from '../utils/i18n';
 import { WORLD_LAND_POLYGONS, LatLng } from '../data/worldLandPolygons';
 import {
   Globe2,
@@ -39,12 +41,14 @@ import { getCountryFlagImage } from '../utils/flagRenderer';
 
 interface WorldGlobeProps {
   theme: ThemeMode;
+  lang: LanguageCode;
   playMode: PlayMode;
   allowReplay: boolean;
   completedCountryIds: string[];
   completedTraditionIds: string[];
   players: PlayerProfile[];
   onToggleTheme: () => void;
+  onChangeLang: (lang: LanguageCode) => void;
   onChangeMode: (mode: PlayMode) => void;
   onToggleAllowReplay: () => void;
   onOpenLeaderboard: () => void;
@@ -128,12 +132,14 @@ const STARS = Array.from({ length: 160 }, (_, i) => ({
 
 const WorldGlobe: React.FC<WorldGlobeProps> = ({
   theme,
+  lang,
   playMode,
   allowReplay,
   completedCountryIds,
   completedTraditionIds,
   players,
   onToggleTheme,
+  onChangeLang,
   onChangeMode,
   onToggleAllowReplay,
   onOpenLeaderboard,
@@ -142,6 +148,8 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   onCompleteTradition,
 }) => {
   const isLight = theme === 'light';
+  const t = UI_STRINGS[lang];
+  const countries = getCountriesByLanguage(lang);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // Globe camera orientation (degrees): start facing Europe / Mediterranean
@@ -175,7 +183,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   } | null>(null);
 
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
-  const [regionFilter, setRegionFilter] = useState<string>('All');
+  const [regionFilter, setRegionFilter] = useState<string>('ALL');
   const [blessingBanner, setBlessingBanner] = useState<{
     text: string;
     country: CountryTradition;
@@ -186,6 +194,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   const completedRef = useRef<string[]>(completedCountryIds);
   const allowReplayRef = useRef<boolean>(allowReplay);
   const themeRef = useRef<ThemeMode>(theme);
+  const countriesRef = useRef<CountryTradition[]>(countries);
   useEffect(() => {
     completedRef.current = completedCountryIds;
   }, [completedCountryIds]);
@@ -195,6 +204,30 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   useEffect(() => {
     themeRef.current = theme;
   }, [theme]);
+  useEffect(() => {
+    const updatedList = getCountriesByLanguage(lang);
+    countriesRef.current = updatedList;
+    setRegionFilter('ALL');
+    setSelectedCountry((prev) => {
+      if (!prev) return null;
+      const fresh = updatedList.find((c) => c.id === prev.id) || prev;
+      setSelectedTradition((prevTrad) =>
+        prevTrad
+          ? fresh.traditions.find((tr) => tr.id === prevTrad.id) || fresh.traditions[0] || null
+          : fresh.traditions[0] || null
+      );
+      return fresh;
+    });
+    setHoveredCountry((prev) =>
+      prev ? updatedList.find((c) => c.id === prev.id) || null : null
+    );
+    setActiveSession((prev) => {
+      if (!prev) return null;
+      const freshC = updatedList.find((c) => c.id === prev.country.id) || prev.country;
+      const freshT = freshC.traditions.find((tr) => tr.id === prev.tradition.id) || prev.tradition;
+      return { country: freshC, tradition: freshT };
+    });
+  }, [lang]);
 
   const openCountryModal = (country: CountryTradition) => {
     setSelectedCountry(country);
@@ -518,7 +551,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
       ctx.stroke();
 
       // 6. Project & Draw Marked Country Pins
-      const pins: ProjectedPin[] = COUNTRIES.map((country) => {
+      const pins: ProjectedPin[] = countriesRef.current.map((country) => {
         const p = projectPoint(
           country.lat,
           country.lng,
@@ -805,11 +838,11 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
     }
   };
 
-  const regions = ['All', 'Europe', 'Asia', 'Middle East', 'Americas', 'Africa', 'Oceania'];
+  const regions = ['ALL', ...Array.from(new Set(countries.map((c) => c.region)))];
   const filteredCountries =
-    regionFilter === 'All'
-      ? COUNTRIES
-      : COUNTRIES.filter((c) => c.region === regionFilter);
+    regionFilter === 'ALL'
+      ? countries
+      : countries.filter((c) => c.region === regionFilter);
 
   const activeTradition = selectedTradition || selectedCountry?.traditions[0] || null;
   const activeTraditionDone = activeTradition
@@ -845,15 +878,15 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           <Globe2 className={isLight ? 'text-amber-600 shrink-0' : 'text-amber-400 shrink-0'} size={26} />
           <div>
             <h1 className="text-lg md:text-2xl font-christmas gold-text leading-none">
-              New Year Around the World
+              {t.appTitle}
             </h1>
             <p className={`text-[11px] font-mono mt-0.5 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-              {completedCountryIds.length} / {COUNTRIES.length} Countries Celebrated
+              {completedCountryIds.length} / {countries.length} {t.countriesCelebrated}
             </p>
           </div>
         </div>
 
-        {/* Mode Switcher + Replay Toggle + Theme Toggle + Actions */}
+        {/* Mode Switcher + Replay Toggle + Language + Theme Toggle + Actions */}
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
           {/* Play Mode Toggle (Competitive · Team Co-op 2-3 · Info / Fun) */}
           <div
@@ -872,10 +905,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                   ? 'text-slate-600 hover:text-slate-900'
                   : 'text-slate-300 hover:text-white'
               }`}
-              title="Competitive Solo Mode: Individual leaderboard, speed points & prizes"
+              title={t.modeCompetitiveDesc}
             >
               <Trophy size={13} />
-              <span>Competitive</span>
+              <span>{t.modeCompetitiveShort}</span>
             </button>
             <button
               onClick={() => onChangeMode('team_coop')}
@@ -886,10 +919,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                   ? 'text-slate-600 hover:text-slate-900'
                   : 'text-slate-300 hover:text-white'
               }`}
-              title="Team Co-op Mode: Teams of 2–3 max players acting together with 4 hands & poses"
+              title={t.modeTeamDesc}
             >
               <Users size={13} />
-              <span>Team (2–3)</span>
+              <span>{t.modeTeamShort}</span>
             </button>
             <button
               onClick={() => onChangeMode('collaborative')}
@@ -900,10 +933,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                   ? 'text-slate-600 hover:text-slate-900'
                   : 'text-slate-300 hover:text-white'
               }`}
-              title="Collaborative / Informational Mode: No leaderboard, no points — just fun & traditions"
+              title={t.modeInfoDesc}
             >
               <Sparkles size={13} />
-              <span>Info / Fun</span>
+              <span>{t.modeInfoShort}</span>
             </button>
           </div>
 
@@ -925,8 +958,42 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             ) : (
               <Lock size={13} className={isLight ? 'text-amber-600' : 'text-amber-400'} />
             )}
-            <span>Replay: {allowReplay ? 'ON' : 'OFF'}</span>
+            <span>
+              {t.replayBadge}: {allowReplay ? t.on : t.off}
+            </span>
           </button>
+
+          {/* Language Toggle (EN / RU) */}
+          <div
+            className={`flex items-center p-0.5 rounded-full border backdrop-blur-md shadow-lg text-xs font-bold ${
+              isLight ? 'bg-white/90 border-slate-300' : 'bg-slate-900/90 border-slate-700'
+            }`}
+          >
+            <button
+              onClick={() => onChangeLang('en')}
+              className={`px-2.5 py-1 rounded-full transition-colors ${
+                lang === 'en'
+                  ? 'bg-amber-500 text-slate-950'
+                  : isLight
+                  ? 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              onClick={() => onChangeLang('ru')}
+              className={`px-2.5 py-1 rounded-full transition-colors ${
+                lang === 'ru'
+                  ? 'bg-amber-500 text-slate-950'
+                  : isLight
+                  ? 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              RU
+            </button>
+          </div>
 
           {/* Light / Dark Mode Toggle */}
           <button
@@ -936,14 +1003,14 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                 ? 'bg-white/90 hover:bg-white border-slate-300 text-slate-800'
                 : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-amber-300'
             }`}
-            title="Switch Light / Dark Mode"
+            title={isLight ? t.darkMode : t.lightMode}
           >
             {isLight ? (
               <Moon size={14} className="text-indigo-600" />
             ) : (
               <Sun size={14} className="text-amber-400" />
             )}
-            <span className="hidden sm:inline">{isLight ? 'Dark' : 'Light'}</span>
+            <span className="hidden sm:inline">{isLight ? t.darkShort : t.lightShort}</span>
           </button>
 
           {/* Edit Teams / Travelers Roster */}
@@ -954,10 +1021,12 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                 ? 'bg-white/90 hover:bg-white border-slate-300 text-slate-800'
                 : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-sky-300'
             }`}
-            title="Edit Travelers or 2–3 Player Teams"
+            title={playMode === 'team_coop' ? t.teamsBtn : t.playersBtn}
           >
             <Users size={13} />
-            <span className="hidden md:inline">{playMode === 'team_coop' ? 'Teams' : 'Players'}</span>
+            <span className="hidden md:inline">
+              {playMode === 'team_coop' ? t.teamsBtn : t.playersBtn}
+            </span>
           </button>
 
           {/* Leaderboard — Shown in Competitive & Team Co-op Modes */}
@@ -967,7 +1036,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
               className="flex items-center gap-1.5 bg-amber-600 hover:bg-amber-500 text-white px-3.5 py-2 rounded-full border border-amber-400/80 shadow-lg text-xs font-bold transition-all"
             >
               <Trophy size={14} />
-              <span>Leaderboard</span>
+              <span>{t.leaderboardBtn}</span>
             </button>
           )}
 
@@ -981,7 +1050,9 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             }`}
           >
             <List size={14} className={isLight ? 'text-sky-600' : 'text-sky-400'} />
-            <span>Countries ({COUNTRIES.length})</span>
+            <span>
+              {t.countriesBtn} ({countries.length})
+            </span>
           </button>
 
           {/* Reset Game */}
@@ -992,10 +1063,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                 ? 'bg-white/90 hover:bg-rose-50 border-slate-300 hover:border-rose-400 text-slate-700 hover:text-rose-700'
                 : 'bg-slate-900/90 hover:bg-rose-950 border-slate-700 hover:border-rose-500/60 text-slate-300 hover:text-rose-200'
             }`}
-            title="Start a New Journey"
+            title={t.resetBtn}
           >
             <RotateCcw size={13} />
-            <span className="hidden sm:inline">Reset</span>
+            <span className="hidden sm:inline">{t.resetBtn}</span>
           </button>
         </div>
       </div>
@@ -1027,14 +1098,14 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             </div>
             <p className={`text-xs truncate ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
               {hoveredCountry.festivalName} ·{' '}
-              {hoveredCountry.traditions.filter((t) => completedTraditionIds.includes(t.id)).length}/
+              {hoveredCountry.traditions.filter((tr) => completedTraditionIds.includes(tr.id)).length}/
               {hoveredCountry.traditions.length}{' '}
-              {hoveredCountry.traditions.length === 1 ? 'tradition' : 'traditions'}
+              {hoveredCountry.traditions.length === 1 ? t.traditionSingle : t.traditionPlural}
             </p>
           </div>
           {completedCountryIds.includes(hoveredCountry.id) && (
             <span className="text-xs font-bold text-emerald-500 flex items-center gap-1 ml-1 shrink-0">
-              <CheckCircle2 size={14} /> Done
+              <CheckCircle2 size={14} /> {t.doneBadge}
             </span>
           )}
         </div>
@@ -1050,7 +1121,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           }`}
         >
           <Compass size={14} className={isLight ? 'text-sky-600' : 'text-sky-400'} />
-          <span>Swipe globe to spin · Scroll to zoom into Europe/Asia · Click any pin</span>
+          <span>{t.globeHint}</span>
         </div>
 
         <div
@@ -1073,10 +1144,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                 ? 'text-slate-700 hover:bg-slate-100'
                 : 'text-slate-300 hover:bg-slate-800'
             }`}
-            title="Toggle Auto-Spin"
+            title={t.spinLabel}
           >
             {autoSpin ? <Pause size={12} /> : <Play size={12} />}
-            <span>Spin</span>
+            <span>{t.spinLabel}</span>
           </button>
           <button
             onClick={() => {
@@ -1107,9 +1178,9 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                 ? 'text-slate-700 hover:text-slate-950 hover:bg-slate-100'
                 : 'text-slate-300 hover:text-white hover:bg-slate-800'
             }`}
-            title="Reset Globe Camera"
+            title={t.centerLabel}
           >
-            Center
+            {t.centerLabel}
           </button>
         </div>
       </div>
@@ -1130,7 +1201,9 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           >
             <div className="flex items-center gap-2">
               <Globe2 size={18} className={isLight ? 'text-amber-600' : 'text-amber-400'} />
-              <h2 className="font-bold text-sm">World Passport ({filteredCountries.length})</h2>
+              <h2 className="font-bold text-sm">
+                {t.worldPassport} ({filteredCountries.length})
+              </h2>
             </div>
             <button
               onClick={() => setDrawerOpen(false)}
@@ -1160,7 +1233,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                {r}
+                {r === 'ALL' ? t.allRegion : r}
               </button>
             ))}
           </div>
@@ -1303,6 +1376,36 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              <div
+                className={`flex items-center p-0.5 rounded-full border text-xs font-bold ${
+                  isLight ? 'bg-slate-100 border-slate-300' : 'bg-slate-800/90 border-slate-600'
+                }`}
+              >
+                <button
+                  onClick={() => onChangeLang('en')}
+                  className={`px-2.5 py-1.5 rounded-full transition-colors ${
+                    lang === 'en'
+                      ? 'bg-amber-500 text-slate-950'
+                      : isLight
+                      ? 'text-slate-600 hover:text-slate-900'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  onClick={() => onChangeLang('ru')}
+                  className={`px-2.5 py-1.5 rounded-full transition-colors ${
+                    lang === 'ru'
+                      ? 'bg-amber-500 text-slate-950'
+                      : isLight
+                      ? 'text-slate-600 hover:text-slate-900'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  RU
+                </button>
+              </div>
               <button
                 onClick={onToggleTheme}
                 className={`p-2.5 rounded-full border transition-colors ${
@@ -1310,7 +1413,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     ? 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700'
                     : 'bg-slate-800/90 hover:bg-slate-700 border-slate-600 text-amber-300'
                 }`}
-                title="Switch Light / Dark Mode"
+                title={isLight ? t.darkMode : t.lightMode}
               >
                 {isLight ? <Moon size={18} className="text-indigo-600" /> : <Sun size={18} />}
               </button>
@@ -1321,10 +1424,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     ? 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800'
                     : 'bg-slate-800/90 hover:bg-slate-700 border-slate-600 text-slate-200 hover:text-white'
                 }`}
-                title="Back to 3D Globe"
+                title={t.globeBack}
               >
                 <X size={20} />
-                <span className="hidden sm:inline text-sm font-bold">Globe</span>
+                <span className="hidden sm:inline text-sm font-bold">{t.globeBack}</span>
               </button>
             </div>
           </div>
@@ -1349,7 +1452,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     : 'bg-slate-800 text-slate-300 hover:text-white'
                 }`}
               >
-                1. About {selectedCountry.name}
+                {t.stepAbout} {selectedCountry.name}
               </button>
               <span className="text-slate-400">→</span>
               <button
@@ -1364,7 +1467,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     : 'bg-slate-800 text-slate-300 hover:text-white'
                 }`}
               >
-                2. Exact Tradition
+                {t.stepExactTradition}
               </button>
               <span className="text-slate-400">→</span>
               <button
@@ -1379,7 +1482,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     : 'bg-slate-800 text-slate-300 hover:text-white'
                 }`}
               >
-                3. Play Tradition
+                {t.stepPlayTradition}
               </button>
             </div>
 
@@ -1400,10 +1503,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                 }`}
               >
                 {playMode === 'competitive'
-                  ? '🏆 Competitive Mode'
+                  ? `🏆 ${t.modeCompetitive}`
                   : playMode === 'team_coop'
-                  ? '🤝 Team Co-op (2–3 Players)'
-                  : '🎉 Collaborative / Info Mode'}
+                  ? `🤝 ${t.modeTeam}`
+                  : `🎉 ${t.modeInfo}`}
               </span>
             </div>
           </div>
@@ -1428,7 +1531,9 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                       }`}
                     >
                       <BookOpen size={17} />
-                      <span>How People Celebrate New Year in {selectedCountry.name}</span>
+                      <span>
+                        {t.howPeopleCelebrate} {selectedCountry.name}
+                      </span>
                     </h3>
                     <p
                       className={`text-base md:text-xl leading-relaxed ${
@@ -1451,7 +1556,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                         isLight ? 'text-amber-700' : 'text-amber-400'
                       }`}
                     >
-                      Real-Life Custom Tip
+                      {t.realLifeTip}
                     </div>
                     <p
                       className={`text-sm md:text-base leading-relaxed ${
@@ -1479,8 +1584,8 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     <Sparkles size={16} />
                     <span>
                       {selectedCountry.traditions.length > 1
-                        ? `Choose a Tradition (${selectedCountry.traditions.length} Separate Traditions)`
-                        : 'Signature New Year Tradition'}
+                        ? `${t.chooseTradition} (${selectedCountry.traditions.length} ${t.separateTraditions})`
+                        : t.signatureTradition}
                     </span>
                   </h3>
 
@@ -1522,7 +1627,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                                       : 'bg-emerald-950 text-emerald-300 border-emerald-500/40'
                                   }`}
                                 >
-                                  <CheckCircle2 size={12} /> Completed
+                                  <CheckCircle2 size={12} /> {t.completedBadge}
                                 </span>
                               )}
                               {isLocked && (
@@ -1553,7 +1658,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                       onClick={() => setModalStep('TRADITION')}
                       className="w-full text-lg md:text-xl py-4 mt-2"
                     >
-                      See Exact Tradition →
+                      {t.seeExactTradition}
                     </Button>
                   )}
                 </div>
@@ -1611,11 +1716,13 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     }`}
                   >
                     <ArrowLeft size={18} />
-                    <span>Back to {selectedCountry.name}</span>
+                    <span>
+                      {t.backToCountry} {selectedCountry.name}
+                    </span>
                   </button>
 
                   <Button onClick={() => setModalStep('PLAY')} className="text-xl px-10 py-3.5">
-                    Play Tradition →
+                    {t.playTraditionBtn}
                   </Button>
                 </div>
               </div>
@@ -1639,7 +1746,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                           isLight ? 'text-sky-700' : 'text-sky-400'
                         }`}
                       >
-                        Play Tradition · {selectedCountry.name}
+                        {t.stepPlayTradition} · {selectedCountry.name}
                       </div>
                       <h3
                         className={`text-2xl md:text-4xl font-bold leading-tight mt-0.5 ${
@@ -1666,7 +1773,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                         }`}
                       >
                         <Sparkles size={16} />
-                        <span>How We Play</span>
+                        <span>{t.howWePlay}</span>
                       </div>
                       <p
                         className={`text-base md:text-xl leading-relaxed ${
@@ -1697,17 +1804,17 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                         {playMode === 'competitive' ? (
                           <>
                             <Trophy size={16} className={isLight ? 'text-amber-600' : 'text-amber-400'} />
-                            <span>Competitive Mode Rules</span>
+                            <span>{t.competitiveRulesTitle}</span>
                           </>
                         ) : playMode === 'team_coop' ? (
                           <>
                             <Users size={16} className={isLight ? 'text-sky-600' : 'text-sky-400'} />
-                            <span>Team Co-op Mode (2–3 Players Act Together!)</span>
+                            <span>{t.teamRulesTitle}</span>
                           </>
                         ) : (
                           <>
                             <Users size={16} className={isLight ? 'text-emerald-600' : 'text-emerald-400'} />
-                            <span>Collaborative / Info Mode (No Points · Just Fun!)</span>
+                            <span>{t.infoRulesTitle}</span>
                           </>
                         )}
                       </div>
@@ -1731,16 +1838,13 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                   >
                     <div className="flex items-center gap-2.5">
                       <Lock size={18} className={isLight ? 'text-amber-600 shrink-0' : 'text-amber-400 shrink-0'} />
-                      <span>
-                        This tradition is already completed. Enable <strong>Replay: ON</strong> to
-                        play it again.
-                      </span>
+                      <span>{t.lockedNotice}</span>
                     </div>
                     <button
                       onClick={onToggleAllowReplay}
                       className="px-4 py-1.5 rounded-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold shrink-0"
                     >
-                      Allow Replay
+                      {t.allowReplayBtn}
                     </button>
                   </div>
                 )}
@@ -1757,7 +1861,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     }`}
                   >
                     <ArrowLeft size={18} />
-                    <span>Back to Exact Tradition</span>
+                    <span>{t.backToTradition}</span>
                   </button>
 
                   {!activeTraditionLocked && (
@@ -1768,10 +1872,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                       className="text-xl px-10 py-4"
                     >
                       {playMode === 'competitive'
-                        ? 'Launch Competitive Tradition!'
+                        ? t.launchCompetitive
                         : playMode === 'team_coop'
-                        ? 'Launch Team Co-op Tradition!'
-                        : 'Celebrate Together!'}
+                        ? t.launchTeam
+                        : t.celebrateTogether}
                     </Button>
                   )}
                 </div>
@@ -1789,6 +1893,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           players={players}
           playMode={playMode}
           theme={theme}
+          lang={lang}
           onFinish={handleSessionFinished}
           onExit={() => setActiveSession(null)}
         />
@@ -1809,7 +1914,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             }`}
           >
             <div className="text-5xl mb-3">✨🎉✨</div>
-            <h3 className="text-2xl font-christmas gold-text mb-3">Tradition Complete!</h3>
+            <h3 className="text-2xl font-christmas gold-text mb-3">{t.traditionComplete}</h3>
             <p
               className={`text-base leading-relaxed mb-6 ${
                 isLight ? 'text-emerald-900' : 'text-emerald-100'
@@ -1829,7 +1934,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                   }}
                   className="w-full"
                 >
-                  Next in {blessingBanner.country.name}: {blessingBanner.nextTradition.icon}{' '}
+                  {t.nextInCountry} {blessingBanner.country.name}: {blessingBanner.nextTradition.icon}{' '}
                   {blessingBanner.nextTradition.title} →
                 </Button>
               )}
@@ -1838,7 +1943,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                 onClick={() => setBlessingBanner(null)}
                 className="w-full"
               >
-                Spin the Globe for Next Country
+                {t.spinNextCountry}
               </Button>
             </div>
           </div>

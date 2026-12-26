@@ -4,10 +4,12 @@ import {
   DetectedInput,
   GestureType,
   InputHardwareMode,
+  LanguageCode,
   PlayMode,
   TraditionItem,
 } from '../../types';
 import { CANVAS_TRADITION_THEMES, CanvasTraditionTheme } from './traditionConfigs';
+import { UI_STRINGS } from '../../utils/i18n';
 import {
   playChime,
   playFireworkBoom,
@@ -24,6 +26,7 @@ interface CanvasTraditionEngineProps {
   tradition: TraditionItem;
   playMode: PlayMode;
   hardwareMode: InputHardwareMode;
+  lang: LanguageCode;
   isPaused: boolean;
   detectedInputRef: React.MutableRefObject<DetectedInput | null>;
   videoElement: HTMLVideoElement | null;
@@ -52,6 +55,7 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
   tradition,
   playMode,
   hardwareMode,
+  lang,
   isPaused,
   detectedInputRef,
   videoElement,
@@ -59,6 +63,8 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
   onProgress,
   onGoalComplete,
 }) => {
+  const t = UI_STRINGS[lang];
+  const isRu = lang === 'ru';
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef<any>({});
   const pipExpandedRef = useRef<boolean>(localStorage.getItem(PIP_EXPANDED_KEY) === '1');
@@ -402,11 +408,14 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
       ctx.fillText(`${tradition.icon} ${tradition.title}`, w / 2, 110);
       ctx.font = '13px monospace';
       ctx.fillStyle = '#e2e8f0';
-      ctx.fillText(
-        hardwareMode === 'camera_esp32' ? cfg.esp32Hint : cfg.cameraOnlyHint,
-        w / 2,
-        134
-      );
+      const subtitleText = isRu
+        ? tradition.description.length > 96
+          ? `${tradition.description.slice(0, 93)}...`
+          : tradition.description
+        : hardwareMode === 'camera_esp32'
+        ? cfg.esp32Hint
+        : cfg.cameraOnlyHint;
+      ctx.fillText(subtitleText, w / 2, 134);
       ctx.restore();
 
       const mode = cfg.specialMode;
@@ -461,11 +470,11 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           ctx.fillStyle = '#fbbf24';
           ctx.font = 'bold 28px sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(`WAIT! Warning Chime ${st.warningCount} / 4 — Don't eat yet!`, cx, cy + clockR + 50);
+          ctx.fillText(`${t.waitWarningChime} (${st.warningCount}/4)`, cx, cy + clockR + 50);
 
           if (triggerEat && isScoredMode) {
             playHitFail();
-            st.feedbackText = 'Oops! False start on warning chime!';
+            st.feedbackText = isRu ? 'Ой! Фальстарт на предупредительном бое!' : 'Oops! False start on warning chime!';
             st.feedbackColor = '#f87171';
             st.feedbackTimer = 40;
           }
@@ -476,14 +485,20 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           ctx.font = 'bold 34px sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText(
-            `🔔 BELL STROKE ${Math.min(12, st.doneCount + 1)} / 12 — EAT GRAPE! ${mouthOpen ? '😮' : '😋'}`,
+            `🔔 ${Math.min(12, st.doneCount + 1)}/12 · ${t.bellStrokeEat} ${mouthOpen ? '😮' : '😋'}`,
             cx,
             cy + clockR + 50
           );
 
           if (triggerEat) {
             playScoreDing();
-            awardAction(15, `🍇 Grape #${st.doneCount + 1} Eaten!`, '#c084fc', cx, cy + clockR + 95);
+            awardAction(
+              15,
+              isRu ? `🍇 Виноградина #${st.doneCount + 1} съедена!` : `🍇 Grape #${st.doneCount + 1} Eaten!`,
+              '#c084fc',
+              cx,
+              cy + clockR + 95
+            );
             st.chimeTimer = 0;
           } else if (st.chimeTimer > strokeFrames) {
             st.chimeTimer = 0;
@@ -526,8 +541,8 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           ctx.fillStyle = ancestorPhase ? '#fbbf24' : '#38bdf8';
           ctx.fillText(
             ancestorPhase
-              ? 'STOP! Leave the Ancestor Plate Untouched!'
-              : `Lucky Bite ${st.doneCount} / ${st.goal} — Open & Close Mouth ${mouthOpen ? '😮' : '😋'}`,
+              ? t.stopAncestorPlate
+              : `${t.luckyBitePrompt} (${st.doneCount}/${st.goal}) ${mouthOpen ? '😮' : '😋'}`,
             w / 2,
             h * 0.65
           );
@@ -714,10 +729,10 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
         ctx.fillStyle = match >= 0.75 ? '#4ade80' : '#fde047';
         ctx.fillText(
           match >= 0.75
-            ? `HOLD POSE! Scanning ${Math.round(st.poseHold * 100)}%`
+            ? `${t.holdPoseScanning} ${Math.round(st.poseHold * 100)}%`
             : pose
-            ? 'Body detected — match the pose!'
-            : 'Step back slightly so camera sees your shoulders & arms!',
+            ? t.bodyDetectedMatch
+            : t.stepBackPose,
           cx,
           cy + ringR + 82
         );
@@ -799,7 +814,7 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
         if (st.baliTimer > cycleLen) {
           st.baliTimer = 0;
           st.baliPhase = st.baliPhase === 'DANCE' ? 'STILL' : 'DANCE';
-          playFreezeAlert(st.baliPhase === 'STILL');
+          playFreezeAlert();
         }
 
         const pose = input?.poses?.[0];
@@ -821,7 +836,7 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
         ctx.font = 'bold 38px Cinzel, serif';
         ctx.fillStyle = isDance ? '#fb923c' : '#38bdf8';
         ctx.fillText(
-          isDance ? 'OGOH-OGOH EVE — DANCE & WAVE!' : 'NYEPI SILENCE — FREEZE 100% STILL!',
+          isDance ? t.danceOgoh : t.freezeNyepi,
           w / 2,
           h * 0.62
         );
@@ -860,8 +875,8 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
         ctx.font = '11px monospace';
         ctx.fillStyle = 'rgba(148,163,184,0.8)';
         ctx.textAlign = 'center';
-        ctx.fillText('LEFT HANDS ZONE (P1)', padX + playW * 0.25, 160);
-        ctx.fillText('RIGHT HANDS ZONE (P2 / TEAM)', padX + playW * 0.75, 160);
+        ctx.fillText(t.leftHandsZone, padX + playW * 0.25, 160);
+        ctx.fillText(t.rightHandsZone, padX + playW * 0.75, 160);
         ctx.restore();
 
         if (mode === 'four_hand_slots') {
@@ -1181,7 +1196,7 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
 
     rafId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafId);
-  }, [tradition.id, playMode, hardwareMode, isPaused]);
+  }, [tradition.id, playMode, hardwareMode, lang, isPaused]);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = pipRectRef.current;

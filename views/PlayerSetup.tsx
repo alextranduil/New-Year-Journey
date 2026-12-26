@@ -1,39 +1,55 @@
 import React, { useState } from 'react';
 import Button from '../components/Button';
-import { PlayMode, PlayerProfile, ThemeMode } from '../types';
+import { LanguageCode, PlayMode, PlayerProfile, ThemeMode } from '../types';
+import { UI_STRINGS } from '../utils/i18n';
 import { Sun, Moon, Users } from 'lucide-react';
 
 interface PlayerSetupProps {
   theme: ThemeMode;
+  lang: LanguageCode;
   playMode: PlayMode;
   onToggleTheme: () => void;
+  onChangeLang: (lang: LanguageCode) => void;
   onComplete: (players: PlayerProfile[]) => void;
 }
 
 interface TeamDraft {
   name: string;
-  members: string[]; // 2 to 3 max players per team
+  members: string[];
 }
 
-const DEFAULT_TEAM_NAMES = ['Team Aurora', 'Team Midnight', 'Team Starlight', 'Team Solstice'];
+const DEFAULT_TEAM_NAMES: Record<LanguageCode, string[]> = {
+  en: ['Team Aurora', 'Team Midnight', 'Team Starlight', 'Team Solstice'],
+  ru: ['Команда Аврора', 'Команда Полночь', 'Команда Звёзды', 'Команда Рассвет'],
+};
 
 const PlayerSetup: React.FC<PlayerSetupProps> = ({
   theme,
+  lang,
   playMode,
   onToggleTheme,
+  onChangeLang,
   onComplete,
 }) => {
   const isLight = theme === 'light';
   const isTeamMode = playMode === 'team_coop';
+  const t = UI_STRINGS[lang];
 
-  // Solo / Collaborative Roster
   const [count, setCount] = useState(2);
-  const [names, setNames] = useState<string[]>(['Traveler 1', 'Traveler 2']);
+  const [names, setNames] = useState<string[]>([
+    `${t.travelerPlaceholder} 1`,
+    `${t.travelerPlaceholder} 2`,
+  ]);
 
-  // Team Co-op Roster (1–4 Teams, 2–3 max members per team)
   const [teams, setTeams] = useState<TeamDraft[]>([
-    { name: DEFAULT_TEAM_NAMES[0], members: ['Player 1', 'Player 2'] },
-    { name: DEFAULT_TEAM_NAMES[1], members: ['Player 3', 'Player 4'] },
+    {
+      name: DEFAULT_TEAM_NAMES[lang][0],
+      members: [`${t.memberPlaceholder} 1`, `${t.memberPlaceholder} 2`],
+    },
+    {
+      name: DEFAULT_TEAM_NAMES[lang][1],
+      members: [`${t.memberPlaceholder} 3`, `${t.memberPlaceholder} 4`],
+    },
   ]);
 
   const handleCountChange = (newCount: number) => {
@@ -41,7 +57,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
     const newNames = [...names];
     if (newCount > names.length) {
       for (let i = names.length; i < newCount; i++) {
-        newNames.push(`Traveler ${i + 1}`);
+        newNames.push(`${t.travelerPlaceholder} ${i + 1}`);
       }
     } else {
       newNames.splice(newCount);
@@ -55,8 +71,11 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
       if (newTeamCount > next.length) {
         for (let i = next.length; i < newTeamCount; i++) {
           next.push({
-            name: DEFAULT_TEAM_NAMES[i] || `Team ${i + 1}`,
-            members: [`Player ${i * 2 + 1}`, `Player ${i * 2 + 2}`],
+            name: DEFAULT_TEAM_NAMES[lang][i] || `${t.teamNamePlaceholder} ${i + 1}`,
+            members: [
+              `${t.memberPlaceholder} ${i * 2 + 1}`,
+              `${t.memberPlaceholder} ${i * 2 + 2}`,
+            ],
           });
         }
       } else {
@@ -68,22 +87,22 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
 
   const handleTeamSizeChange = (teamIdx: number, size: 2 | 3) => {
     setTeams((prev) =>
-      prev.map((t, idx) => {
-        if (idx !== teamIdx) return t;
-        const m = [...t.members];
-        while (m.length < size) m.push(`Member ${m.length + 1}`);
+      prev.map((team, idx) => {
+        if (idx !== teamIdx) return team;
+        const m = [...team.members];
+        while (m.length < size) m.push(`${t.memberPlaceholder} ${m.length + 1}`);
         if (m.length > size) m.splice(size);
-        return { ...t, members: m };
+        return { ...team, members: m };
       })
     );
   };
 
   const handleSubmit = () => {
     if (isTeamMode) {
-      const profiles: PlayerProfile[] = teams.map((t, i) => ({
+      const profiles: PlayerProfile[] = teams.map((team, i) => ({
         id: i,
-        name: t.name.trim() || `Team ${i + 1}`,
-        members: t.members.map((m, mi) => m.trim() || `Member ${mi + 1}`),
+        name: team.name.trim() || `${t.teamNamePlaceholder} ${i + 1}`,
+        members: team.members.map((m, mi) => m.trim() || `${t.memberPlaceholder} ${mi + 1}`),
         totalScore: 0,
         locationScores: {},
       }));
@@ -93,7 +112,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
 
     const profiles: PlayerProfile[] = names.map((name, i) => ({
       id: i,
-      name: name.trim() || `Traveler ${i + 1}`,
+      name: name.trim() || `${t.travelerPlaceholder} ${i + 1}`,
       totalScore: 0,
       locationScores: {},
     }));
@@ -108,48 +127,77 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
           : 'bg-slate-950'
       }`}
     >
-      <button
-        type="button"
-        onClick={onToggleTheme}
-        className={`absolute top-4 right-4 z-30 flex items-center gap-2 px-4 py-2 rounded-full border text-xs font-bold shadow-lg transition-all ${
-          isLight
-            ? 'bg-white/90 hover:bg-white border-slate-300 text-slate-800'
-            : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-amber-300'
-        }`}
-      >
-        {isLight ? <Moon size={15} className="text-indigo-600" /> : <Sun size={15} className="text-amber-400" />}
-        <span>{isLight ? 'Dark Mode' : 'Light Mode'}</span>
-      </button>
+      <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
+        <div
+          className={`flex items-center p-0.5 rounded-full border shadow-lg text-xs font-bold ${
+            isLight ? 'bg-white/90 border-slate-300' : 'bg-slate-900/90 border-slate-700'
+          }`}
+        >
+          {(['en', 'ru'] as const).map((code) => (
+            <button
+              key={code}
+              type="button"
+              onClick={() => onChangeLang(code)}
+              className={`px-3 py-1.5 rounded-full uppercase transition-all ${
+                lang === code
+                  ? 'bg-amber-500 text-slate-950 shadow'
+                  : isLight
+                  ? 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              {code.toUpperCase()}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          className={`flex items-center gap-2 px-4 py-2 rounded-full border text-xs font-bold shadow-lg transition-all ${
+            isLight
+              ? 'bg-white/90 hover:bg-white border-slate-300 text-slate-800'
+              : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-amber-300'
+          }`}
+        >
+          {isLight ? (
+            <Moon size={15} className="text-indigo-600" />
+          ) : (
+            <Sun size={15} className="text-amber-400" />
+          )}
+          <span>{isLight ? t.darkMode : t.lightMode}</span>
+        </button>
+      </div>
 
       <div
         className={`p-7 rounded-3xl border shadow-2xl w-full flex flex-col max-h-[90vh] ${
           isTeamMode ? 'max-w-2xl' : 'max-w-lg'
-        } ${
-          isLight
-            ? 'bg-white border-slate-200'
-            : 'bg-slate-900 border-slate-700'
-        }`}
+        } ${isLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-700'}`}
       >
         <h2 className="text-3xl font-christmas gold-text mb-1 text-center">
           {isTeamMode
-            ? 'Build Your Co-op Teams (2–3 Max per Team)'
+            ? t.setupTeamTitle
             : playMode === 'competitive'
-            ? 'Who Is Competing?'
-            : 'Who Is Celebrating Together?'}
+            ? t.setupCompTitle
+            : t.setupInfoTitle}
         </h2>
         <p className={`text-xs text-center mb-5 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
           {isTeamMode
-            ? 'Each team has 2–3 players who act together on multi-hand, full-body, and ESP32 traditions!'
+            ? t.setupTeamSubtitle
             : playMode === 'competitive'
-            ? 'Scores and bonus prizes will be tracked on the World Leaderboard.'
-            : 'Names are used for turn-by-turn traditions (like finding the lucky coin) — no scores!'}
+            ? t.setupCompSubtitle
+            : t.setupInfoSubtitle}
         </p>
 
         {isTeamMode ? (
           <>
             <div className="mb-4">
-              <label className={`block mb-2 text-xs uppercase tracking-wider font-bold text-center ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                Number of Teams
+              <label
+                className={`block mb-2 text-xs uppercase tracking-wider font-bold text-center ${
+                  isLight ? 'text-slate-600' : 'text-slate-400'
+                }`}
+              >
+                {t.numTeams}
               </label>
               <div className="flex justify-center gap-2.5">
                 {[1, 2, 3, 4].map((num) => (
@@ -164,7 +212,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
                         : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                     }`}
                   >
-                    {num} {num === 1 ? 'Team' : 'Teams'}
+                    {num} {num === 1 ? t.teamSingle : t.teamPlural}
                   </button>
                 ))}
               </div>
@@ -195,11 +243,11 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
                             ? 'bg-white border-slate-300 text-slate-900'
                             : 'bg-slate-900 border-slate-700 text-white'
                         }`}
-                        placeholder={`Team ${tIdx + 1} Name`}
+                        placeholder={`${t.teamNamePlaceholder} ${tIdx + 1}`}
                       />
                     </div>
                     <div className="flex items-center gap-1 text-xs">
-                      <span className="text-slate-400 mr-1">Size:</span>
+                      <span className="text-slate-400 mr-1">{t.teamSize}</span>
                       {([2, 3] as const).map((sz) => (
                         <button
                           key={sz}
@@ -213,7 +261,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
                               : 'bg-slate-800 text-slate-400'
                           }`}
                         >
-                          {sz} Players
+                          {sz} {t.playersWord}
                         </button>
                       ))}
                     </div>
@@ -243,7 +291,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
                             ? 'bg-white border-slate-300 text-slate-800'
                             : 'bg-slate-900 border-slate-700 text-slate-100'
                         }`}
-                        placeholder={`Member ${mIdx + 1}`}
+                        placeholder={`${t.memberPlaceholder} ${mIdx + 1}`}
                       />
                     ))}
                   </div>
@@ -259,7 +307,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
                   isLight ? 'text-slate-700' : 'text-slate-400'
                 }`}
               >
-                Number of Travelers
+                {t.numTravelers}
               </label>
               <div className="grid grid-cols-5 gap-2 justify-center">
                 {Array.from({ length: 10 }, (_, i) => i + 1).map((num) => (
@@ -297,7 +345,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
                         ? 'bg-slate-50 border-slate-300 text-slate-900'
                         : 'bg-slate-950 border-slate-700 text-white'
                     }`}
-                    placeholder={`Traveler ${i + 1} Name`}
+                    placeholder={`${t.travelerPlaceholder} ${i + 1}`}
                   />
                 </div>
               ))}
@@ -306,7 +354,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
         )}
 
         <Button onClick={handleSubmit} className="w-full text-xl py-3 mt-auto">
-          Spin the 3D Globe
+          {t.spinGlobeBtn}
         </Button>
       </div>
     </div>

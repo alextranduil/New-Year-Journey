@@ -1,19 +1,23 @@
 import React from 'react';
-import { PlayerProfile, ThemeMode } from '../types';
-import { COUNTRIES } from '../data/countries';
+import { LanguageCode, PlayerProfile, ThemeMode } from '../types';
+import { getCountriesByLanguage } from '../data/countries';
+import { UI_STRINGS } from '../utils/i18n';
 import { X, Trophy } from 'lucide-react';
 import CountryFlag from '../components/CountryFlag';
 
 interface LeaderboardProps {
   theme: ThemeMode;
+  lang: LanguageCode;
   players: PlayerProfile[];
   onClose: () => void;
 }
 
-const Leaderboard: React.FC<LeaderboardProps> = ({ theme, players, onClose }) => {
+const Leaderboard: React.FC<LeaderboardProps> = ({ theme, lang, players, onClose }) => {
   const isLight = theme === 'light';
+  const t = UI_STRINGS[lang];
+  const countries = getCountriesByLanguage(lang);
   const sortedPlayers = [...players].sort((a, b) => b.totalScore - a.totalScore);
-  const countryById = new Map(COUNTRIES.map((c) => [c.id, c]));
+  const countryById = new Map(countries.map((c) => [c.id, c]));
 
   return (
     <div
@@ -44,7 +48,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ theme, players, onClose }) =>
         >
           <h2 className="text-3xl font-christmas gold-text flex items-center gap-3">
             <Trophy className={isLight ? 'text-amber-600' : 'text-amber-400'} />
-            World Travelers Leaderboard
+            {t.leaderboardTitle}
           </h2>
         </div>
 
@@ -58,11 +62,11 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ theme, players, onClose }) =>
                     : 'text-slate-400 border-slate-700'
                 }`}
               >
-                <th className="p-3">Rank</th>
-                <th className="p-3">Traveler</th>
-                <th className="p-3">Countries Scored</th>
+                <th className="p-3">{t.rankCol}</th>
+                <th className="p-3">{t.travelerCol}</th>
+                <th className="p-3">{t.countriesScoredCol}</th>
                 <th className={`p-3 text-right ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
-                  Total Score
+                  {t.totalScoreCol}
                 </th>
               </tr>
             </thead>
@@ -91,7 +95,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ theme, players, onClose }) =>
                     </td>
                     <td className="p-3">
                       {scoredEntries.length === 0 ? (
-                        <span className="text-xs text-slate-400 italic">No countries yet</span>
+                        <span className="text-xs text-slate-400 italic">{t.noCountriesYet}</span>
                       ) : (
                         <div className="flex flex-wrap gap-1.5">
                           {scoredEntries.map(([countryId, pts]) => {
@@ -99,7 +103,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ theme, players, onClose }) =>
                             return (
                               <span
                                 key={countryId}
-                                title={country ? `${country.name}: ${pts} pts` : `${pts} pts`}
+                                title={country ? `${country.name}: ${pts}` : `${pts}`}
                                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-mono ${
                                   isLight
                                     ? 'bg-slate-100 border-slate-300 text-slate-800'
@@ -139,7 +143,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ theme, players, onClose }) =>
               : 'bg-slate-800 border-slate-700 text-slate-400'
           }`}
         >
-          Explore all {COUNTRIES.length} countries on the 3D Globe to earn speed points &amp; tradition bonuses!
+          {t.leaderboardFooter}
         </div>
       </div>
     </div>

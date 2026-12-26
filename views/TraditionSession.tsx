@@ -4,6 +4,7 @@ import {
   DetectedInput,
   GestureType,
   InputHardwareMode,
+  LanguageCode,
   PlayMode,
   PlayerProfile,
   PlayerResult,
@@ -11,6 +12,7 @@ import {
   ThemeMode,
   TraditionItem,
 } from '../types';
+import { UI_STRINGS } from '../utils/i18n';
 import { initializeVision, detectWebcam } from '../services/visionService';
 import {
   startRelicTracking,
@@ -48,6 +50,7 @@ interface TraditionSessionProps {
   players: PlayerProfile[];
   playMode: PlayMode;
   theme: ThemeMode;
+  lang: LanguageCode;
   onFinish: (results?: PlayerResult[], blessingText?: string) => void;
   onExit: () => void;
 }
@@ -58,10 +61,12 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
   players,
   playMode,
   theme,
+  lang,
   onFinish,
   onExit,
 }) => {
   const isLight = theme === 'light';
+  const t = UI_STRINGS[lang];
   const isTurnEating =
     tradition.mechanic === 'vasilopita_coin_bread' ||
     tradition.mechanic === 'turn_mouth_surprise';
@@ -257,7 +262,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
         if (!cancelled) setPhase('READY');
       } catch {
         if (!cancelled) {
-          setCameraError('Camera unavailable — allow camera access or pick another device.');
+          setCameraError(t.cameraErrorText);
           setPhase('READY');
         }
       } finally {
@@ -350,7 +355,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
           <CountryFlag countryId={country.id} countryName={country.name} className="w-9 h-6" />
           <div className="bg-amber-500 text-slate-950 font-bold px-3.5 py-1 rounded-full text-sm">
             {playMode === 'collaborative'
-              ? 'Everyone Together'
+              ? t.everyoneTogether
               : currentPlayer.name}
             {currentPlayer.members?.length ? ` (${currentPlayer.members.join(', ')})` : ''}
           </div>
@@ -362,12 +367,12 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
           )}
           {!isTurnEating && isScoredMode && (
             <div className="text-sm font-mono bg-slate-900/90 px-3 py-1 rounded-full border border-amber-400/50 text-amber-200">
-              Score: {scores[currentPlayerIdx] || 0}
+              {t.scoreLabel}: {scores[currentPlayerIdx] || 0}
             </div>
           )}
           {!isTurnEating && (
             <div className="text-xs font-mono bg-slate-900/80 px-3 py-1 rounded-full border border-sky-400/40 text-sky-200">
-              Progress: {progress.done} / {progress.goal}
+              {t.progressLabel}: {progress.done} / {progress.goal}
             </div>
           )}
         </div>
@@ -383,10 +388,10 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
                   ? 'bg-sky-500 text-slate-950'
                   : 'text-slate-300 hover:text-white'
               }`}
-              title="Play with Camera only (no ESP32 needed)"
+              title={t.cameraOnlyFull}
             >
               <Camera size={12} />
-              <span>Camera Only</span>
+              <span>{t.cameraOnly}</span>
             </button>
             <button
               type="button"
@@ -396,10 +401,10 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
                   ? 'bg-amber-500 text-slate-950'
                   : 'text-slate-300 hover:text-white'
               }`}
-              title="Play with Camera + ESP32 Relic controller"
+              title={t.cameraEsp32Full}
             >
               <Cpu size={12} />
-              <span>+ ESP32</span>
+              <span>{t.plusEsp32}</span>
             </button>
           </div>
 
@@ -428,7 +433,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
               className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
             >
               <CheckCircle2 size={14} />
-              <span>Finish</span>
+              <span>{t.finishBtn}</span>
             </button>
           )}
 
@@ -468,20 +473,22 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
         {phase === 'LOADING' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950 text-white">
             <div className="w-16 h-16 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mb-4" />
-            <p className="font-fantasy text-xl">Preparing {country.name} Tradition Scanner...</p>
+            <p className="font-fantasy text-xl">
+              {country.name} · {t.preparingScanner}
+            </p>
           </div>
         )}
 
         {phase === 'INTERMISSION' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 z-40 text-white text-center p-6 animate-fade-in-up">
             <div className="text-5xl mb-3">{tradition.icon}</div>
-            <h2 className="text-3xl font-christmas text-slate-300 mb-2">Next Turn!</h2>
+            <h2 className="text-3xl font-christmas text-slate-300 mb-2">{t.nextTurn}</h2>
             <div className="text-5xl font-fantasy text-amber-400">
               {activePlayers[currentPlayerIdx + 1]?.name}
             </div>
             {activePlayers[currentPlayerIdx + 1]?.members?.length ? (
               <p className="text-sky-300 mt-2 font-mono">
-                Team: {activePlayers[currentPlayerIdx + 1].members?.join(' · ')}
+                {t.teamPrefix} {activePlayers[currentPlayerIdx + 1].members?.join(' · ')}
               </p>
             ) : null}
           </div>
@@ -493,11 +500,11 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
             <h2 className="text-4xl md:text-5xl font-christmas gold-text mb-1">
               {isTurnEating || playMode === 'collaborative'
                 ? tradition.title
-                : `${currentPlayer.name} — Are You Ready?`}
+                : `${currentPlayer.name} — ${t.areYouReady}`}
             </h2>
             {currentPlayer.members?.length && playMode === 'team_coop' && !isTurnEating ? (
               <p className="text-sky-300 text-sm font-mono mb-3">
-                Step up together: {currentPlayer.members.join(' · ')}
+                {t.stepUpTogether} {currentPlayer.members.join(' · ')}
               </p>
             ) : (
               <p className="text-slate-300 text-sm mb-4 max-w-xl">{tradition.description}</p>
@@ -512,7 +519,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
             {/* Camera Device Selector + Rescan */}
             <div className="mb-4 flex flex-wrap items-center justify-center gap-2 bg-slate-900 px-4 py-2 rounded-full border border-slate-700 text-xs">
               <Camera size={15} className="text-amber-400 shrink-0" />
-              <span className="text-slate-400">Camera:</span>
+              <span className="text-slate-400">{t.cameraLabel}</span>
               {cameras.length > 0 ? (
                 <select
                   value={selectedCameraId}
@@ -526,7 +533,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
                   ))}
                 </select>
               ) : (
-                <span className="text-slate-400 font-mono">No cameras detected</span>
+                <span className="text-slate-400 font-mono">{t.noCamerasDetected}</span>
               )}
               <button
                 type="button"
@@ -534,7 +541,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
                 className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600"
               >
                 <RefreshCw size={12} className={isScanningCameras ? 'animate-spin' : ''} />
-                <span>Rescan</span>
+                <span>{t.rescanBtn}</span>
               </button>
             </div>
 
@@ -549,7 +556,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
                     : 'text-slate-300 hover:text-white'
                 }`}
               >
-                📷 Camera Only (No ESP32)
+                {t.cameraOnlyFull}
               </button>
               <button
                 type="button"
@@ -560,7 +567,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
                     : 'text-slate-300 hover:text-white'
                 }`}
               >
-                📡 Camera + ESP32 Relic
+                {t.cameraEsp32Full}
               </button>
             </div>
 
@@ -571,7 +578,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
               }}
               className="text-2xl px-14 py-5"
             >
-              START TRADITION
+              {t.startTraditionBtn}
             </Button>
           </div>
         )}
@@ -585,6 +592,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
               playMode={playMode}
               hardwareMode={hardwareMode}
               theme={theme}
+              lang={lang}
               isPaused={phase === 'PAUSED'}
               detectedInputRef={detectedRef}
               onComplete={(results, blessing) => onFinish(results, blessing)}
@@ -608,6 +616,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
             tradition={tradition}
             playMode={playMode}
             hardwareMode={hardwareMode}
+            lang={lang}
             isPaused={phase === 'PAUSED'}
             detectedInputRef={detectedRef}
             videoElement={videoRef.current}
