@@ -423,9 +423,9 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
         ctx.drawImage(videoElement, 0, 0, camTr.drawW, camTr.drawH);
         ctx.restore();
 
-        // Subtle themed atmospheric wash + top/bottom dark vignette for crisp game readability
+        // Very light themed wash + top/bottom-only dark scrim so player's face & body stay 100% clear!
         ctx.save();
-        ctx.globalAlpha = 0.28;
+        ctx.globalAlpha = 0.12;
         const themeWash = ctx.createLinearGradient(0, 0, 0, h);
         themeWash.addColorStop(0, cfg.bgTop);
         themeWash.addColorStop(1, cfg.bgBottom);
@@ -435,8 +435,8 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
 
         const scrim = ctx.createLinearGradient(0, 0, 0, h);
         scrim.addColorStop(0, 'rgba(2, 6, 23, 0.72)');
-        scrim.addColorStop(0.22, 'rgba(2, 6, 23, 0.14)');
-        scrim.addColorStop(0.78, 'rgba(2, 6, 23, 0.16)');
+        scrim.addColorStop(0.18, 'rgba(2, 6, 23, 0)');
+        scrim.addColorStop(0.82, 'rgba(2, 6, 23, 0)');
         scrim.addColorStop(1, 'rgba(2, 6, 23, 0.72)');
         ctx.fillStyle = scrim;
         ctx.fillRect(0, 0, w, h);
@@ -530,15 +530,17 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
       // ==========================================================
       if (mode === 'spain_12_grapes') {
         st.chimeTimer++;
-        const cx = w / 2;
-        const cy = h * 0.44;
-        const clockR = Math.min(115, h * 0.16);
+        // Dock clock to upper-right in AR mode so player's face stays 100% unobstructed in center!
+        const cx = camTr.hasLiveCam ? w - 120 : w / 2;
+        const cy = camTr.hasLiveCam ? 235 : h * 0.44;
+        const clockR = camTr.hasLiveCam ? 64 : Math.min(115, h * 0.16);
+        const promptY = camTr.hasLiveCam ? h - 160 : cy + clockR + 50;
 
         // Draw Puerta del Sol Clock Face
         ctx.save();
         ctx.fillStyle = '#fef3c7';
         ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 8;
+        ctx.lineWidth = camTr.hasLiveCam ? 5 : 8;
         ctx.beginPath();
         ctx.arc(cx, cy, clockR, 0, Math.PI * 2);
         ctx.fill();
@@ -546,7 +548,7 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
 
         // Clock Hands approaching 12:00
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 5;
+        ctx.lineWidth = camTr.hasLiveCam ? 3.5 : 5;
         ctx.beginPath();
         ctx.moveTo(cx, cy);
         ctx.lineTo(cx, cy - clockR * 0.65);
@@ -575,7 +577,7 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           ctx.fillStyle = '#fbbf24';
           ctx.font = 'bold 28px sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(`${t.waitWarningChime} (${st.warningCount}/4)`, cx, cy + clockR + 50);
+          ctx.fillText(`${t.waitWarningChime} (${st.warningCount}/4)`, w / 2, promptY);
 
           if (triggerEat && isScoredMode) {
             playHitFail();
@@ -591,8 +593,8 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           ctx.textAlign = 'center';
           ctx.fillText(
             `🔔 ${Math.min(12, st.doneCount + 1)}/12 · ${t.bellStrokeEat} ${mouthOpen ? '😮' : '😋'}`,
-            cx,
-            cy + clockR + 50
+            w / 2,
+            promptY
           );
 
           const espBootTap = hardwareMode === 'camera_esp32' && Boolean(input?.relic?.bootTap);
@@ -608,8 +610,8 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
                 ? `🍇 Виноградина #${st.doneCount + 1} съедена!`
                 : `🍇 Grape #${st.doneCount + 1} Eaten!`,
               espBootTap ? '#fde047' : '#c084fc',
-              cx,
-              cy + clockR + 95
+              w / 2,
+              h - 110
             );
             st.chimeTimer = 0;
           } else if (st.chimeTimer > strokeFrames) {
@@ -619,7 +621,7 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
         }
 
         // Draw 12 Grapes Row at Bottom
-        const startX = cx - 11 * 24;
+        const startX = w / 2 - 11 * 24;
         for (let i = 0; i < 12; i++) {
           const gx = startX + i * 48;
           const gy = h - 105;
@@ -651,8 +653,12 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           if (st.manualTrigger) st.manualTrigger = false;
 
           ctx.textAlign = 'center';
-          ctx.font = '90px Arial';
-          ctx.fillText(ancestorPhase ? '🕯️🍽️' : cfg.goodItems[st.doneCount % cfg.goodItems.length].emoji, w / 2, h * 0.46);
+          ctx.font = camTr.hasLiveCam ? '68px Arial' : '90px Arial';
+          ctx.fillText(
+            ancestorPhase ? '🕯️🍽️' : cfg.goodItems[st.doneCount % cfg.goodItems.length].emoji,
+            camTr.hasLiveCam ? w - 115 : w / 2,
+            camTr.hasLiveCam ? 235 : h * 0.46
+          );
           ctx.font = 'bold 28px sans-serif';
           ctx.fillStyle = ancestorPhase ? '#fbbf24' : '#38bdf8';
           ctx.fillText(
@@ -660,11 +666,17 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
               ? t.stopAncestorPlate
               : `${t.luckyBitePrompt} (${st.doneCount}/${st.goal}) ${mouthOpen ? '😮' : '😋'}`,
             w / 2,
-            h * 0.65
+            camTr.hasLiveCam ? h - 100 : h * 0.65
           );
           if (triggerBite && !ancestorPhase) {
             playScoreDing();
-            awardAction(15, `🍽️ Bite #${st.doneCount + 1}!`, '#38bdf8', w / 2, h * 0.46);
+            awardAction(
+              15,
+              `🍽️ #${st.doneCount + 1}!`,
+              '#38bdf8',
+              camTr.hasLiveCam ? w - 115 : w / 2,
+              camTr.hasLiveCam ? 235 : h * 0.46
+            );
           }
         } else {
           // Italy: Falling golden coin-lentils caught with Open Mouth!
@@ -853,14 +865,23 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           st.poseHold = Math.max(0, st.poseHold - 0.015);
         }
 
-        // Draw glowing Pose Card & Scan Progress Ring
-        const cx = w / 2;
-        const cy = h * 0.48;
-        const ringR = 115;
+        // Draw glowing Pose Card & Scan Progress Ring (docked right in AR mode so player's body stays 100% clear!)
+        const cx = camTr.hasLiveCam ? w - 165 : w / 2;
+        const cy = camTr.hasLiveCam ? h * 0.44 : h * 0.48;
+        const ringR = camTr.hasLiveCam ? 78 : 115;
 
         ctx.save();
+        if (camTr.hasLiveCam) {
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(cx - 135, cy - ringR - 26, 270, ringR * 2 + 110, 24);
+          ctx.fill();
+          ctx.stroke();
+        }
         ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-        ctx.lineWidth = 12;
+        ctx.lineWidth = camTr.hasLiveCam ? 9 : 12;
         ctx.beginPath();
         ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
         ctx.stroke();
@@ -871,14 +892,14 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
         ctx.stroke();
 
         ctx.textAlign = 'center';
-        ctx.font = '84px Arial';
-        ctx.fillText(target.emoji, cx, cy + 25);
+        ctx.font = camTr.hasLiveCam ? '60px Arial' : '84px Arial';
+        ctx.fillText(target.emoji, cx, cy + 20);
 
-        ctx.font = 'bold 30px sans-serif';
+        ctx.font = camTr.hasLiveCam ? 'bold 18px sans-serif' : 'bold 30px sans-serif';
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(target.name, cx, cy + ringR + 50);
+        ctx.fillText(target.name, cx, cy + ringR + (camTr.hasLiveCam ? 34 : 50));
 
-        ctx.font = '15px monospace';
+        ctx.font = camTr.hasLiveCam ? '12px monospace' : '15px monospace';
         ctx.fillStyle = match >= 0.75 ? '#4ade80' : '#fde047';
         ctx.fillText(
           match >= 0.75
@@ -886,8 +907,8 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
             : pose
             ? t.bodyDetectedMatch
             : t.stepBackPose,
-          cx,
-          cy + ringR + 82
+          camTr.hasLiveCam ? w / 2 : cx,
+          camTr.hasLiveCam ? h - 85 : cy + ringR + 82
         );
         ctx.restore();
 
@@ -1048,14 +1069,18 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
 
         const isDance = st.baliPhase === 'DANCE';
         ctx.textAlign = 'center';
-        ctx.font = '92px Arial';
-        ctx.fillText(isDance ? '👹🥁' : '🤫🌺', w / 2, h * 0.44);
-        ctx.font = 'bold 38px Cinzel, serif';
+        ctx.font = camTr.hasLiveCam ? '68px Arial' : '92px Arial';
+        ctx.fillText(
+          isDance ? '👹🥁' : '🤫🌺',
+          camTr.hasLiveCam ? w - 120 : w / 2,
+          camTr.hasLiveCam ? 235 : h * 0.44
+        );
+        ctx.font = 'bold 34px Cinzel, serif';
         ctx.fillStyle = isDance ? '#fb923c' : '#38bdf8';
         ctx.fillText(
           isDance ? t.danceOgoh : t.freezeNyepi,
           w / 2,
-          h * 0.62
+          camTr.hasLiveCam ? h - 98 : h * 0.62
         );
 
         if (isDance) {
