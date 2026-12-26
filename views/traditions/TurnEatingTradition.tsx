@@ -60,6 +60,7 @@ interface TurnEatingTraditionProps {
   players: PlayerProfile[];
   playMode: PlayMode;
   hardwareMode: InputHardwareMode;
+  arBgEnabled: boolean;
   theme: ThemeMode;
   lang: LanguageCode;
   isPaused: boolean;
@@ -90,6 +91,7 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
   players,
   playMode,
   hardwareMode,
+  arBgEnabled,
   theme,
   lang,
   isPaused,
@@ -410,36 +412,54 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
 
   return (
     <div
-      className="w-full h-full flex flex-col items-center justify-center px-6 md:px-14 py-20 overflow-y-auto"
+      className={`w-full h-full flex flex-col ${
+        arBgEnabled && step !== 'REVEAL'
+          ? 'items-end justify-center px-4 md:px-8 pt-20 pb-6'
+          : 'items-center justify-center px-6 md:px-14 py-20'
+      } overflow-y-auto`}
       style={{
-        background: isLight
+        background: arBgEnabled
+          ? step === 'REVEAL'
+            ? 'rgba(2, 6, 23, 0.58)'
+            : 'linear-gradient(90deg, rgba(2,6,23,0.04) 0%, rgba(2,6,23,0.08) 55%, rgba(2,6,23,0.52) 100%)'
+          : isLight
           ? 'linear-gradient(160deg, #fffbeb 0%, #fef3c7 50%, #e0f2fe 100%)'
           : `linear-gradient(160deg, ${cfg.bgGradient[0]} 0%, ${cfg.bgGradient[1]} 100%)`,
       }}
     >
-      {/* Floating Toast Notification */}
+      {/* Floating Toast Notification — Bottom-Left so it NEVER blocks face or slices */}
       {toastMsg && (
-        <div className="fixed top-24 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-slate-950/95 border border-amber-400 text-amber-200 font-bold text-sm shadow-2xl animate-fade-in-up">
+        <div className="fixed bottom-5 left-5 z-50 px-5 py-2.5 rounded-full bg-slate-950/92 border border-amber-400 text-amber-200 font-bold text-sm shadow-2xl animate-fade-in-up max-w-[90vw]">
           {toastMsg}
         </div>
       )}
 
       {/* PHASE 1: PICK A SLICE / PIECE */}
       {step === 'PICK' && (
-        <div className="max-w-4xl w-full text-center space-y-6 animate-fade-in-up">
+        <div
+          className={`${
+            arBgEnabled
+              ? 'w-full max-w-[400px] bg-slate-950/78 backdrop-blur-md border border-amber-400/45 rounded-3xl p-5 shadow-2xl text-white'
+              : 'max-w-4xl w-full'
+          } text-center space-y-4 animate-fade-in-up`}
+        >
           <div>
-            <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-300 text-xs font-mono mb-2">
-              <Utensils size={14} />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-300 text-xs font-mono mb-1.5">
+              <Utensils size={13} />
               <span>{cfg.platterTitle}</span>
             </div>
             <h2
-              className={`text-3xl md:text-5xl font-christmas ${
-                isLight ? 'text-amber-800' : 'gold-text'
-              }`}
+              className={`${
+                arBgEnabled ? 'text-2xl md:text-3xl' : 'text-3xl md:text-5xl'
+              } font-christmas ${!arBgEnabled && isLight ? 'text-amber-800' : 'gold-text'}`}
             >
               {currentPlayer.name} · {t.turnPickPrefix} {cfg.pieceName}!
             </h2>
-            <p className={`text-sm mt-1 ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
+            <p
+              className={`text-xs md:text-sm mt-1 ${
+                arBgEnabled ? 'text-slate-200' : isLight ? 'text-slate-700' : 'text-slate-300'
+              }`}
+            >
               {playMode !== 'collaborative'
                 ? isRu
                   ? `Съешьте свой ${cfg.pieceName.toLowerCase()} как можно быстрее — кто найдёт «${cfg.treasureName}», получит +${cfg.treasureBonus} бонусных очков в финале!`
@@ -450,19 +470,29 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
             </p>
           </div>
 
-          {/* Interactive Platter / Cake Grid */}
+          {/* Interactive Platter / Cake Grid (slices fit cleanly INSIDE cake circle!) */}
           {cfg.platterStyle === 'round_cake' ? (
-            <div className="relative mx-auto w-[340px] h-[340px] md:w-[400px] md:h-[400px] rounded-full bg-gradient-to-br from-amber-300 via-orange-400 to-amber-600 p-4 shadow-[0_0_50px_rgba(245,158,11,0.45)] border-8 border-amber-200/80 flex items-center justify-center">
+            <div
+              className={`relative mx-auto ${
+                arBgEnabled
+                  ? 'w-[260px] h-[260px]'
+                  : 'w-[340px] h-[340px] md:w-[390px] md:h-[390px]'
+              } rounded-full bg-gradient-to-br from-amber-300 via-orange-400 to-amber-600 p-3 shadow-[0_0_40px_rgba(245,158,11,0.45)] border-4 border-amber-200/85 flex items-center justify-center`}
+            >
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="w-20 h-20 rounded-full bg-amber-100/90 border-2 border-amber-500 flex items-center justify-center font-christmas text-amber-900 font-bold text-2xl shadow">
+                <div
+                  className={`${
+                    arBgEnabled ? 'w-14 h-14 text-lg' : 'w-20 h-20 text-2xl'
+                  } rounded-full bg-amber-100/90 border-2 border-amber-500 flex items-center justify-center font-christmas text-amber-900 font-bold shadow`}
+                >
                   2027
                 </div>
               </div>
               {pieces.map((slot, idx) => {
                 const angle = (idx / pieces.length) * Math.PI * 2 - Math.PI / 2;
-                const r = 122;
-                const cx = 50 + Math.cos(angle) * (r / 2);
-                const cy = 50 + Math.sin(angle) * (r / 2);
+                const offsetPct = 33;
+                const cx = 50 + Math.cos(angle) * offsetPct;
+                const cy = 50 + Math.sin(angle) * offsetPct;
                 const eaten = slot.eatenByPlayerId !== null;
                 const isHl = highlightedIdx === idx && !eaten;
                 return (
@@ -471,24 +501,32 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
                     disabled={eaten}
                     onClick={() => handlePickPiece(idx)}
                     style={{ left: `${cx}%`, top: `${cy}%` }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-20 h-20 md:w-24 md:h-24 rounded-full flex flex-col items-center justify-center transition-all border-2 ${
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 ${
+                      arBgEnabled ? 'w-16 h-16' : 'w-20 h-20 md:w-24 md:h-24'
+                    } rounded-full flex flex-col items-center justify-center transition-all border-2 ${
                       eaten
-                        ? 'bg-slate-900/45 border-slate-500/40 text-slate-300 cursor-not-allowed scale-90'
+                        ? 'bg-slate-900/55 border-slate-500/40 text-slate-300 cursor-not-allowed scale-90'
                         : isHl
-                        ? 'bg-white text-amber-900 border-amber-500 scale-110 shadow-[0_0_25px_rgba(255,255,255,0.9)]'
+                        ? 'bg-white text-amber-900 border-amber-500 scale-110 shadow-[0_0_20px_rgba(255,255,255,0.9)]'
                         : 'bg-amber-50/95 hover:bg-white text-amber-950 border-amber-400 hover:scale-110 shadow-lg cursor-pointer'
                     }`}
                   >
-                    <span className="text-2xl">{eaten ? '🍽️' : cfg.pieceEmoji}</span>
-                    <span className="text-[11px] font-bold leading-tight mt-0.5 truncate max-w-[76px]">
-                      {eaten ? slot.eatenByName : `${cfg.pieceName} #${idx + 1}`}
+                    <span className={arBgEnabled ? 'text-xl' : 'text-2xl'}>
+                      {eaten ? '🍽️' : cfg.pieceEmoji}
+                    </span>
+                    <span className="text-[10px] font-bold leading-tight mt-0.5 truncate max-w-[60px]">
+                      {eaten ? slot.eatenByName : `#${idx + 1}`}
                     </span>
                   </button>
                 );
               })}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-w-2xl mx-auto">
+            <div
+              className={`grid ${
+                arBgEnabled ? 'grid-cols-2 gap-2.5' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-w-2xl'
+              } mx-auto`}
+            >
               {pieces.map((slot, idx) => {
                 const eaten = slot.eatenByPlayerId !== null;
                 const isHl = highlightedIdx === idx && !eaten;
@@ -497,18 +535,22 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
                     key={idx}
                     disabled={eaten}
                     onClick={() => handlePickPiece(idx)}
-                    className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 transition-all ${
+                    className={`${
+                      arBgEnabled ? 'p-3' : 'p-4'
+                    } rounded-2xl border-2 flex flex-col items-center justify-center gap-1 transition-all ${
                       eaten
                         ? 'bg-slate-900/40 border-slate-700/60 text-slate-400 cursor-not-allowed opacity-60'
                         : isHl
                         ? 'bg-amber-500/30 border-amber-300 scale-105 shadow-xl text-white'
-                        : isLight
+                        : !arBgEnabled && isLight
                         ? 'bg-white hover:bg-amber-50 border-amber-300 text-slate-900 shadow hover:scale-105'
                         : 'bg-slate-900/80 hover:bg-slate-800 border-amber-500/40 text-white hover:scale-105'
                     }`}
                   >
-                    <span className="text-4xl">{eaten ? '🍽️' : cfg.pieceEmoji}</span>
-                    <span className="text-sm font-bold">
+                    <span className={arBgEnabled ? 'text-3xl' : 'text-4xl'}>
+                      {eaten ? '🍽️' : cfg.pieceEmoji}
+                    </span>
+                    <span className="text-xs font-bold">
                       {eaten ? slot.eatenByName : `${cfg.pieceName} #${idx + 1}`}
                     </span>
                   </button>
@@ -517,47 +559,59 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
             </div>
           )}
 
-          <p className={`text-xs font-mono ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+          <p
+            className={`text-[11px] font-mono ${
+              arBgEnabled ? 'text-slate-300' : isLight ? 'text-slate-600' : 'text-slate-400'
+            }`}
+          >
             {t.clickPieceHint}
             {hardwareMode === 'camera_esp32' ? ' · ESP32 T1/T2 + BOOT' : ''}
           </p>
         </div>
       )}
 
-      {/* PHASE 2: EAT YOUR PIECE WITH OPEN/CLOSE MOUTH CAMERA SCAN */}
+      {/* PHASE 2: EAT YOUR PIECE WITH OPEN/CLOSE MOUTH CAMERA SCAN (DOCKED RIGHT IN AR MODE SO FACE IS 100% VISIBLE!) */}
       {step === 'EAT' && (
-        <div className="max-w-2xl w-full text-center space-y-6 animate-fade-in-up">
-          <div className="flex items-center justify-center gap-3">
-            <span className="px-4 py-1.5 rounded-full bg-amber-500 text-slate-950 font-bold text-sm">
-              {currentPlayer.name} · {cfg.pieceName} #{(pickedPieceIdx ?? 0) + 1}
-            </span>
-            {playMode !== 'collaborative' && (
-              <span className="px-4 py-1.5 rounded-full bg-slate-900 border border-amber-400 text-amber-300 font-mono font-bold text-sm flex items-center gap-1.5">
-                <Timer size={15} />
-                {(turnElapsedMs / 1000).toFixed(1)}s
-              </span>
-            )}
-          </div>
-
-          <h2
-            className={`text-3xl md:text-5xl font-christmas ${
-              isLight ? 'text-amber-800' : 'gold-text'
-            }`}
-          >
-            {t.openCloseMouthTitle}
-          </h2>
-
+        <div
+          className={`${
+            arBgEnabled ? 'w-full max-w-[370px]' : 'max-w-2xl w-full'
+          } text-center space-y-4 animate-fade-in-up`}
+        >
           {/* Animated Piece shrinking with each bite */}
           <div
-            className={`mx-auto p-8 rounded-3xl border shadow-2xl space-y-5 ${
-              isLight
+            className={`mx-auto ${
+              arBgEnabled ? 'p-5 backdrop-blur-md' : 'p-8'
+            } rounded-3xl border shadow-2xl space-y-4 ${
+              arBgEnabled
+                ? 'bg-slate-950/78 border-amber-400/60 text-white'
+                : isLight
                 ? 'bg-white border-amber-300'
                 : 'bg-slate-950/75 border-amber-500/40'
             }`}
           >
-            <div className="flex items-center justify-center gap-8">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <span className="px-3.5 py-1 rounded-full bg-amber-500 text-slate-950 font-bold text-xs">
+                {currentPlayer.name} · {cfg.pieceName} #{(pickedPieceIdx ?? 0) + 1}
+              </span>
+              {playMode !== 'collaborative' && (
+                <span className="px-3.5 py-1 rounded-full bg-slate-900 border border-amber-400 text-amber-300 font-mono font-bold text-xs flex items-center gap-1">
+                  <Timer size={13} />
+                  {(turnElapsedMs / 1000).toFixed(1)}s
+                </span>
+              )}
+            </div>
+
+            <h2
+              className={`${
+                arBgEnabled ? 'text-2xl' : 'text-3xl md:text-5xl'
+              } font-christmas ${!arBgEnabled && isLight ? 'text-amber-800' : 'gold-text'}`}
+            >
+              {t.openCloseMouthTitle}
+            </h2>
+
+            <div className="flex items-center justify-center gap-6">
               <div
-                className="text-8xl transition-transform duration-200 select-none"
+                className={`${arBgEnabled ? 'text-6xl' : 'text-8xl'} transition-transform duration-200 select-none`}
                 style={{
                   transform: `scale(${Math.max(0.45, 1 - (bitesDone / cfg.bitesPerPiece) * 0.55)})`,
                 }}
@@ -565,22 +619,22 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
                 {cfg.pieceEmoji}
               </div>
 
-              <div className="text-7xl select-none transition-transform duration-150">
+              <div className={`${arBgEnabled ? 'text-5xl' : 'text-7xl'} select-none transition-transform duration-150`}>
                 {mouthOpenNow ? '😮' : '😋'}
               </div>
             </div>
 
             {/* Bite Progress Bar */}
             <div>
-              <div className="flex justify-between text-xs font-mono mb-1.5">
-                <span className={isLight ? 'text-slate-600' : 'text-slate-300'}>
+              <div className="flex justify-between text-xs font-mono mb-1.5 gap-2">
+                <span className={!arBgEnabled && isLight ? 'text-slate-600' : 'text-slate-200'}>
                   {t.bitesEaten}: {bitesDone} / {cfg.bitesPerPiece}
                 </span>
-                <span className={mouthOpenNow ? 'text-emerald-500 font-bold' : 'text-amber-500'}>
+                <span className={mouthOpenNow ? 'text-emerald-400 font-bold' : 'text-amber-400'}>
                   {mouthOpenNow ? t.mouthOpenCloseNow : t.openMouthWide}
                 </span>
               </div>
-              <div className="h-5 rounded-full bg-slate-800 overflow-hidden border border-slate-600">
+              <div className="h-4 rounded-full bg-slate-800 overflow-hidden border border-slate-600">
                 <div
                   className="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-200"
                   style={{ width: `${(bitesDone / cfg.bitesPerPiece) * 100}%` }}
@@ -590,7 +644,7 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
 
             {/* Live Face Mouth Sensor Bar */}
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px] font-mono text-slate-400">
+              <div className="flex justify-between text-[11px] font-mono text-slate-300">
                 <span>{t.mouthSensor}</span>
                 <span>{Math.round(mouthRatio * 100)}%</span>
               </div>
@@ -604,8 +658,8 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
               </div>
             </div>
 
-            <div className="pt-2">
-              <Button onClick={triggerOneBite} className="px-8 py-3 text-lg">
+            <div className="pt-1">
+              <Button onClick={triggerOneBite} className="w-full py-3 text-base">
                 {t.chompBite} (Space{hardwareMode === 'camera_esp32' ? ' / ESP32 BOOT' : ''})
               </Button>
             </div>

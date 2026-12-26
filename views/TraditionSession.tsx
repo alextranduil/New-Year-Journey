@@ -42,7 +42,7 @@ import {
 } from 'lucide-react';
 
 const CAMERA_STORAGE_KEY = 'nyj_camera_device_id';
-const HARDWARE_MODE_KEY = 'nyj_hardware_mode_v1';
+const AR_BG_STORAGE_KEY = 'nyj_ar_bg_v1';
 
 interface TraditionSessionProps {
   country: CountryTradition;
@@ -92,6 +92,13 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
     goal: canvasCfg?.targetGoal ?? 10,
   });
   const [muted, setMuted] = useState<boolean>(isSoundMuted());
+  const [arBgEnabled, setArBgEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(AR_BG_STORAGE_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  });
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
   const [isScanningCameras, setIsScanningCameras] = useState(false);
   const [selectedCameraId, setSelectedCameraId] = useState<string>(
@@ -117,6 +124,15 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
 
   const handleSetHardwareMode = (mode: InputHardwareMode) => {
     onChangeHardwareMode(mode);
+  };
+
+  const handleToggleArBg = (enabled: boolean) => {
+    setArBgEnabled(enabled);
+    try {
+      localStorage.setItem(AR_BG_STORAGE_KEY, enabled ? '1' : '0');
+    } catch {
+      // ignore
+    }
   };
 
   // Only start ESP32 SSE polling when Camera + ESP32 mode is selected
@@ -205,13 +221,13 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
     }
   };
 
-  // Re-attach live stream to TurnEating PIP video element when entering PLAYING
+  // Re-attach live stream to TurnEating AR/PIP video element when entering PLAYING or toggling AR bg
   useEffect(() => {
     if (phase === 'PLAYING' && isTurnEating && pipVideoRef.current && streamRef.current) {
       pipVideoRef.current.srcObject = streamRef.current;
       pipVideoRef.current.play().catch(() => {});
     }
-  }, [phase, isTurnEating]);
+  }, [phase, isTurnEating, arBgEnabled]);
 
   // Vision init & detection loop
   useEffect(() => {
@@ -373,6 +389,34 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Background Mode: Full-Screen AR Camera vs Classic */}
+          <div className="flex items-center bg-slate-900/90 p-0.5 rounded-full border border-slate-700 text-xs">
+            <button
+              type="button"
+              onClick={() => handleToggleArBg(true)}
+              className={`px-2.5 py-1 rounded-full font-bold transition-colors ${
+                arBgEnabled
+                  ? 'bg-emerald-500 text-slate-950'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+              title={t.arCameraLabel}
+            >
+              {t.arCameraLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleToggleArBg(false)}
+              className={`px-2.5 py-1 rounded-full font-bold transition-colors ${
+                !arBgEnabled
+                  ? 'bg-indigo-500 text-white'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+              title={t.classicBgLabel}
+            >
+              {t.classicBgLabel}
+            </button>
+          </div>
+
           {/* Hardware Option: Camera Only vs Camera + ESP32 */}
           <div className="flex items-center bg-slate-900/90 p-0.5 rounded-full border border-slate-700 text-xs">
             <button
@@ -584,27 +628,41 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
 
         {(phase === 'PLAYING' || phase === 'PAUSED') && isTurnEating && (
           <>
-            <TurnEatingTradition
-              country={country}
-              tradition={tradition}
-              players={activePlayers}
-              playMode={playMode}
-              hardwareMode={hardwareMode}
-              theme={theme}
-              lang={lang}
-              isPaused={phase === 'PAUSED'}
-              detectedInputRef={detectedRef}
-              onComplete={(results, blessing) => onFinish(results, blessing)}
-            />
-            {/* Compact PIP Camera Preview in right corner for mouth scanning */}
-            <div className="fixed top-20 right-3 z-40 w-[14%] min-w-[140px] max-w-[220px] rounded-xl overflow-hidden border-2 border-amber-400 shadow-xl bg-black">
+            {/* Full-Screen AR Camera Background when AR Cam is ON */}
+            {arBgEnabled && (
               <video
                 ref={pipVideoRef}
-                className="w-full h-auto block -scale-x-100"
+                className="fixed inset-0 w-full h-full object-cover -scale-x-100 z-0 pointer-events-none"
                 playsInline
                 muted
               />
+            )}
+            <div className="relative z-10 w-full h-full">
+              <TurnEatingTradition
+                country={country}
+                tradition={tradition}
+                players={activePlayers}
+                playMode={playMode}
+                hardwareMode={hardwareMode}
+                arBgEnabled={arBgEnabled}
+                theme={theme}
+                lang={lang}
+                isPaused={phase === 'PAUSED'}
+                detectedInputRef={detectedRef}
+                onComplete={(results, blessing) => onFinish(results, blessing)}
+              />
             </div>
+            {/* Compact PIP Camera Preview only in Classic background mode */}
+            {!arBgEnabled && (
+              <div className="fixed top-20 right-3 z-40 w-[14%] min-w-[140px] max-w-[220px] rounded-xl overflow-hidden border-2 border-amber-400 shadow-xl bg-black">
+                <video
+                  ref={pipVideoRef}
+                  className="w-full h-auto block -scale-x-100"
+                  playsInline
+                  muted
+                />
+              </div>
+            )}
           </>
         )}
 
@@ -615,6 +673,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
             tradition={tradition}
             playMode={playMode}
             hardwareMode={hardwareMode}
+            arBgEnabled={arBgEnabled}
             lang={lang}
             isPaused={phase === 'PAUSED'}
             detectedInputRef={detectedRef}
