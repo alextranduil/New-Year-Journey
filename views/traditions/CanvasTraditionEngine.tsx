@@ -115,6 +115,8 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
       playerX: 0.5,
       hitCooldown: 0,
       esp32FallbackCooldown: 0,
+      relicPulseCooldown: 0,
+      shieldFrames: 0,
     };
     onProgress(0, cfg.targetGoal);
   }, [tradition.id]);
@@ -408,13 +410,17 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
       ctx.fillText(`${tradition.icon} ${tradition.title}`, w / 2, 110);
       ctx.font = '13px monospace';
       ctx.fillStyle = '#e2e8f0';
-      const subtitleText = isRu
-        ? tradition.description.length > 96
-          ? `${tradition.description.slice(0, 93)}...`
+      const subtitleSource = isRu
+        ? hardwareMode === 'camera_esp32'
+          ? tradition.esp32Description || tradition.description
           : tradition.description
         : hardwareMode === 'camera_esp32'
         ? cfg.esp32Hint
         : cfg.cameraOnlyHint;
+      const subtitleText =
+        subtitleSource.length > 100
+          ? `${subtitleSource.slice(0, 97)}...`
+          : subtitleSource;
       ctx.fillText(subtitleText, w / 2, 134);
       ctx.restore();
 
@@ -490,12 +496,19 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
             cy + clockR + 50
           );
 
+          const espBootTap = hardwareMode === 'camera_esp32' && Boolean(input?.relic?.bootTap);
           if (triggerEat) {
             playScoreDing();
             awardAction(
-              15,
-              isRu ? `🍇 Виноградина #${st.doneCount + 1} съедена!` : `🍇 Grape #${st.doneCount + 1} Eaten!`,
-              '#c084fc',
+              espBootTap ? 25 : 15,
+              espBootTap
+                ? isRu
+                  ? `⚡ Виноградина #${st.doneCount + 1} (ESP32 +25!)`
+                  : `⚡ Grape #${st.doneCount + 1} (ESP32 +25!)`
+                : isRu
+                ? `🍇 Виноградина #${st.doneCount + 1} съедена!`
+                : `🍇 Grape #${st.doneCount + 1} Eaten!`,
+              espBootTap ? '#fde047' : '#c084fc',
               cx,
               cy + clockR + 95
             );
@@ -648,8 +661,21 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           if (st.countdownVal <= 0.45 && jumped && st.jumpCooldown <= 0) {
             st.jumpCooldown = 35;
             st.countdownVal = 2.6;
+            const espBoost = hardwareMode === 'camera_esp32' && Boolean(input?.relic?.bootTap || input?.relic?.boot);
             playPerfectParry();
-            awardAction(25, '🎉 LEAPED INTO JANUARY!', '#4ade80', w / 2, avatarY);
+            awardAction(
+              espBoost ? 30 : 25,
+              espBoost
+                ? isRu
+                  ? '⚡ ESP32 СУПЕР-ПРЫЖОК (+30)!'
+                  : '⚡ ESP32 BOOST LEAP (+30)!'
+                : isRu
+                ? '🎉 ПРЫЖОК В ЯНВАРЬ!'
+                : '🎉 LEAPED INTO JANUARY!',
+              espBoost ? '#fde047' : '#4ade80',
+              w / 2,
+              avatarY
+            );
           } else if (st.countdownVal < -1.2) {
             st.countdownVal = 2.6;
           }
@@ -666,8 +692,21 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           if (inJumpZone && jumped && st.jumpCooldown <= 0) {
             st.jumpCooldown = 30;
             st.waveX = 1.05;
+            const espBoost = hardwareMode === 'camera_esp32' && Boolean(input?.relic?.bootTap || input?.relic?.boot);
             playPerfectParry();
-            awardAction(20, `${icon} Wish #${st.doneCount + 1} Cleared!`, cfg.accent, w / 2, avatarY);
+            awardAction(
+              espBoost ? 30 : 20,
+              espBoost
+                ? isRu
+                  ? `${icon} ESP32 ЗАРЯД (+30)!`
+                  : `${icon} ESP32 SURGE (+30)!`
+                : isRu
+                ? `${icon} Желание #${st.doneCount + 1}!`
+                : `${icon} Wish #${st.doneCount + 1} Cleared!`,
+              espBoost ? '#fde047' : cfg.accent,
+              w / 2,
+              avatarY
+            );
           } else if (st.waveX < -0.08) {
             st.waveX = 1.05;
           }
@@ -738,12 +777,22 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
         );
         ctx.restore();
 
-        const espSnap = hardwareMode === 'camera_esp32' && Boolean(input?.relic?.bootTap) && st.poseHold > 0.45;
+        const espSnap = hardwareMode === 'camera_esp32' && Boolean(input?.relic?.bootTap) && st.poseHold > 0.4;
         if (st.poseHold >= 1 || espSnap) {
           st.poseHold = 0;
           st.poseIndex++;
           playPerfectParry();
-          awardAction(espSnap ? 30 : 20, espSnap ? '📸 2x SYNC SNAP!' : `✨ ${target.name} LOCKED!`, '#4ade80', cx, cy);
+          awardAction(
+            espSnap ? 35 : 20,
+            espSnap
+              ? isRu
+                ? '📸 ESP32 СИНХРО-СНИМОК (+35)!'
+                : '📸 ESP32 SYNC SNAP (+35)!'
+              : `✨ ${target.name}`,
+            espSnap ? '#fde047' : '#4ade80',
+            cx,
+            cy
+          );
         }
       }
 
@@ -765,6 +814,15 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
         const px = st.playerX * w;
         const py = h - 125;
 
+        // ESP32 Golden Shield (1.5s active, 3s cooldown) turns hazards into +20 bonus points!
+        if (st.shieldFrames > 0) st.shieldFrames--;
+        if (st.relicPulseCooldown > 0) st.relicPulseCooldown--;
+        if (hardwareMode === 'camera_esp32' && input?.relic?.bootTap && st.relicPulseCooldown <= 0) {
+          st.shieldFrames = 90;
+          st.relicPulseCooldown = 180;
+          playChime(4);
+        }
+
         if (st.frame % 30 === 0 && st.items.length < 8) {
           const isHaz = cfg.hazardItems && Math.random() < 0.28;
           const pool = isHaz ? cfg.hazardItems! : cfg.goodItems;
@@ -779,6 +837,40 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           });
         }
 
+        if (st.shieldFrames > 0) {
+          ctx.save();
+          ctx.strokeStyle = '#fde047';
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(px, py - 18, 56, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (hardwareMode === 'camera_esp32') {
+          ctx.save();
+          ctx.font = 'bold 12px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = st.shieldFrames > 0 ? '#fde047' : st.relicPulseCooldown <= 0 ? '#4ade80' : '#94a3b8';
+          ctx.fillText(
+            st.shieldFrames > 0
+              ? isRu
+                ? '🛡️ ЩИТ ESP32 АКТИВЕН!'
+                : '🛡️ ESP32 SHIELD ACTIVE!'
+              : st.relicPulseCooldown <= 0
+              ? isRu
+                ? '📡 ESP32 BOOT: Щит готов!'
+                : '📡 ESP32 BOOT: Shield READY!'
+              : isRu
+              ? '📡 Щит заряжается...'
+              : '📡 Shield recharging...',
+            w / 2,
+            160
+          );
+          ctx.restore();
+        }
+
         ctx.font = '68px Arial';
         ctx.textAlign = 'center';
         ctx.fillText(tradition.icon, px, py);
@@ -791,13 +883,24 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           if (Math.hypot(it.x - px, it.y - py) < 62) {
             it.active = false;
             if (it.isHaz) {
-              playHitFail();
-              st.feedbackText = 'Oops! Dodged too late!';
-              st.feedbackColor = '#f87171';
-              st.feedbackTimer = 35;
+              if (st.shieldFrames > 0) {
+                playPerfectParry();
+                awardAction(
+                  20,
+                  isRu ? '🛡️ ЩИТ ESP32 (+20)!' : '🛡️ ESP32 SHIELD SMASH (+20)!',
+                  '#fde047',
+                  it.x,
+                  it.y
+                );
+              } else {
+                playHitFail();
+                st.feedbackText = isRu ? 'Ой! Помеха!' : 'Oops! Dodged too late!';
+                st.feedbackColor = '#f87171';
+                st.feedbackTimer = 35;
+              }
             } else {
               playScoreDing();
-              awardAction(15, `${it.emoji} Collected!`, '#4ade80', it.x, it.y);
+              awardAction(15, `${it.emoji} +15!`, '#4ade80', it.x, it.y);
             }
           }
           if (it.y > h - 40) it.active = false;
@@ -842,42 +945,77 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
         );
 
         if (isDance) {
-          if (motion > 0.014 || st.manualTrigger || (hardwareMode === 'camera_esp32' && input?.relic?.bootTap)) {
+          const espDrumTap = hardwareMode === 'camera_esp32' && Boolean(input?.relic?.bootTap);
+          if (espDrumTap) {
+            st.baliEnergy += 3.5;
+            playChime(3);
+            awardAction(6, isRu ? '🥁 БОЙ ESP32 (+6)!' : '🥁 ESP32 DRUM BOOST (+6)!', '#fde047', w / 2, h * 0.44);
+          } else if (motion > 0.014 || st.manualTrigger) {
             st.manualTrigger = false;
             st.baliEnergy += 1.4;
-            if (st.frame % 14 === 0) awardAction(4, '🔥 Banishing Negativity!', '#fb923c', w / 2, h * 0.44);
+            if (st.frame % 14 === 0) awardAction(4, isRu ? '🔥 Изгоняем негатив!' : '🔥 Banishing Negativity!', '#fb923c', w / 2, h * 0.44);
           }
         } else {
-          if (motion > 0.032 && isScoredMode) {
+          const espMistake = hardwareMode === 'camera_esp32' && Boolean(input?.relic?.bootTap);
+          if ((motion > 0.032 || espMistake) && isScoredMode) {
             playHitFail();
-            st.feedbackText = 'Shhh! Stay completely still!';
+            st.feedbackText = isRu ? 'Тсс! Полная тишина!' : 'Shhh! Stay completely still!';
             st.feedbackColor = '#f87171';
             st.feedbackTimer = 30;
           } else if (st.frame % 18 === 0) {
-            awardAction(5, '🌺 Peaceful Stillness!', '#38bdf8');
+            awardAction(5, isRu ? '🌺 Мирная тишина!' : '🌺 Peaceful Stillness!', '#38bdf8');
           }
         }
       }
 
       // ==========================================================
-      // 7. 4-HAND CO-OP COLLECT & MULTI-SLOT BUILDERS
+      // 7. SOLO TWO-HAND COLLECT & MULTI-SLOT BUILDERS (+ ESP32 RELIC PULSE)
       // ==========================================================
       else if (mode === 'four_hand_collect' || mode === 'four_hand_slots') {
-        // Draw Left / Right Co-op Zone divider for 2-3 person teams
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-        ctx.setLineDash([8, 8]);
-        ctx.beginPath();
-        ctx.moveTo(w / 2, 150);
-        ctx.lineTo(w / 2, h - 70);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.font = '11px monospace';
-        ctx.fillStyle = 'rgba(148,163,184,0.8)';
-        ctx.textAlign = 'center';
-        ctx.fillText(t.leftHandsZone, padX + playW * 0.25, 160);
-        ctx.fillText(t.rightHandsZone, padX + playW * 0.75, 160);
-        ctx.restore();
+        if (st.relicPulseCooldown > 0) st.relicPulseCooldown--;
+
+        /* Team Co-op 2-zone divider (kept for later Team Co-op re-enable)
+        if (playMode === 'team_coop') {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+          ctx.setLineDash([8, 8]);
+          ctx.beginPath();
+          ctx.moveTo(w / 2, 150);
+          ctx.lineTo(w / 2, h - 70);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.font = '11px monospace';
+          ctx.fillStyle = 'rgba(148,163,184,0.8)';
+          ctx.textAlign = 'center';
+          ctx.fillText(t.leftHandsZone, padX + playW * 0.25, 160);
+          ctx.fillText(t.rightHandsZone, padX + playW * 0.75, 160);
+          ctx.restore();
+        }
+        */
+
+        if (hardwareMode === 'camera_esp32') {
+          ctx.save();
+          ctx.font = 'bold 12px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = st.relicPulseCooldown <= 0 ? '#fde047' : '#94a3b8';
+          ctx.fillText(
+            st.relicPulseCooldown <= 0
+              ? isRu
+                ? '📡 ESP32 BOOT: Импульс готов (+25)!'
+                : '📡 ESP32 BOOT: Relic Pulse READY (+25)!'
+              : isRu
+              ? '📡 Импульс перезаряжается...'
+              : '📡 Relic Pulse recharging...',
+            w / 2,
+            160
+          );
+          ctx.restore();
+        }
+
+        const espPulseFired =
+          hardwareMode === 'camera_esp32' &&
+          Boolean(input?.relic?.bootTap) &&
+          st.relicPulseCooldown <= 0;
 
         if (mode === 'four_hand_slots') {
           if (st.slots.length === 0) {
@@ -920,17 +1058,24 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
               awardAction(20, `${sl.emoji} ${sl.label}!`, '#4ade80', sl.x, sl.y);
             }
           }
-          if (st.manualTrigger) {
+          if (espPulseFired || st.manualTrigger) {
             st.manualTrigger = false;
             const nextUnlit = st.slots.find((s: any) => !s.lit);
             if (nextUnlit) {
               nextUnlit.lit = true;
-              playChime(3);
-              awardAction(20, `${nextUnlit.emoji} ${nextUnlit.label}!`, '#4ade80', nextUnlit.x, nextUnlit.y);
+              if (espPulseFired) st.relicPulseCooldown = 150;
+              playPerfectParry();
+              awardAction(
+                espPulseFired ? 25 : 20,
+                espPulseFired ? `⚡ ${nextUnlit.emoji} ESP32 (+25)!` : `${nextUnlit.emoji} ${nextUnlit.label}!`,
+                espPulseFired ? '#fde047' : '#4ade80',
+                nextUnlit.x,
+                nextUnlit.y
+              );
             }
           }
         } else {
-          // 4-Hand Collect floating tradition items
+          // Solo Two-Hand Collect floating tradition items
           if (st.frame % 26 === 0 && st.items.length < 7) {
             const isHaz = cfg.hazardItems && Math.random() < 0.24;
             const pool = isHaz ? cfg.hazardItems! : cfg.goodItems;
@@ -959,22 +1104,33 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
               it.active = false;
               if (it.isHaz) {
                 playHitFail();
-                st.feedbackText = `Watch out for ${it.emoji}!`;
+                st.feedbackText = isRu ? `Осторожно: ${it.emoji}!` : `Watch out for ${it.emoji}!`;
                 st.feedbackColor = '#f87171';
                 st.feedbackTimer = 35;
               } else {
                 playScoreDing();
-                awardAction(12, `${it.emoji} Nice!`, '#4ade80', it.x, it.y);
+                awardAction(12, `${it.emoji} +12!`, '#4ade80', it.x, it.y);
               }
             }
           }
-          if (st.manualTrigger) {
+          if (espPulseFired || st.manualTrigger) {
             st.manualTrigger = false;
             const good = st.items.find((i: any) => i.active && !i.isHaz);
             if (good) {
               good.active = false;
-              playScoreDing();
-              awardAction(12, `${good.emoji} Nice!`, '#4ade80', good.x, good.y);
+              if (espPulseFired) st.relicPulseCooldown = 150;
+              playFireworkBoom();
+              awardAction(
+                espPulseFired ? 25 : 12,
+                espPulseFired
+                  ? isRu
+                    ? `⚡ ${good.emoji} ИМПУЛЬС ESP32 (+25)!`
+                    : `⚡ ${good.emoji} ESP32 PULSE (+25)!`
+                  : `${good.emoji} +12!`,
+                espPulseFired ? '#fde047' : '#4ade80',
+                good.x,
+                good.y
+              );
             }
           }
           st.items = st.items.filter((i: any) => i.active);
@@ -982,10 +1138,11 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
       }
 
       // ==========================================================
-      // 8. CAMERA + ESP32 CO-OP (WITH FULL CAMERA-ONLY MODE!)
+      // 8. SOLO AIM+TRIGGER & RHYTHM GONG (CAMERA-ONLY + ESP32 UPGRADE)
       // ==========================================================
       else if (mode === 'esp32_aim_trigger' || mode === 'esp32_rhythm_gong') {
         const fired = getActionTrigger(input, hands);
+        const espBootHit = hardwareMode === 'camera_esp32' && Boolean(input?.relic?.bootTap);
 
         if (mode === 'esp32_rhythm_gong') {
           const cx = w / 2;
@@ -1017,7 +1174,7 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           ctx.textBaseline = 'middle';
           ctx.fillText(cfg.goodItems[0]?.emoji || '🔔', cx, cy);
 
-          // Camera-only rhythm trigger: raise hand high OR open mouth OR ESP32 BOOT!
+          // Camera-only: raise hand high / mouth / fist; +ESP32: press BOOT on beat for +30 Precision Strike!
           const handHigh = hands.some((hd) => hd.y < h * 0.36);
           const rhythmHit =
             fired ||
@@ -1026,10 +1183,22 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           if (rhythmHit && !st.ringHitThisBeat && Math.abs(curR - targetR) < 48) {
             st.ringHitThisBeat = true;
             playPerfectParry();
-            awardAction(20, '✨ PERFECT CHIME!', '#4ade80', cx, cy);
+            awardAction(
+              espBootHit ? 30 : 20,
+              espBootHit
+                ? isRu
+                  ? '⚡ ТОЧНЫЙ УДАР ESP32 (+30)!'
+                  : '⚡ ESP32 PRECISION STRIKE (+30)!'
+                : isRu
+                ? '✨ ТОЧНО В ТАКТ (+20)!'
+                : '✨ PERFECT CHIME (+20)!',
+              espBootHit ? '#fde047' : '#4ade80',
+              cx,
+              cy
+            );
           }
         } else {
-          // Aim + Trigger (Camera-Only: Aim + Fist OR Hover Dwell; ESP32: P1 Aims + P2 Presses BOOT!)
+          // Solo Aim + Trigger (Camera-Only: Aim + Fist/Hover Dwell; +ESP32: Aim with 1 hand + instant BOOT blast for +28!)
           if (st.items.length < 3) {
             const pick = cfg.goodItems[Math.floor(Math.random() * cfg.goodItems.length)];
             st.items.push({
@@ -1048,7 +1217,7 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           };
 
           // Draw Aim Reticle
-          ctx.strokeStyle = '#38bdf8';
+          ctx.strokeStyle = hardwareMode === 'camera_esp32' ? '#fde047' : '#38bdf8';
           ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.arc(aimPt.x, aimPt.y, 32, 0, Math.PI * 2);
@@ -1078,7 +1247,15 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
             if (hovering && (fired || it.dwell >= 1)) {
               it.active = false;
               playFireworkBoom();
-              awardAction(18, `${it.emoji} ${it.label || 'BLAST!'}`, '#fde047', it.x, it.y);
+              awardAction(
+                espBootHit ? 28 : 18,
+                espBootHit
+                  ? `⚡ ${it.emoji} ESP32 (+28)!`
+                  : `${it.emoji} ${it.label || '+18!'}`,
+                '#fde047',
+                it.x,
+                it.y
+              );
             }
           }
           st.items = st.items.filter((i: any) => i.active);
@@ -1132,12 +1309,25 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           }
         }
         if (st.manualTrigger || (hardwareMode === 'camera_esp32' && input?.relic?.bootTap)) {
+          const isEspSpark = hardwareMode === 'camera_esp32' && Boolean(input?.relic?.bootTap);
           st.manualTrigger = false;
           const next = st.slots.find((s: any) => !s.lit);
           if (next) {
             next.lit = true;
             playChime(3);
-            awardAction(15, '🏮 Lantern Lit!', '#fde047', next.x, next.y);
+            awardAction(
+              isEspSpark ? 22 : 15,
+              isEspSpark
+                ? isRu
+                  ? '⚡ Фонарь ESP32 (+22)!'
+                  : '⚡ ESP32 Lantern (+22)!'
+                : isRu
+                ? '🏮 Фонарь зажжён!'
+                : '🏮 Lantern Lit!',
+              '#fde047',
+              next.x,
+              next.y
+            );
           }
         }
       }

@@ -49,6 +49,8 @@ interface TraditionSessionProps {
   tradition: TraditionItem;
   players: PlayerProfile[];
   playMode: PlayMode;
+  hardwareMode: InputHardwareMode;
+  onChangeHardwareMode: (mode: InputHardwareMode) => void;
   theme: ThemeMode;
   lang: LanguageCode;
   onFinish: (results?: PlayerResult[], blessingText?: string) => void;
@@ -60,6 +62,8 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
   tradition,
   players,
   playMode,
+  hardwareMode,
+  onChangeHardwareMode,
   theme,
   lang,
   onFinish,
@@ -79,10 +83,6 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
   const canvasCfg = CANVAS_TRADITION_THEMES[tradition.id];
   const turnDurationSec = canvasCfg?.durationSec ?? 35;
 
-  const [hardwareMode, setHardwareMode] = useState<InputHardwareMode>(() => {
-    const saved = localStorage.getItem(HARDWARE_MODE_KEY);
-    return saved === 'camera_esp32' ? 'camera_esp32' : 'camera_only';
-  });
   const [phase, setPhase] = useState<'LOADING' | 'READY' | 'PLAYING' | 'PAUSED' | 'INTERMISSION'>('LOADING');
   const [currentPlayerIdx, setCurrentPlayerIdx] = useState(0);
   const [timeLeft, setTimeLeft] = useState(turnDurationSec);
@@ -116,12 +116,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
   useEffect(() => { timeLeftRef.current = timeLeft; }, [timeLeft]);
 
   const handleSetHardwareMode = (mode: InputHardwareMode) => {
-    setHardwareMode(mode);
-    try {
-      localStorage.setItem(HARDWARE_MODE_KEY, mode);
-    } catch {
-      // ignore storage errors
-    }
+    onChangeHardwareMode(mode);
   };
 
   // Only start ESP32 SSE polling when Camera + ESP32 mode is selected
@@ -507,7 +502,11 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
                 {t.stepUpTogether} {currentPlayer.members.join(' · ')}
               </p>
             ) : (
-              <p className="text-slate-300 text-sm mb-4 max-w-xl">{tradition.description}</p>
+              <p className="text-slate-300 text-sm mb-4 max-w-xl">
+                {hardwareMode === 'camera_esp32'
+                  ? tradition.esp32Description || tradition.description
+                  : tradition.description}
+              </p>
             )}
 
             {cameraError && (

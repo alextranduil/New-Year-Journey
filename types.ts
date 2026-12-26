@@ -99,8 +99,10 @@ export interface TraditionItem {
   title: string;
   icon: string;
   description: string;
+  esp32Description: string;
   mechanic: TraditionMechanic;
   competitiveRule: string;
+  esp32CompetitiveRule: string;
   collaborativeRule: string;
   blessingTemplate: string;
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   CountryTradition,
+  InputHardwareMode,
   LanguageCode,
   PlayMode,
   PlayerProfile,
@@ -33,6 +34,8 @@ import {
   BookOpen,
   Sun,
   Moon,
+  Camera,
+  Cpu,
 } from 'lucide-react';
 import Button from '../components/Button';
 import CountryFlag from '../components/CountryFlag';
@@ -181,6 +184,24 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
     country: CountryTradition;
     tradition: TraditionItem;
   } | null>(null);
+  const [hardwareMode, setHardwareMode] = useState<InputHardwareMode>(() => {
+    try {
+      return localStorage.getItem('nyj_hardware_mode_v1') === 'camera_esp32'
+        ? 'camera_esp32'
+        : 'camera_only';
+    } catch {
+      return 'camera_only';
+    }
+  });
+
+  const handleChangeHardwareMode = (mode: InputHardwareMode) => {
+    setHardwareMode(mode);
+    try {
+      localStorage.setItem('nyj_hardware_mode_v1', mode);
+    } catch {
+      // ignore
+    }
+  };
 
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [regionFilter, setRegionFilter] = useState<string>('ALL');
@@ -1632,53 +1653,112 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                       : 'bg-gradient-to-br from-slate-900 via-[#0f1f3d] to-slate-950 border-sky-500/35'
                   }`}
                 >
-                  <div className="flex items-center gap-4">
-                    <span className="text-5xl shrink-0">{activeTradition.icon}</span>
-                    <div className="min-w-0">
-                      <div
-                        className={`text-xs md:text-sm uppercase tracking-widest font-bold ${
-                          isLight ? 'text-sky-700' : 'text-sky-400'
-                        }`}
-                      >
-                        {t.stepPlayTradition} · {selectedCountry.name}
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      <span className="text-5xl shrink-0">{activeTradition.icon}</span>
+                      <div className="min-w-0">
+                        <div
+                          className={`text-xs md:text-sm uppercase tracking-widest font-bold ${
+                            isLight ? 'text-sky-700' : 'text-sky-400'
+                          }`}
+                        >
+                          {t.stepPlayTradition} · {selectedCountry.name}
+                        </div>
+                        <h3
+                          className={`text-2xl md:text-4xl font-bold leading-tight mt-0.5 ${
+                            isLight ? 'text-slate-900' : 'text-white'
+                          }`}
+                        >
+                          {activeTradition.title}
+                        </h3>
                       </div>
-                      <h3
-                        className={`text-2xl md:text-4xl font-bold leading-tight mt-0.5 ${
-                          isLight ? 'text-slate-900' : 'text-white'
+                    </div>
+
+                    {/* Solo Camera-Only vs Optional +ESP32 Mode Switcher (changes rules & gameplay!) */}
+                    <div
+                      className={`flex items-center p-1 rounded-2xl border text-xs md:text-sm shadow-md ${
+                        isLight
+                          ? 'bg-slate-100 border-slate-300'
+                          : 'bg-slate-950/90 border-slate-700'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleChangeHardwareMode('camera_only')}
+                        className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold transition-all ${
+                          hardwareMode === 'camera_only'
+                            ? 'bg-sky-500 text-slate-950 shadow'
+                            : isLight
+                            ? 'text-slate-600 hover:text-slate-950'
+                            : 'text-slate-300 hover:text-white'
                         }`}
                       >
-                        {activeTradition.title}
-                      </h3>
+                        <Camera size={15} />
+                        <span>{t.cameraOnly}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleChangeHardwareMode('camera_esp32')}
+                        className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold transition-all ${
+                          hardwareMode === 'camera_esp32'
+                            ? 'bg-amber-500 text-slate-950 shadow'
+                            : isLight
+                            ? 'text-slate-600 hover:text-slate-950'
+                            : 'text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        <Cpu size={15} />
+                        <span>{t.plusEsp32}</span>
+                      </button>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    {/* Interactive Controls & Gameplay Instructions */}
+                    {/* Interactive Controls & Gameplay Instructions (switches live with Camera-Only vs +ESP32) */}
                     <div
-                      className={`border rounded-2xl p-5 md:p-6 ${
-                        isLight
+                      className={`border rounded-2xl p-5 md:p-6 transition-colors ${
+                        hardwareMode === 'camera_esp32'
+                          ? isLight
+                            ? 'bg-amber-50/75 border-amber-300'
+                            : 'bg-amber-950/25 border-amber-500/40'
+                          : isLight
                           ? 'bg-sky-50/70 border-sky-200'
                           : 'bg-slate-950/75 border-slate-800'
                       }`}
                     >
                       <div
                         className={`text-xs md:text-sm uppercase tracking-wider font-bold mb-2 flex items-center gap-2 ${
-                          isLight ? 'text-sky-700' : 'text-sky-400'
+                          hardwareMode === 'camera_esp32'
+                            ? isLight
+                              ? 'text-amber-700'
+                              : 'text-amber-400'
+                            : isLight
+                            ? 'text-sky-700'
+                            : 'text-sky-400'
                         }`}
                       >
-                        <Sparkles size={16} />
-                        <span>{t.howWePlay}</span>
+                        {hardwareMode === 'camera_esp32' ? (
+                          <Cpu size={16} />
+                        ) : (
+                          <Camera size={16} />
+                        )}
+                        <span>
+                          {t.howWePlay} ·{' '}
+                          {hardwareMode === 'camera_esp32' ? t.plusEsp32 : t.cameraOnly}
+                        </span>
                       </div>
                       <p
                         className={`text-base md:text-xl leading-relaxed ${
                           isLight ? 'text-slate-800' : 'text-slate-100'
                         }`}
                       >
-                        {activeTradition.description}
+                        {hardwareMode === 'camera_esp32'
+                          ? activeTradition.esp32Description || activeTradition.description
+                          : activeTradition.description}
                       </p>
                     </div>
 
-                    {/* Active Mode Rules Banner */}
+                    {/* Active Mode Rules Banner (switches live with Camera-Only vs +ESP32) */}
                     <div
                       className={`rounded-2xl p-5 md:p-6 border ${
                         playMode === 'competitive'
@@ -1698,7 +1778,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                         {playMode === 'competitive' ? (
                           <>
                             <Trophy size={16} className={isLight ? 'text-amber-600' : 'text-amber-400'} />
-                            <span>{t.competitiveRulesTitle}</span>
+                            <span>
+                              {t.competitiveRulesTitle}
+                              {hardwareMode === 'camera_esp32' ? ` (${t.plusEsp32})` : ''}
+                            </span>
                           </>
                         ) : playMode === 'team_coop' ? (
                           <>
@@ -1715,6 +1798,8 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                       <p className="text-base md:text-xl leading-relaxed opacity-95">
                         {playMode === 'collaborative'
                           ? activeTradition.collaborativeRule
+                          : hardwareMode === 'camera_esp32'
+                          ? activeTradition.esp32CompetitiveRule || activeTradition.competitiveRule
                           : activeTradition.competitiveRule}
                       </p>
                     </div>
@@ -1788,6 +1873,8 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           tradition={activeSession.tradition}
           players={players}
           playMode={playMode}
+          hardwareMode={hardwareMode}
+          onChangeHardwareMode={handleChangeHardwareMode}
           theme={theme}
           lang={lang}
           onFinish={handleSessionFinished}

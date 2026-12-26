@@ -36,12 +36,12 @@ const TURN_EATING_RU: Record<
     pieceName: 'Пельмень',
     treasureName: 'Золотая монетка удачи',
   },
-  usa_hoppin_john: {
+  us_hoppin_john: {
     platterTitle: 'Горшочек удачи Хоппин-Джон',
     pieceName: 'Порция',
     treasureName: 'Счастливый пенни',
   },
-  uzbekistan_sumalak: {
+  uzbekistan_sumalak_stir: {
     platterTitle: 'Казан праздничного Сумаляка',
     pieceName: 'Пиала',
     treasureName: 'Счастливый орешек',
