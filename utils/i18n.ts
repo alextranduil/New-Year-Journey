@@ -65,7 +65,6 @@ export interface UiStrings {
   stepExactTradition: string;
   stepPlayTradition: string;
   howPeopleCelebrate: string;
-  realLifeTip: string;
   chooseTradition: string;
   separateTraditions: string;
   signatureTradition: string;
@@ -211,7 +210,6 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     stepExactTradition: '2. Exact Tradition',
     stepPlayTradition: '3. Play Tradition',
     howPeopleCelebrate: 'How People Celebrate New Year in',
-    realLifeTip: 'Real-Life Custom Tip',
     chooseTradition: 'Choose a Tradition',
     separateTraditions: 'Separate Traditions',
     signatureTradition: 'Signature New Year Tradition',
@@ -352,7 +350,6 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     stepExactTradition: '2. Традиция',
     stepPlayTradition: '3. Играть',
     howPeopleCelebrate: 'Как встречают Новый год в стране:',
-    realLifeTip: 'Совет — как попробовать в жизни',
     chooseTradition: 'Выберите традицию',
     separateTraditions: 'отдельные традиции',
     signatureTradition: 'Главная новогодняя традиция',

@@ -1516,7 +1516,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             {/* STEP 1: WORDS ABOUT THE COUNTRY & CHOOSE SEPARATE TRADITION */}
             {modalStep === 'COUNTRY' && (
               <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* Left Column: Rich Story About the Country + Real-Life Tip */}
+                {/* Left Column: Rich Story About the Country */}
                 <div className="lg:col-span-7 space-y-5">
                   <div
                     className={`border rounded-3xl p-6 md:p-8 shadow-xl ${
@@ -1541,29 +1541,6 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                       }`}
                     >
                       {selectedCountry.aboutCountry}
-                    </p>
-                  </div>
-
-                  <div
-                    className={`border rounded-2xl p-5 md:p-6 ${
-                      isLight
-                        ? 'bg-amber-50/75 border-amber-200'
-                        : 'bg-slate-900/60 border-slate-800'
-                    }`}
-                  >
-                    <div
-                      className={`text-xs uppercase tracking-widest font-bold mb-1.5 ${
-                        isLight ? 'text-amber-700' : 'text-amber-400'
-                      }`}
-                    >
-                      {t.realLifeTip}
-                    </div>
-                    <p
-                      className={`text-sm md:text-base leading-relaxed ${
-                        isLight ? 'text-slate-700' : 'text-slate-300'
-                      }`}
-                    >
-                      {selectedCountry.tryItYourself}
                     </p>
                   </div>
                 </div>

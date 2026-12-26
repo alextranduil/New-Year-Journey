@@ -117,7 +117,6 @@ export interface CountryTradition {
   lng: number;
   celebrationDate: string;
   aboutCountry: string;
-  tryItYourself: string;
   traditions: TraditionItem[];
 }
 
