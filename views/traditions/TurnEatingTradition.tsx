@@ -60,6 +60,7 @@ interface TurnEatingTraditionProps {
   players: PlayerProfile[];
   playMode: PlayMode;
   hardwareMode: InputHardwareMode;
+  arBgEnabled: boolean;
   theme: ThemeMode;
   lang: LanguageCode;
   isPaused: boolean;
@@ -90,6 +91,7 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
   players,
   playMode,
   hardwareMode,
+  arBgEnabled,
   theme,
   lang,
   isPaused,
@@ -410,9 +412,13 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
 
   return (
     <div
-      className="w-full h-full flex flex-col items-center justify-center px-6 md:px-14 py-20 overflow-y-auto"
+      className={`w-full h-full flex flex-col items-center ${
+        arBgEnabled && step === 'EAT' ? 'justify-end pb-8' : 'justify-center'
+      } px-6 md:px-14 py-20 overflow-y-auto`}
       style={{
-        background: isLight
+        background: arBgEnabled
+          ? 'linear-gradient(180deg, rgba(2,6,23,0.58) 0%, rgba(2,6,23,0.18) 45%, rgba(2,6,23,0.68) 100%)'
+          : isLight
           ? 'linear-gradient(160deg, #fffbeb 0%, #fef3c7 50%, #e0f2fe 100%)'
           : `linear-gradient(160deg, ${cfg.bgGradient[0]} 0%, ${cfg.bgGradient[1]} 100%)`,
       }}
@@ -549,8 +555,10 @@ const TurnEatingTradition: React.FC<TurnEatingTraditionProps> = ({
 
           {/* Animated Piece shrinking with each bite */}
           <div
-            className={`mx-auto p-8 rounded-3xl border shadow-2xl space-y-5 ${
-              isLight
+            className={`mx-auto ${arBgEnabled ? 'p-5 backdrop-blur-md' : 'p-8'} rounded-3xl border shadow-2xl space-y-4 ${
+              arBgEnabled
+                ? 'bg-slate-950/65 border-amber-400/60 text-white'
+                : isLight
                 ? 'bg-white border-amber-300'
                 : 'bg-slate-950/75 border-amber-500/40'
             }`}

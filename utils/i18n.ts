@@ -96,6 +96,8 @@ export interface UiStrings {
   progressLabel: string;
   cameraOnly: string;
   plusEsp32: string;
+  arCameraLabel: string;
+  classicBgLabel: string;
   finishBtn: string;
   preparingScanner: string;
   nextTurn: string;
@@ -237,6 +239,8 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     progressLabel: 'Progress',
     cameraOnly: 'Camera Only',
     plusEsp32: '+ ESP32',
+    arCameraLabel: 'AR Cam',
+    classicBgLabel: 'Classic',
     finishBtn: 'Finish',
     preparingScanner: 'Preparing Tradition Scanner...',
     nextTurn: 'Next Turn!',
@@ -374,6 +378,8 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     progressLabel: 'Прогресс',
     cameraOnly: 'Только камера',
     plusEsp32: '+ ESP32',
+    arCameraLabel: 'AR Камера',
+    classicBgLabel: 'Классика',
     finishBtn: 'Завершить',
     preparingScanner: 'Запуск сканера традиции...',
     nextTurn: 'Следующий ход!',

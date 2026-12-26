@@ -26,6 +26,7 @@ interface CanvasTraditionEngineProps {
   tradition: TraditionItem;
   playMode: PlayMode;
   hardwareMode: InputHardwareMode;
+  arBgEnabled: boolean;
   lang: LanguageCode;
   isPaused: boolean;
   detectedInputRef: React.MutableRefObject<DetectedInput | null>;
@@ -55,6 +56,7 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
   tradition,
   playMode,
   hardwareMode,
+  arBgEnabled,
   lang,
   isPaused,
   detectedInputRef,
@@ -175,15 +177,40 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
 
     let rafId = 0;
 
-    const getHandsScreen = (w: number, h: number, input: DetectedInput | null) => {
+    const getCoverTransform = (w: number, h: number, video: HTMLVideoElement | null) => {
+      if (arBgEnabled && video && video.videoWidth > 0 && video.videoHeight > 0) {
+        const scale = Math.max(w / video.videoWidth, h / video.videoHeight);
+        const drawW = video.videoWidth * scale;
+        const drawH = video.videoHeight * scale;
+        const offsetX = (w - drawW) / 2;
+        const offsetY = (h - drawH) / 2;
+        return { drawW, drawH, offsetX, offsetY, hasLiveCam: true };
+      }
+      return { drawW: w, drawH: h, offsetX: 0, offsetY: 0, hasLiveCam: false };
+    };
+
+    const mapCamPt = (
+      nx: number,
+      ny: number,
+      tr: { drawW: number; drawH: number; offsetX: number; offsetY: number }
+    ) => ({
+      x: tr.offsetX + (1 - nx) * tr.drawW,
+      y: tr.offsetY + ny * tr.drawH,
+    });
+
+    const getHandsScreen = (
+      tr: { drawW: number; drawH: number; offsetX: number; offsetY: number },
+      input: DetectedInput | null
+    ) => {
       const pts: { x: number; y: number; gesture: GestureType }[] = [];
       if (input?.landmarks && input.landmarks.length > 0) {
         input.landmarks.forEach((hand: any[], idx: number) => {
           const tip = hand[8] || hand[9] || hand[0];
           if (tip) {
+            const pt = mapCamPt(tip.x, tip.y, tr);
             pts.push({
-              x: (1 - tip.x) * w,
-              y: tip.y * h,
+              x: pt.x,
+              y: pt.y,
               gesture: input.gestures?.[idx] || GestureType.NONE,
             });
           }
@@ -195,7 +222,8 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
           for (const wristIdx of [15, 16]) {
             const p = pose[wristIdx];
             if (p && (p.visibility ?? 1) > 0.45) {
-              pts.push({ x: (1 - p.x) * w, y: p.y * h, gesture: GestureType.OPEN_PALM });
+              const pt = mapCamPt(p.x, p.y, tr);
+              pts.push({ x: pt.x, y: pt.y, gesture: GestureType.OPEN_PALM });
             }
           }
         });
@@ -373,7 +401,8 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
       canvas.height = window.innerHeight;
       const w = canvas.width;
       const h = canvas.height;
-      const padX = w * 0.15;
+      const camTr = getCoverTransform(w, h, videoElement);
+      const padX = camTr.hasLiveCam ? w * 0.06 : w * 0.15;
       const playW = w - padX * 2;
       const st = stateRef.current;
 
@@ -384,20 +413,90 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
 
       st.frame++;
 
-      // Background Gradient
-      const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, cfg.bgTop);
-      bg.addColorStop(1, cfg.bgBottom);
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-
-      // Play Zone Subtle Frame
-      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(padX, 82, playW, h - 135);
-
       const input = detectedInputRef.current;
-      const hands = getHandsScreen(w, h, input);
+
+      // Full-Screen Mirrored AR Camera Background (pixel-perfect aspect-ratio cover!)
+      if (camTr.hasLiveCam && videoElement) {
+        ctx.save();
+        ctx.translate(camTr.offsetX + camTr.drawW, camTr.offsetY);
+        ctx.scale(-1, 1);
+        ctx.drawImage(videoElement, 0, 0, camTr.drawW, camTr.drawH);
+        ctx.restore();
+
+        // Subtle themed atmospheric wash + top/bottom dark vignette for crisp game readability
+        ctx.save();
+        ctx.globalAlpha = 0.28;
+        const themeWash = ctx.createLinearGradient(0, 0, 0, h);
+        themeWash.addColorStop(0, cfg.bgTop);
+        themeWash.addColorStop(1, cfg.bgBottom);
+        ctx.fillStyle = themeWash;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+
+        const scrim = ctx.createLinearGradient(0, 0, 0, h);
+        scrim.addColorStop(0, 'rgba(2, 6, 23, 0.72)');
+        scrim.addColorStop(0.22, 'rgba(2, 6, 23, 0.14)');
+        scrim.addColorStop(0.78, 'rgba(2, 6, 23, 0.16)');
+        scrim.addColorStop(1, 'rgba(2, 6, 23, 0.72)');
+        ctx.fillStyle = scrim;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle live AR laser sweep
+        const scanY = (performance.now() * 0.11) % h;
+        const laser = ctx.createLinearGradient(0, scanY - 10, 0, scanY + 10);
+        laser.addColorStop(0, 'rgba(56, 189, 248, 0)');
+        laser.addColorStop(0.5, 'rgba(56, 189, 248, 0.22)');
+        laser.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = laser;
+        ctx.fillRect(0, scanY - 10, w, 20);
+
+        // AR Full-Body Skeleton Overlay locked 1:1 onto player's real body
+        if (input?.poses && input.poses.length > 0) {
+          const pose = input.poses[0];
+          ctx.save();
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
+          ctx.lineWidth = 3;
+          for (const [a, b] of POSE_EDGES) {
+            const pa = pose[a];
+            const pb = pose[b];
+            if (pa && pb && (pa.visibility ?? 1) > 0.35 && (pb.visibility ?? 1) > 0.35) {
+              const p1 = mapCamPt(pa.x, pa.y, camTr);
+              const p2 = mapCamPt(pb.x, pb.y, camTr);
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        // AR Mouth Tracking Ring right over player's real mouth
+        if (input?.faceLandmarks?.[13]) {
+          const lip = mapCamPt(input.faceLandmarks[13].x, input.faceLandmarks[13].y, camTr);
+          ctx.save();
+          ctx.strokeStyle = input.mouthOpen ? '#4ade80' : 'rgba(251, 191, 36, 0.7)';
+          ctx.lineWidth = input.mouthOpen ? 4 : 2;
+          ctx.beginPath();
+          ctx.arc(lip.x, lip.y, input.mouthOpen ? 26 : 16, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      } else {
+        // Classic Gradient Background
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, cfg.bgTop);
+        bg.addColorStop(1, cfg.bgBottom);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Play Zone Subtle Frame
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(padX, 82, playW, h - 135);
+      }
+
+      const hands = getHandsScreen(camTr, input);
       const mouthOpen = Boolean(input?.mouthOpen);
       const mouthChewFinished = !mouthOpen && st.wasMouthOpen;
       st.wasMouthOpen = mouthOpen;
@@ -536,8 +635,12 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
       // 2. ITALY LENTILS / ESTONIA 7 LUCKY BITES (+ ANCESTOR PLATE)
       // ==========================================================
       else if (mode === 'italy_lentils' || mode === 'estonia_stop_ancestor') {
-        const playerX = padX + (0.5 + (input?.headX ?? 0) * 0.45) * playW;
-        const playerY = h - 135;
+        const lipPt =
+          camTr.hasLiveCam && input?.faceLandmarks?.[13]
+            ? mapCamPt(input.faceLandmarks[13].x, input.faceLandmarks[13].y, camTr)
+            : null;
+        const playerX = lipPt ? lipPt.x : padX + (0.5 + (input?.headX ?? 0) * 0.45) * playW;
+        const playerY = lipPt ? lipPt.y : h - 135;
 
         if (mode === 'estonia_stop_ancestor') {
           const ancestorPhase = st.doneCount >= st.goal;
@@ -581,9 +684,20 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
             Boolean(st.manualTrigger);
           if (st.manualTrigger) st.manualTrigger = false;
 
-          ctx.font = '64px Arial';
-          ctx.textAlign = 'center';
-          ctx.fillText(eatActive ? '😮' : '😐', playerX, playerY);
+          if (!lipPt) {
+            ctx.font = '64px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(eatActive ? '😮' : '😐', playerX, playerY);
+          } else {
+            // Subtle AR catch halo right around your real open mouth!
+            ctx.save();
+            ctx.strokeStyle = eatActive ? '#4ade80' : 'rgba(251, 191, 36, 0.75)';
+            ctx.lineWidth = eatActive ? 5 : 2.5;
+            ctx.beginPath();
+            ctx.arc(playerX, playerY, eatActive ? 42 : 24, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
 
           for (const it of st.items) {
             if (!it.active) continue;
@@ -800,17 +914,17 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
       // 5. FULL-BODY DODGE RUN (COLOMBIA SUITCASE / NETHERLANDS PLUNGE)
       // ==========================================================
       else if (mode === 'dodge_run') {
-        // Track body center X (pose hips/shoulders OR headX OR hand X)
+        // Track body center X mapped 1:1 onto AR camera frame!
         const pose = input?.poses?.[0];
         let targetX = st.playerX;
         if (pose?.[11] && pose?.[12]) {
-          targetX = 1 - (pose[11].x + pose[12].x) / 2;
+          targetX = mapCamPt((pose[11].x + pose[12].x) / 2, 0.5, camTr).x / w;
         } else if (input?.faceLandmarks?.[1]) {
-          targetX = 1 - input.faceLandmarks[1].x;
+          targetX = mapCamPt(input.faceLandmarks[1].x, 0.5, camTr).x / w;
         } else if (hands[0]) {
           targetX = hands[0].x / w;
         }
-        st.playerX += (Math.max(0.18, Math.min(0.82, targetX)) - st.playerX) * 0.2;
+        st.playerX += (Math.max(0.08, Math.min(0.92, targetX)) - st.playerX) * 0.22;
         const px = st.playerX * w;
         const py = h - 125;
 
@@ -1378,15 +1492,19 @@ const CanvasTraditionEngine: React.FC<CanvasTraditionEngineProps> = ({
         ctx.restore();
       }
 
-      // PIP Camera строго in right 15% margin (with skeleton/hand/mouth scan lines!)
-      drawPipCamera(ctx, w, h, videoElement, input);
+      // Draw corner PIP Camera only when Classic background mode is selected
+      if (!arBgEnabled) {
+        drawPipCamera(ctx, w, h, videoElement, input);
+      } else {
+        pipRectRef.current = null;
+      }
 
       rafId = requestAnimationFrame(render);
     };
 
     rafId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafId);
-  }, [tradition.id, playMode, hardwareMode, lang, isPaused]);
+  }, [tradition.id, playMode, hardwareMode, arBgEnabled, lang, isPaused]);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = pipRectRef.current;
