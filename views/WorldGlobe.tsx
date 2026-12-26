@@ -910,6 +910,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
               <Trophy size={13} />
               <span>{t.modeCompetitiveShort}</span>
             </button>
+            {/* Temporarily commented out — Team Co-op & Info / Fun modes
             <button
               onClick={() => onChangeMode('team_coop')}
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full font-bold transition-all ${
@@ -938,6 +939,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
               <Sparkles size={13} />
               <span>{t.modeInfoShort}</span>
             </button>
+            */}
           </div>
 
           {/* Allow Replay Completed Toggle */}

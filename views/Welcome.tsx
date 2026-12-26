@@ -118,8 +118,8 @@ const Welcome: React.FC<WelcomeProps> = ({
           {t.welcomeSubtitle}
         </p>
 
-        {/* 3 Play Modes */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5 text-left">
+        {/* Play Mode — Competitive active for now (Team Co-op & Collaborative/Info temporarily commented out) */}
+        <div className="grid grid-cols-1 max-w-md mx-auto gap-3 mb-5 text-left">
           <button
             type="button"
             onClick={() => onSelectMode('competitive')}
@@ -153,6 +153,7 @@ const Welcome: React.FC<WelcomeProps> = ({
             </p>
           </button>
 
+          {/* Temporarily commented out — Team Co-op (2-3) Mode
           <button
             type="button"
             onClick={() => onSelectMode('team_coop')}
@@ -185,7 +186,9 @@ const Welcome: React.FC<WelcomeProps> = ({
               {t.modeTeamDesc}
             </p>
           </button>
+          */}
 
+          {/* Temporarily commented out — Collaborative / Info Mode
           <button
             type="button"
             onClick={() => onSelectMode('collaborative')}
@@ -218,6 +221,7 @@ const Welcome: React.FC<WelcomeProps> = ({
               {t.modeInfoDesc}
             </p>
           </button>
+          */}
         </div>
 
         {/* Allow Replay Completed Countries Toggle */}
