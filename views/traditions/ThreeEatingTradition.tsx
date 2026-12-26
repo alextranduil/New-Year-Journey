@@ -1156,22 +1156,29 @@ const ThreeEatingTradition: React.FC<ThreeEatingTraditionProps> = ({
 
         if (m.visible) {
           if (isCake) {
-            // Slide carved slice outward & lift slightly once cut!
+            // Free-choice highlight: hovered slice lifts slightly during CUT_OR_PICK; carved slice slides out on GRAB_SLICE!
             const midA = (i + 0.5) * wedgeAngle;
-            const slideDist = i === activeIdx && curStage === 'GRAB_SLICE' ? 0.65 : 0;
+            const slideDist =
+              i === activeIdx && curStage === 'GRAB_SLICE'
+                ? 0.68
+                : i === activeIdx && curStage === 'CUT_OR_PICK'
+                ? 0.14
+                : 0;
             const liftY =
               i === activeIdx && curStage === 'GRAB_SLICE'
-                ? 0.22 + Math.sin(elapsed * 5) * 0.06
+                ? 0.24 + Math.sin(elapsed * 5) * 0.06
+                : i === activeIdx && curStage === 'CUT_OR_PICK'
+                ? 0.12 + Math.sin(elapsed * 4) * 0.03
                 : 0;
             m.position.lerp(
               new THREE.Vector3(Math.cos(midA) * slideDist, liftY, -Math.sin(midA) * slideDist),
-              0.15
+              0.18
             );
           } else {
             const base = pieceHomePos[i];
             const bob =
               i === activeIdx && (curStage === 'CUT_OR_PICK' || curStage === 'GRAB_SLICE')
-                ? Math.sin(elapsed * 5) * 0.08
+                ? Math.sin(elapsed * 5) * 0.1
                 : 0;
             m.position.set(base.x, base.y + bob, base.z);
           }
@@ -1235,16 +1242,36 @@ const ThreeEatingTradition: React.FC<ThreeEatingTraditionProps> = ({
         const sliceCenterWorld = new THREE.Vector3(0, -1.35, 0.2);
 
         if (isCake) {
-          // Show animated glowing Cut Guide Line along the active cake wedge!
+          // FREE-CHOICE PIE SLICING: Let player aim knife over ANY available slice on the 3D pie!
+          if (hasSmoothHand && cutProgRef.current < 0.28) {
+            const localPt = tableGroup.worldToLocal(smoothHand.clone());
+            const distR = Math.hypot(localPt.x, localPt.z);
+            if (distR > 0.25 && distR < 2.4) {
+              let angle = Math.atan2(-localPt.z, localPt.x);
+              if (angle < 0) angle += Math.PI * 2;
+              const hoveredIdx = Math.floor(angle / wedgeAngle) % totalPieces;
+              if (
+                piecesRef.current[hoveredIdx] &&
+                piecesRef.current[hoveredIdx].eatenByPlayerId === null &&
+                hoveredIdx !== activeSliceRef.current
+              ) {
+                activeSliceRef.current = hoveredIdx;
+                setActiveSliceIdx(hoveredIdx);
+              }
+            }
+          }
+
+          // Show animated glowing Cut Guide Line along the player's CHOSEN cake wedge!
+          const chosenIdx = activeSliceRef.current;
           cutGuideGroup.visible = true;
-          const targetAngle = activeIdx * wedgeAngle;
+          const targetAngle = chosenIdx * wedgeAngle;
           cutGuideGroup.rotation.y = targetAngle;
           cutRingGlow.position.x = 0.25 + ((elapsed * 1.1) % 1.35);
 
-          // Detect knife slicing through the 3D cake!
+          // Detect knife slicing through the player's chosen 3D cake wedge!
           const handSpeed = smoothHand.distanceTo(prevHand);
-          const overCake = smoothHand.distanceTo(sliceCenterWorld) < 1.95;
-          if (hasSmoothHand && overCake && (handSpeed > 0.018 || isPinchOrFist)) {
+          const overCake = smoothHand.distanceTo(sliceCenterWorld) < 2.15;
+          if (hasSmoothHand && overCake && (handSpeed > 0.016 || isPinchOrFist)) {
             cutProgRef.current = Math.min(1, cutProgRef.current + Math.max(0.025, handSpeed * 0.42));
             setCutProgress(cutProgRef.current);
             if (Math.random() < 0.35) {
@@ -1281,19 +1308,24 @@ const ThreeEatingTradition: React.FC<ThreeEatingTraditionProps> = ({
           }
         }
       } else if (curStage === 'GRAB_SLICE') {
-        // Cake slice has slid out! Put knife down & highlight the carved 3D slice to pick up!
+        // Player's chosen cake slice has slid out! Put knife down & highlight THAT exact 3D slice!
         toolMesh.position.lerp(toolHomeWorld, 0.14);
         cutGuideGroup.visible = false;
         carriedPieceGroup.visible = false;
         revealCoin.visible = false;
 
-        const targetWedgeWorld = new THREE.Vector3();
         const midA = (activeIdx + 0.5) * wedgeAngle;
-        targetWedgeWorld.set(Math.cos(midA) * 1.1, -1.35, 0.5);
+        const localWedgeCenter = new THREE.Vector3(
+          Math.cos(midA) * 1.45,
+          0.45,
+          -Math.sin(midA) * 1.45
+        );
+        const targetWedgeWorld = tableGroup.localToWorld(localWedgeCenter.clone());
+        targetWedgeWorld.z = 0.52;
 
         toolGrabRing.visible = true;
         toolGrabRing.position.copy(targetWedgeWorld);
-        toolGrabRing.scale.setScalar(pulse * 0.9);
+        toolGrabRing.scale.setScalar(pulse * 0.85);
 
         if (hasSmoothHand && smoothHand.distanceTo(targetWedgeWorld) < 1.45) {
           sliceGrabDwell += dt * (isPinchOrFist ? 3.5 : 1.9);
@@ -1463,12 +1495,12 @@ const ThreeEatingTradition: React.FC<ThreeEatingTraditionProps> = ({
     if (stage === 'CUT_OR_PICK') {
       if (isCake) {
         return isRu
-          ? `2. Проведите 3D-Ножом по светящейся линии, чтобы отрезать кусочек! (${Math.round(cutProgress * 100)}%)`
-          : `2. Swipe the 3D Knife across the glowing line to cut your slice! (${Math.round(cutProgress * 100)}%)`;
+          ? `2. Выберите ЛЮБОЙ кусочек (#${activeSliceIdx + 1}) и отрежьте его 3D-Ножом! (${Math.round(cutProgress * 100)}%)`
+          : `2. Aim at ANY slice you want (#${activeSliceIdx + 1}) & swipe 3D Knife to cut! (${Math.round(cutProgress * 100)}%)`;
       }
       return isRu
-        ? `2. Выберите и зачерпните свой ${cfg.pieceName.toLowerCase()}! (${Math.round(cutProgress * 100)}%)`
-        : `2. Scoop / pick your 3D ${cfg.pieceName.toLowerCase()} from the dish! (${Math.round(cutProgress * 100)}%)`;
+        ? `2. Выберите ЛЮБОЙ ${cfg.pieceName.toLowerCase()} (#${activeSliceIdx + 1}) и зачерпните! (${Math.round(cutProgress * 100)}%)`
+        : `2. Pick ANY 3D ${cfg.pieceName.toLowerCase()} you want (#${activeSliceIdx + 1})! (${Math.round(cutProgress * 100)}%)`;
     }
     if (stage === 'GRAB_SLICE') {
       return isRu

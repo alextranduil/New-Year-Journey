@@ -24,6 +24,7 @@ import {
 import { isSoundMuted, setSoundMuted, playChime, playFireworkBoom } from '../services/soundService';
 import { CANVAS_TRADITION_THEMES } from './traditions/traditionConfigs';
 import ThreeEatingTradition from './traditions/ThreeEatingTradition';
+import ThreeSpainGrapes from './traditions/ThreeSpainGrapes';
 import CanvasTraditionEngine from './traditions/CanvasTraditionEngine';
 import CountryFlag from '../components/CountryFlag';
 import Button from '../components/Button';
@@ -74,6 +75,8 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
   const isTurnEating =
     tradition.mechanic === 'vasilopita_coin_bread' ||
     tradition.mechanic === 'turn_mouth_surprise';
+  const isThreeSpain = tradition.id === 'spain_twelve_grapes';
+  const usesThreeOverlayVideo = isTurnEating || isThreeSpain;
   const isScoredMode = playMode !== 'collaborative';
   const activePlayers =
     players.length > 0
@@ -221,13 +224,13 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
     }
   };
 
-  // Re-attach live stream to TurnEating AR/PIP video element when entering PLAYING or toggling AR bg
+  // Re-attach live stream to Three.js AR/PIP video element when entering PLAYING or toggling AR bg
   useEffect(() => {
-    if (phase === 'PLAYING' && isTurnEating && pipVideoRef.current && streamRef.current) {
+    if (phase === 'PLAYING' && usesThreeOverlayVideo && pipVideoRef.current && streamRef.current) {
       pipVideoRef.current.srcObject = streamRef.current;
       pipVideoRef.current.play().catch(() => {});
     }
-  }, [phase, isTurnEating, arBgEnabled]);
+  }, [phase, usesThreeOverlayVideo, arBgEnabled]);
 
   // Vision init & detection loop
   useEffect(() => {
@@ -667,7 +670,52 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
           </>
         )}
 
-        {(phase === 'PLAYING' || phase === 'PAUSED') && !isTurnEating && (
+        {(phase === 'PLAYING' || phase === 'PAUSED') && isThreeSpain && (
+          <>
+            {arBgEnabled && (
+              <video
+                ref={pipVideoRef}
+                className="fixed inset-0 w-full h-full object-cover -scale-x-100 z-0 pointer-events-none"
+                playsInline
+                muted
+              />
+            )}
+            <div className="relative z-10 w-full h-full">
+              <ThreeSpainGrapes
+                key={`${tradition.id}-${currentPlayerIdx}`}
+                country={country}
+                tradition={tradition}
+                playMode={playMode}
+                arBgEnabled={arBgEnabled}
+                lang={lang}
+                isPaused={phase === 'PAUSED'}
+                detectedInputRef={detectedRef}
+                videoElement={videoRef.current}
+                onScore={(pts) => {
+                  setScores((prev) => {
+                    const next = [...prev];
+                    next[currentPlayerIdx] = (next[currentPlayerIdx] || 0) + pts;
+                    return next;
+                  });
+                }}
+                onProgress={(done, goal) => setProgress({ done, goal })}
+                onGoalComplete={() => handleCanvasTurnComplete(true)}
+              />
+            </div>
+            {!arBgEnabled && (
+              <div className="fixed top-20 right-3 z-40 w-[14%] min-w-[140px] max-w-[220px] rounded-xl overflow-hidden border-2 border-amber-400 shadow-xl bg-black">
+                <video
+                  ref={pipVideoRef}
+                  className="w-full h-auto block -scale-x-100"
+                  playsInline
+                  muted
+                />
+              </div>
+            )}
+          </>
+        )}
+
+        {(phase === 'PLAYING' || phase === 'PAUSED') && !isTurnEating && !isThreeSpain && (
           <CanvasTraditionEngine
             key={`${tradition.id}-${currentPlayerIdx}`}
             country={country}
