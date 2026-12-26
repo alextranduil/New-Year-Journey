@@ -340,6 +340,119 @@ function createGoldCoinMesh(): THREE.Group {
   return g;
 }
 
+// Build an expressive live 3D Animated Mouth that mirrors the player's real face 1:1!
+interface LiveMouthRig {
+  group: THREE.Group;
+  upperLipGroup: THREE.Group;
+  lowerLipGroup: THREE.Group;
+  cavity: THREE.Mesh;
+  tongue: THREE.Mesh;
+  halo: THREE.Mesh;
+  upperLipMat: THREE.MeshStandardMaterial;
+  lowerLipMat: THREE.MeshStandardMaterial;
+  haloMat: THREE.MeshBasicMaterial;
+}
+
+function createLiveMouthRig(): LiveMouthRig {
+  const group = new THREE.Group();
+
+  // Inner dark mouth cavity (scales vertically 1:1 with player's jaw openness)
+  const cavity = new THREE.Mesh(
+    new THREE.SphereGeometry(0.48, 20, 14),
+    new THREE.MeshStandardMaterial({ color: 0x2b0710, roughness: 0.9 })
+  );
+  cavity.scale.set(1.0, 0.05, 0.25);
+  cavity.position.z = -0.14;
+  group.add(cavity);
+
+  // Cute pink 3D tongue peeking inside when mouth opens wide
+  const tongue = new THREE.Mesh(
+    new THREE.SphereGeometry(0.28, 16, 12),
+    new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.55 })
+  );
+  tongue.scale.set(1.05, 0.35, 0.4);
+  tongue.position.set(0, -0.14, -0.05);
+  tongue.visible = false;
+  group.add(tongue);
+
+  // Upper Lip + Upper White Teeth
+  const upperLipGroup = new THREE.Group();
+  const upperLipMat = new THREE.MeshStandardMaterial({
+    color: 0xe11d48,
+    roughness: 0.35,
+    metalness: 0.05,
+    emissive: 0x4c0519,
+    emissiveIntensity: 0.25,
+  });
+  const upperCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.54, 0.0, 0),
+    new THREE.Vector3(-0.24, 0.14, 0.06),
+    new THREE.Vector3(0.0, 0.08, 0.09),
+    new THREE.Vector3(0.24, 0.14, 0.06),
+    new THREE.Vector3(0.54, 0.0, 0),
+  ]);
+  const upperLipMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(upperCurve, 24, 0.068, 10, false),
+    upperLipMat
+  );
+  upperLipGroup.add(upperLipMesh);
+
+  const teethMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.15,
+    metalness: 0.05,
+    emissive: 0xe2e8f0,
+    emissiveIntensity: 0.15,
+  });
+  const upperTeeth = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.11, 0.08), teethMat);
+  upperTeeth.position.set(0, -0.02, -0.02);
+  upperLipGroup.add(upperTeeth);
+  group.add(upperLipGroup);
+
+  // Lower Lip + Lower White Teeth
+  const lowerLipGroup = new THREE.Group();
+  const lowerLipMat = upperLipMat.clone();
+  const lowerCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.52, 0.0, 0),
+    new THREE.Vector3(-0.24, -0.13, 0.05),
+    new THREE.Vector3(0.0, -0.16, 0.08),
+    new THREE.Vector3(0.24, -0.13, 0.05),
+    new THREE.Vector3(0.52, 0.0, 0),
+  ]);
+  const lowerLipMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(lowerCurve, 24, 0.072, 10, false),
+    lowerLipMat
+  );
+  lowerLipGroup.add(lowerLipMesh);
+
+  const lowerTeeth = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 0.08), teethMat);
+  lowerTeeth.position.set(0, 0.02, -0.02);
+  lowerLipGroup.add(lowerTeeth);
+  group.add(lowerLipGroup);
+
+  // Subtle glowing target ring around the live 3D mouth
+  const haloMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.85,
+  });
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.038, 10, 36), haloMat);
+  halo.position.z = -0.08;
+  group.add(halo);
+
+  return {
+    group,
+    upperLipGroup,
+    lowerLipGroup,
+    cavity,
+    tongue,
+    halo,
+    upperLipMat,
+    lowerLipMat,
+    haloMat,
+  };
+}
+
 const ThreeEatingTradition: React.FC<ThreeEatingTraditionProps> = ({
   country,
   tradition,
@@ -786,6 +899,11 @@ const ThreeEatingTradition: React.FC<ThreeEatingTraditionProps> = ({
     handCursorGroup.visible = false;
     scene.add(handCursorGroup);
 
+    // Live 1:1 3D Animated Mouth locked onto Player's Face (opens/closes & tilts with real face!)
+    const liveMouth = createLiveMouthRig();
+    liveMouth.group.visible = false;
+    scene.add(liveMouth.group);
+
     // 3D Spinning Gold Coin for Grand Reveal
     const revealCoin = createGoldCoinMesh();
     revealCoin.position.set(0, 0.55, 1.2);
@@ -849,13 +967,18 @@ const ThreeEatingTradition: React.FC<ThreeEatingTraditionProps> = ({
       return out;
     };
 
-    // Smoothed hand state
+    // Smoothed hand & live mouth state
     const smoothHand = new THREE.Vector3(0, 0, 0.5);
     const prevHand = new THREE.Vector3(0, 0, 0.5);
+    const smoothMouthWorld = new THREE.Vector3(0, 0.9, 0.45);
+    let smoothMouthOpen = 0;
+    let smoothMouthScale = 1.05;
+    let smoothMouthRoll = 0;
     let hasSmoothHand = false;
     let grabDwell = 0;
     let sliceGrabDwell = 0;
-    let mouthHoldTimer = 0;
+    let inZoneOcclusionGrace = 0;
+    let wasInMouthZone = false;
 
     // Resize listener
     const onResize = () => {
@@ -960,18 +1083,63 @@ const ThreeEatingTradition: React.FC<ThreeEatingTraditionProps> = ({
         setHandScreenPos((p) => (p.visible ? { ...p, visible: false } : p));
       }
 
-      // 2. Track Real Mouth Position on Screen (FaceLandmarker Lip #13)
+      // 2. Track Real Mouth Position, Exact Width, Tilt & Continuous Openness (FaceLandmarker #61, #291, #13, #14)
       const isMouthOpen = Boolean(inp?.mouthOpen);
       setMouthOpenNow(isMouthOpen);
 
       let mouthSx = cw * 0.5;
       let mouthSy = ch * 0.34;
-      if (inp?.faceLandmarks?.[13]) {
-        const mp = mapCamToScreen(inp.faceLandmarks[13].x, inp.faceLandmarks[13].y, cw, ch);
-        mouthSx = mp.x;
-        mouthSy = mp.y;
+      let targetMouthScale = 1.05;
+      let targetMouthRoll = 0;
+
+      if (inp?.faceLandmarks?.[13] && inp?.faceLandmarks?.[14]) {
+        const fl = inp.faceLandmarks;
+        const pTop = mapCamToScreen(fl[13].x, fl[13].y, cw, ch);
+        const pBot = mapCamToScreen(fl[14].x, fl[14].y, cw, ch);
+        mouthSx = (pTop.x + pBot.x) * 0.5;
+        mouthSy = (pTop.y + pBot.y) * 0.5;
+
+        if (fl[61] && fl[291]) {
+          const pL = mapCamToScreen(fl[61].x, fl[61].y, cw, ch);
+          const pR = mapCamToScreen(fl[291].x, fl[291].y, cw, ch);
+          const wL = screenToWorld(pL.x, pL.y, cw, ch);
+          const wR = screenToWorld(pR.x, pR.y, cw, ch);
+          const worldWidth = wL.distanceTo(wR);
+          targetMouthScale = Math.max(0.65, Math.min(2.1, worldWidth * 1.15));
+          // Keep mouth upright regardless of mirror ordering
+          const dx = wR.x >= wL.x ? wR.x - wL.x : wL.x - wR.x;
+          const dy = wR.x >= wL.x ? wR.y - wL.y : wL.y - wR.y;
+          targetMouthRoll = Math.atan2(dy, dx);
+        }
       }
-      if (curStage === 'FEED_MOUTH') {
+
+      const rawMouthWorld = screenToWorld(mouthSx, mouthSy, cw, ch);
+      rawMouthWorld.z = 0.42;
+      smoothMouthWorld.lerp(rawMouthWorld, 0.42);
+      smoothMouthScale += (targetMouthScale - smoothMouthScale) * 0.3;
+      smoothMouthRoll += (targetMouthRoll - smoothMouthRoll) * 0.3;
+
+      // Continuous real-time jaw openness (0 = closed lips, 1 = wide open chomp!)
+      const rawOpenNorm = Math.max(0, Math.min(1.25, ((inp?.mouthRatio ?? 0) - 0.03) * 2.6));
+      smoothMouthOpen += (rawOpenNorm - smoothMouthOpen) * 0.45;
+
+      // Show & animate the Live 3D Mouth on the player's face during FEED_MOUTH!
+      liveMouth.group.visible = curStage === 'FEED_MOUTH';
+      if (liveMouth.group.visible) {
+        liveMouth.group.position.copy(smoothMouthWorld);
+        liveMouth.group.scale.setScalar(smoothMouthScale);
+        liveMouth.group.rotation.z = smoothMouthRoll;
+
+        // Animate upper lip, lower lip, teeth, cavity & tongue 1:1 with player's real mouth!
+        const sep = smoothMouthOpen * 0.34;
+        liveMouth.upperLipGroup.position.y = sep * 0.78;
+        liveMouth.lowerLipGroup.position.y = -sep * 1.05;
+        liveMouth.cavity.scale.set(0.95, Math.max(0.04, smoothMouthOpen * 0.92), 0.25);
+        liveMouth.cavity.position.y = -sep * 0.14;
+        liveMouth.tongue.visible = smoothMouthOpen > 0.22;
+        liveMouth.tongue.position.y = -sep * 0.75;
+        liveMouth.tongue.scale.set(1.0, 0.25 + smoothMouthOpen * 0.25, 0.38);
+
         setMouthBoxScreen({ x: mouthSx, y: mouthSy });
       } else {
         setMouthBoxScreen(null);
@@ -1151,27 +1319,48 @@ const ThreeEatingTradition: React.FC<ThreeEatingTraditionProps> = ({
         const remainScale = Math.max(0.32, 1 - (bitesRef.current / cfg.bitesPerPiece) * 0.68);
         carriedPieceGroup.scale.setScalar(remainScale);
 
+        // Keep 3D slice strictly controlled by the player's hand!
         if (hasSmoothHand) {
-          carriedPieceGroup.position.lerp(smoothHand, 0.42);
-        } else {
-          // If hand leaves frame momentarily, float slice gently near mouth center
-          const mouthWorld = screenToWorld(mouthSx, mouthSy, cw, ch);
-          carriedPieceGroup.position.lerp(mouthWorld, 0.12);
+          carriedPieceGroup.position.lerp(smoothHand, 0.45);
+          carriedPieceGroup.position.z = 0.68; // Slightly in front of the 3D mouth lips so you see it enter the mouth!
         }
-        carriedPieceGroup.rotation.y = Math.sin(elapsed * 2.5) * 0.35;
-        carriedPieceGroup.rotation.x = 0.35;
-        slicePosRef.current.copy(carriedPieceGroup.position);
 
-        // Check if player's hand holding the 3D slice is inside the Glowing Mouth Target Frame!
-        const distToMouthPx =
-          rawSx !== null && rawSy !== null
-            ? Math.hypot(rawSx - mouthSx, rawSy - mouthSy)
-            : 0; // if hand momentarily occluded by chin/mouth, allow mouth chew!
-        const inZone = distToMouthPx < Math.max(145, Math.min(cw, ch) * 0.22);
+        // Strict "Keep the 3D piece at the Live 3D Mouth to eat!" detection
+        const holdRadiusPx = Math.max(135, Math.min(cw, ch) * 0.19);
+        let inZone = false;
+        if (rawSx !== null && rawSy !== null) {
+          const distToMouthPx = Math.hypot(rawSx - mouthSx, rawSy - mouthSy);
+          inZone = distToMouthPx < holdRadiusPx;
+          if (inZone) {
+            wasInMouthZone = true;
+            inZoneOcclusionGrace = 0.4; // Brief grace ONLY if hand gets momentarily occluded by chin while ALREADY feeding
+          } else {
+            wasInMouthZone = false;
+            inZoneOcclusionGrace = 0;
+          }
+        } else if (wasInMouthZone && inZoneOcclusionGrace > 0) {
+          inZoneOcclusionGrace -= dt;
+          inZone = true;
+        } else {
+          wasInMouthZone = false;
+          inZone = false;
+        }
+
         setSliceInMouthZone(inZone);
 
+        // Visual feedback directly on the Live 3D Mouth & carried 3D slice!
+        liveMouth.haloMat.color.setHex(
+          inZone ? (isMouthOpen ? 0x4ade80 : 0xfbbf24) : 0x38bdf8
+        );
+        liveMouth.halo.scale.setScalar(inZone ? 1.05 + 0.08 * Math.sin(elapsed * 8) : pulse * 0.95);
+        liveMouth.upperLipMat.emissive.setHex(inZone ? 0x065f46 : 0x4c0519);
+        liveMouth.lowerLipMat.emissive.setHex(inZone ? 0x065f46 : 0x4c0519);
+
+        carriedPieceGroup.rotation.y = inZone ? Math.sin(elapsed * 4) * 0.2 : Math.sin(elapsed * 2.5) * 0.35;
+        carriedPieceGroup.rotation.x = inZone ? 0.55 : 0.35;
+        slicePosRef.current.copy(inZone ? smoothMouthWorld : carriedPieceGroup.position);
+
         if (inZone) {
-          mouthHoldTimer += dt;
           if (isMouthOpen && !wasMouthOpenRef.current) {
             wasMouthOpenRef.current = true;
           } else if (!isMouthOpen && wasMouthOpenRef.current) {
@@ -1179,7 +1368,8 @@ const ThreeEatingTradition: React.FC<ThreeEatingTraditionProps> = ({
             triggerOneBite();
           }
         } else {
-          mouthHoldTimer = 0;
+          // Reset chew cycle if player pulls slice away from mouth!
+          wasMouthOpenRef.current = false;
         }
       } else if (curStage === 'REVEAL') {
         // Grand 3D Spinning Gold Coin Reveal!
@@ -1288,11 +1478,11 @@ const ThreeEatingTradition: React.FC<ThreeEatingTraditionProps> = ({
     if (stage === 'FEED_MOUTH') {
       return sliceInMouthZone
         ? isRu
-          ? `😮 ОТКРЫВАЙТЕ И ЗАКРЫВАЙТЕ РОТ! (${bitesDone}/${cfg.bitesPerPiece})`
-          : `😮 OPEN & CLOSE YOUR MOUTH TO CHEW! (${bitesDone}/${cfg.bitesPerPiece})`
+          ? `😮 ДЕРЖИТЕ У РТА — ОТКРЫВАЙТЕ И ЗАКРЫВАЙТЕ РОТ! (${bitesDone}/${cfg.bitesPerPiece})`
+          : `😮 HOLD AT MOUTH — OPEN & CLOSE TO CHEW! (${bitesDone}/${cfg.bitesPerPiece})`
         : isRu
-        ? '4. Поднесите руку с 3D-кусочком прямо к рамке вокруг вашего РТА!'
-        : '4. Bring your hand carrying the 3D piece up into the Mouth Frame!';
+        ? '4. Поднесите и ДЕРЖИТЕ 3D-кусочек прямо у 3D-рта на вашем лице!'
+        : '4. Bring & HOLD the 3D piece right at the live 3D Mouth on your face!';
     }
     return '';
   };
@@ -1372,54 +1562,42 @@ const ThreeEatingTradition: React.FC<ThreeEatingTraditionProps> = ({
         </div>
       )}
 
-      {/* NEW GLOWING MOUTH TARGET FRAME — Locked Directly onto Player's Real Mouth during FEED_MOUTH! */}
+      {/* Compact Bite Progress Badge Floating Cleanly Below the Live 3D Animated Mouth */}
       {stage === 'FEED_MOUTH' && mouthBoxScreen && (
         <div
-          className="pointer-events-none fixed z-25 -translate-x-1/2 -translate-y-1/2 transition-all duration-75"
-          style={{ left: `${mouthBoxScreen.x}px`, top: `${mouthBoxScreen.y}px` }}
+          className="pointer-events-none fixed z-25 -translate-x-1/2 transition-all duration-75"
+          style={{ left: `${mouthBoxScreen.x}px`, top: `${mouthBoxScreen.y + 72}px` }}
         >
-          <div
-            className={`w-44 h-36 rounded-3xl border-4 flex flex-col items-center justify-between p-2 transition-all ${
-              sliceInMouthZone
-                ? mouthOpenNow
-                  ? 'border-emerald-400 bg-emerald-500/15 shadow-[0_0_35px_rgba(52,211,153,0.75)] scale-105'
-                  : 'border-amber-400 bg-amber-500/10 shadow-[0_0_25px_rgba(251,191,36,0.55)]'
-                : 'border-sky-400/85 border-dashed bg-sky-500/5 shadow-[0_0_20px_rgba(56,189,248,0.35)]'
-            }`}
-          >
+          <div className="w-48 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-white/20 px-3 py-1.5 shadow-xl flex flex-col items-center gap-1">
             <div
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono ${
+              className={`text-[11px] font-bold font-mono ${
                 sliceInMouthZone
                   ? mouthOpenNow
-                    ? 'bg-emerald-400 text-slate-950'
-                    : 'bg-amber-400 text-slate-950'
-                  : 'bg-sky-500 text-slate-950'
+                    ? 'text-emerald-400'
+                    : 'text-amber-300'
+                  : 'text-sky-300'
               }`}
             >
               {sliceInMouthZone
                 ? mouthOpenNow
                   ? isRu
-                    ? '😮 ЗАКРОЙТЕ РОТ!'
-                    : '😮 CLOSE TO CHEW!'
+                    ? '😮 ЗАКРОЙТЕ РОТ — КУСАЙТЕ!'
+                    : '😮 CLOSE MOUTH TO CHOMP!'
                   : isRu
-                  ? 'ОТКРОЙТЕ РОТ 😮'
-                  : 'OPEN MOUTH 😮'
+                  ? 'ДЕРЖИТЕ · ОТКРОЙТЕ РОТ 😮'
+                  : 'HOLD HERE · OPEN MOUTH 😮'
                 : isRu
-                ? 'ПОДНЕСИТЕ СЮДА'
-                : 'BRING SLICE HERE'}
+                ? 'ПОДНЕСИТЕ И ДЕРЖИТЕ ЗДЕСЬ'
+                : 'BRING & HOLD SLICE HERE'}
             </div>
-
-            {/* Bite Progress Bar at bottom of Mouth Frame */}
-            <div className="w-full">
-              <div className="h-2.5 rounded-full bg-slate-950/85 overflow-hidden border border-white/30">
-                <div
-                  className="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-200"
-                  style={{ width: `${(bitesDone / cfg.bitesPerPiece) * 100}%` }}
-                />
-              </div>
-              <div className="text-[10px] font-mono text-center text-white font-bold drop-shadow mt-0.5">
-                {bitesDone} / {cfg.bitesPerPiece} {isRu ? 'укусов' : 'bites'}
-              </div>
+            <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden border border-white/20">
+              <div
+                className="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-200"
+                style={{ width: `${(bitesDone / cfg.bitesPerPiece) * 100}%` }}
+              />
+            </div>
+            <div className="text-[10px] font-mono text-slate-200 font-bold">
+              {bitesDone} / {cfg.bitesPerPiece} {isRu ? 'укусов' : 'bites'}
             </div>
           </div>
         </div>
