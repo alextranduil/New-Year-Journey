@@ -173,10 +173,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   const [autoSpin, setAutoSpin] = useState(true);
   const [hoveredCountry, setHoveredCountry] = useState<CountryTradition | null>(null);
 
-  // Three-step Country -> Exact Tradition -> Play Tradition (Rules & Launch) flow
+  // Two-step Country & Tradition(s) -> Play Tradition (Rules & Launch) flow
   const [selectedCountry, setSelectedCountry] = useState<CountryTradition | null>(null);
   const [selectedTradition, setSelectedTradition] = useState<TraditionItem | null>(null);
-  const [modalStep, setModalStep] = useState<'COUNTRY' | 'TRADITION' | 'PLAY'>('COUNTRY');
+  const [modalStep, setModalStep] = useState<'COUNTRY' | 'PLAY'>('COUNTRY');
   const [activeSession, setActiveSession] = useState<{
     country: CountryTradition;
     tradition: TraditionItem;
@@ -819,7 +819,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
       if (nextUnfinished) {
         setSelectedCountry(country);
         setSelectedTradition(nextUnfinished);
-        setModalStep('TRADITION');
+        setModalStep('PLAY');
       } else {
         closeCountryModal();
       }
@@ -1458,21 +1458,6 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
               <button
                 type="button"
                 disabled={!activeTradition}
-                onClick={() => activeTradition && setModalStep('TRADITION')}
-                className={`px-3.5 py-1 rounded-full transition-colors ${
-                  modalStep === 'TRADITION'
-                    ? 'bg-amber-500 text-slate-950 font-bold shadow'
-                    : isLight
-                    ? 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'
-                    : 'bg-slate-800 text-slate-300 hover:text-white'
-                }`}
-              >
-                {t.stepExactTradition}
-              </button>
-              <span className="text-slate-400">→</span>
-              <button
-                type="button"
-                disabled={!activeTradition}
                 onClick={() => activeTradition && setModalStep('PLAY')}
                 className={`px-3.5 py-1 rounded-full transition-colors ${
                   modalStep === 'PLAY'
@@ -1614,8 +1599,8 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                               )}
                             </div>
                             <p
-                              className={`text-xs md:text-sm mt-1.5 leading-relaxed line-clamp-2 ${
-                                isLight ? 'text-slate-600' : 'text-slate-300'
+                              className={`text-sm md:text-base mt-2 leading-relaxed ${
+                                isLight ? 'text-slate-700' : 'text-slate-200'
                               }`}
                             >
                               {trad.culturalStory}
@@ -1632,80 +1617,17 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
 
                   {activeTradition && (
                     <Button
-                      onClick={() => setModalStep('TRADITION')}
+                      onClick={() => setModalStep('PLAY')}
                       className="w-full text-lg md:text-xl py-4 mt-2"
                     >
-                      {t.seeExactTradition}
+                      {t.playTraditionBtn}
                     </Button>
                   )}
                 </div>
               </div>
             )}
 
-            {/* STEP 2: EXACT TRADITION SCREEN (WIDE LAYOUT — FITS ALL TEXT WITHOUT SCROLLING) */}
-            {modalStep === 'TRADITION' && activeTradition && (
-              <div className="max-w-7xl mx-auto space-y-5">
-                <div
-                  className={`border rounded-3xl p-6 md:p-9 shadow-2xl ${
-                    isLight
-                      ? 'bg-white border-amber-300'
-                      : 'bg-gradient-to-br from-amber-950/35 via-slate-900 to-slate-950 border-amber-500/35'
-                  }`}
-                >
-                  <div className="flex items-center gap-5 mb-5">
-                    <span className="text-5xl md:text-6xl shrink-0">{activeTradition.icon}</span>
-                    <div className="min-w-0">
-                      <div
-                        className={`text-xs md:text-sm uppercase tracking-widest font-bold ${
-                          isLight ? 'text-amber-700' : 'text-amber-400'
-                        }`}
-                      >
-                        {selectedCountry.name} · {selectedCountry.festivalName}
-                      </div>
-                      <h3
-                        className={`text-2xl md:text-4xl font-bold leading-tight mt-0.5 ${
-                          isLight ? 'text-slate-900' : 'text-white'
-                        }`}
-                      >
-                        {activeTradition.title}
-                      </h3>
-                    </div>
-                  </div>
-
-                  <p
-                    className={`text-lg md:text-2xl leading-relaxed ${
-                      isLight ? 'text-slate-800' : 'text-slate-100'
-                    }`}
-                  >
-                    {activeTradition.culturalStory}
-                  </p>
-                </div>
-
-                {/* Step 2 Footer */}
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <button
-                    type="button"
-                    onClick={() => setModalStep('COUNTRY')}
-                    className={`flex items-center gap-2 text-base px-5 py-3 rounded-xl border transition-colors ${
-                      isLight
-                        ? 'bg-white hover:bg-slate-100 border-slate-300 text-slate-700 hover:text-slate-950'
-                        : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    <ArrowLeft size={18} />
-                    <span>
-                      {t.backToCountry} {selectedCountry.name}
-                    </span>
-                  </button>
-
-                  <Button onClick={() => setModalStep('PLAY')} className="text-xl px-10 py-3.5">
-                    {t.playTraditionBtn}
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 3: PLAY TRADITION (WIDE LAYOUT — HOW WE PLAY + MODE RULES + LAUNCH) */}
+            {/* STEP 2: PLAY TRADITION (WIDE LAYOUT — HOW WE PLAY + MODE RULES + LAUNCH) */}
             {modalStep === 'PLAY' && activeTradition && (
               <div className="max-w-7xl mx-auto space-y-5">
                 <div
@@ -1830,7 +1752,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
                   <button
                     type="button"
-                    onClick={() => setModalStep('TRADITION')}
+                    onClick={() => setModalStep('COUNTRY')}
                     className={`flex items-center gap-2 text-base px-4 py-3 rounded-xl border transition-colors ${
                       isLight
                         ? 'bg-white hover:bg-slate-100 border-slate-300 text-slate-700 hover:text-slate-950'
@@ -1838,7 +1760,9 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     }`}
                   >
                     <ArrowLeft size={18} />
-                    <span>{t.backToTradition}</span>
+                    <span>
+                      {t.backToCountry} {selectedCountry.name}
+                    </span>
                   </button>
 
                   {!activeTraditionLocked && (
@@ -1907,7 +1831,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     setBlessingBanner(null);
                     setSelectedCountry(country);
                     setSelectedTradition(nextTradition);
-                    setModalStep('TRADITION');
+                    setModalStep('PLAY');
                   }}
                   className="w-full"
                 >

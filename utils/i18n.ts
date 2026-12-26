@@ -62,14 +62,12 @@ export interface UiStrings {
   globeBack: string;
   whenCelebrated: string;
   stepAbout: string;
-  stepExactTradition: string;
   stepPlayTradition: string;
   howPeopleCelebrate: string;
   chooseTradition: string;
   separateTraditions: string;
   signatureTradition: string;
   completedBadge: string;
-  seeExactTradition: string;
   backToCountry: string;
   playTraditionBtn: string;
   howWePlay: string;
@@ -78,7 +76,6 @@ export interface UiStrings {
   infoRulesTitle: string;
   lockedNotice: string;
   allowReplayBtn: string;
-  backToTradition: string;
   launchCompetitive: string;
   launchTeam: string;
   celebrateTogether: string;
@@ -207,14 +204,12 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     globeBack: 'Globe',
     whenCelebrated: 'When',
     stepAbout: '1. About',
-    stepExactTradition: '2. Exact Tradition',
-    stepPlayTradition: '3. Play Tradition',
+    stepPlayTradition: '2. Play Tradition',
     howPeopleCelebrate: 'How People Celebrate New Year in',
     chooseTradition: 'Choose a Tradition',
     separateTraditions: 'Separate Traditions',
     signatureTradition: 'Signature New Year Tradition',
     completedBadge: 'Completed',
-    seeExactTradition: 'See Exact Tradition →',
     backToCountry: 'Back to',
     playTraditionBtn: 'Play Tradition →',
     howWePlay: 'How We Play',
@@ -223,7 +218,6 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     infoRulesTitle: 'Collaborative / Info Mode (No Points · Just Fun!)',
     lockedNotice: 'This tradition is already completed. Enable Replay: ON to play it again.',
     allowReplayBtn: 'Allow Replay',
-    backToTradition: 'Back to Exact Tradition',
     launchCompetitive: 'Launch Competitive Tradition!',
     launchTeam: 'Launch Team Co-op Tradition!',
     celebrateTogether: 'Celebrate Together!',
@@ -347,14 +341,12 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     globeBack: 'Глобус',
     whenCelebrated: 'Когда',
     stepAbout: '1. О стране:',
-    stepExactTradition: '2. Традиция',
-    stepPlayTradition: '3. Играть',
+    stepPlayTradition: '2. Играть',
     howPeopleCelebrate: 'Как встречают Новый год в стране:',
     chooseTradition: 'Выберите традицию',
     separateTraditions: 'отдельные традиции',
     signatureTradition: 'Главная новогодняя традиция',
     completedBadge: 'Пройдено',
-    seeExactTradition: 'Перейти к традиции →',
     backToCountry: 'Назад:',
     playTraditionBtn: 'К правилам игры →',
     howWePlay: 'Как мы играем',
@@ -363,7 +355,6 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     infoRulesTitle: 'Совместный / Инфо режим (без очков — просто веселье!)',
     lockedNotice: 'Эта традиция уже пройдена. Включите «Повтор: ВКЛ», чтобы сыграть снова.',
     allowReplayBtn: 'Разрешить повтор',
-    backToTradition: 'Назад к традиции',
     launchCompetitive: 'Запустить соревнование!',
     launchTeam: 'Запустить командную игру!',
     celebrateTogether: 'Отпраздновать вместе!',
