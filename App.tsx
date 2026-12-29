@@ -108,9 +108,9 @@ const App: React.FC = () => {
   const [hardwareMode, setHardwareMode] = useState<InputHardwareMode>(loadHardwareMode);
   const [arBgEnabled, setArBgEnabled] = useState<boolean>(loadArBgEnabled);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
-  // Temporarily using Competitive mode only (each player plays for themselves for points).
-  // const [playMode, setPlayMode] = useState<PlayMode>(saved?.playMode || 'collaborative');
-  const [playMode, setPlayMode] = useState<PlayMode>('competitive');
+  const [playMode, setPlayMode] = useState<PlayMode>(
+    saved?.playMode === 'competitive' ? 'competitive' : 'collaborative'
+  );
   const [allowReplay, setAllowReplay] = useState<boolean>(saved?.allowReplay ?? false);
   const [completedCountryIds, setCompletedCountryIds] = useState<string[]>(
     saved?.completedCountryIds || []
@@ -225,13 +225,11 @@ const App: React.FC = () => {
     setAppState(AppState.MAP);
   };
 
-  const handleChangeMode = (_mode: PlayMode) => {
-    // Other modes (team_coop, collaborative) temporarily commented out
-    setPlayMode('competitive');
-    // setPlayMode(_mode);
-    // if (_mode === 'collaborative' && appState === AppState.LEADERBOARD) {
-    //   setAppState(AppState.MAP);
-    // }
+  const handleChangeMode = (mode: PlayMode) => {
+    setPlayMode(mode);
+    if (mode === 'collaborative' && appState === AppState.LEADERBOARD) {
+      setAppState(AppState.MAP);
+    }
   };
 
   const handleCompleteTradition = (

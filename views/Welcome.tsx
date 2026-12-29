@@ -3,7 +3,7 @@ import Snowfall from '../components/Snowfall';
 import Button from '../components/Button';
 import { LanguageCode, PlayMode, ThemeMode } from '../types';
 import { UI_STRINGS } from '../utils/i18n';
-import { Globe2, Trophy, Settings } from 'lucide-react';
+import { Globe2, Trophy, Sparkles, Settings } from 'lucide-react';
 
 interface WelcomeProps {
   theme: ThemeMode;
@@ -83,77 +83,8 @@ const Welcome: React.FC<WelcomeProps> = ({
           {t.welcomeSubtitle}
         </p>
 
-        {/* Play Mode — Competitive active for now (Team Co-op & Collaborative/Info temporarily commented out) */}
-        <div className="grid grid-cols-1 max-w-md mx-auto gap-3 mb-5 text-left">
-          <button
-            type="button"
-            onClick={() => onSelectMode('competitive')}
-            className={`p-4 rounded-2xl border transition-all ${
-              playMode === 'competitive'
-                ? isLight
-                  ? 'bg-amber-50 border-amber-500 shadow-md'
-                  : 'bg-amber-500/15 border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.2)]'
-                : isLight
-                ? 'bg-slate-50 border-slate-200 hover:border-slate-400'
-                : 'bg-slate-950/60 border-slate-700 hover:border-slate-500'
-            }`}
-          >
-            <div className="flex items-center gap-2 mb-1.5">
-              <Trophy
-                size={18}
-                className={
-                  playMode === 'competitive'
-                    ? isLight
-                      ? 'text-amber-600'
-                      : 'text-amber-400'
-                    : 'text-slate-400'
-                }
-              />
-              <span className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                {t.modeCompetitive}
-              </span>
-            </div>
-            <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
-              {t.modeCompetitiveDesc}
-            </p>
-          </button>
-
-          {/* Temporarily commented out — Team Co-op (2-3) Mode
-          <button
-            type="button"
-            onClick={() => onSelectMode('team_coop')}
-            className={`p-4 rounded-2xl border transition-all ${
-              playMode === 'team_coop'
-                ? isLight
-                  ? 'bg-sky-50 border-sky-500 shadow-md'
-                  : 'bg-sky-500/15 border-sky-400 shadow-[0_0_20px_rgba(56,189,248,0.2)]'
-                : isLight
-                ? 'bg-slate-50 border-slate-200 hover:border-slate-400'
-                : 'bg-slate-950/60 border-slate-700 hover:border-slate-500'
-            }`}
-          >
-            <div className="flex items-center gap-2 mb-1.5">
-              <Users
-                size={18}
-                className={
-                  playMode === 'team_coop'
-                    ? isLight
-                      ? 'text-sky-600'
-                      : 'text-sky-400'
-                    : 'text-slate-400'
-                }
-              />
-              <span className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                {t.modeTeam}
-              </span>
-            </div>
-            <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
-              {t.modeTeamDesc}
-            </p>
-          </button>
-          */}
-
-          {/* Temporarily commented out — Collaborative / Info Mode
+        {/* Play Mode — Celebrate Together & Competitive */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 max-w-2xl mx-auto gap-3 mb-5 text-left">
           <button
             type="button"
             onClick={() => onSelectMode('collaborative')}
@@ -186,7 +117,39 @@ const Welcome: React.FC<WelcomeProps> = ({
               {t.modeInfoDesc}
             </p>
           </button>
-          */}
+
+          <button
+            type="button"
+            onClick={() => onSelectMode('competitive')}
+            className={`p-4 rounded-2xl border transition-all ${
+              playMode === 'competitive'
+                ? isLight
+                  ? 'bg-amber-50 border-amber-500 shadow-md'
+                  : 'bg-amber-500/15 border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.2)]'
+                : isLight
+                ? 'bg-slate-50 border-slate-200 hover:border-slate-400'
+                : 'bg-slate-950/60 border-slate-700 hover:border-slate-500'
+            }`}
+          >
+            <div className="flex items-center gap-2 mb-1.5">
+              <Trophy
+                size={18}
+                className={
+                  playMode === 'competitive'
+                    ? isLight
+                      ? 'text-amber-600'
+                      : 'text-amber-400'
+                    : 'text-slate-400'
+                }
+              />
+              <span className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                {t.modeCompetitive}
+              </span>
+            </div>
+            <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
+              {t.modeCompetitiveDesc}
+            </p>
+          </button>
         </div>
 
         <Button onClick={onStart} className="text-xl px-10 py-4 w-full sm:w-auto">

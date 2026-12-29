@@ -24,8 +24,8 @@ import {
 import { isSoundMuted, setSoundMuted, playChime, playFireworkBoom } from '../services/soundService';
 import { CANVAS_TRADITION_THEMES } from './traditions/traditionConfigs';
 import RealCutEatingTradition from './traditions/RealCutEatingTradition';
-import ThreeSpainGrapes from './traditions/ThreeSpainGrapes';
 import ThreeWorldEngine from './traditions/ThreeWorldEngine';
+import { BESPOKE_EUROPE_TRADITIONS } from './traditions/europe';
 import CountryFlag from '../components/CountryFlag';
 import Button from '../components/Button';
 import {
@@ -75,10 +75,11 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
 }) => {
   const isLight = theme === 'light';
   const t = UI_STRINGS[lang];
+  const BespokeComponent = BESPOKE_EUROPE_TRADITIONS[tradition.id];
   const isTurnEating =
     tradition.mechanic === 'vasilopita_coin_bread' ||
     tradition.mechanic === 'turn_mouth_surprise';
-  const isThreeSpain = tradition.id === 'spain_twelve_grapes';
+  const isSelfPaced = Boolean(BespokeComponent) || isTurnEating;
   const isScoredMode = playMode !== 'collaborative';
   const activePlayers =
     players.length > 0
@@ -282,9 +283,9 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
     };
   }, []);
 
-  // Competitive / Team Co-op Turn Timer (Collaborative has NO timer!)
+  // Competitive / Team Co-op Turn Timer (Collaborative & Bespoke Rituals have NO generic countdown!)
   useEffect(() => {
-    if (isTurnEating || !isScoredMode || phase !== 'PLAYING') return;
+    if (isSelfPaced || !isScoredMode || phase !== 'PLAYING') return;
     const interval = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
@@ -295,7 +296,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [phase, isTurnEating, isScoredMode]);
+  }, [phase, isSelfPaced, isScoredMode]);
 
   const handleCanvasTurnComplete = (clearedEarly: boolean) => {
     const idx = currentIdxRef.current;
@@ -355,18 +356,18 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
               : currentPlayer.name}
             {currentPlayer.members?.length ? ` (${currentPlayer.members.join(', ')})` : ''}
           </div>
-          {!isTurnEating && isScoredMode && (
+          {!isSelfPaced && isScoredMode && (
             <div className="text-xl font-mono font-bold text-amber-300">
               {String(Math.floor(timeLeft / 60)).padStart(2, '0')}:
               {String(timeLeft % 60).padStart(2, '0')}
             </div>
           )}
-          {!isTurnEating && isScoredMode && (
+          {!isSelfPaced && isScoredMode && (
             <div className="text-sm font-mono bg-slate-900/90 px-3 py-1 rounded-full border border-amber-400/50 text-amber-200">
               {t.scoreLabel}: {scores[currentPlayerIdx] || 0}
             </div>
           )}
-          {!isTurnEating && (
+          {!isSelfPaced && (
             <div className="text-xs font-mono bg-slate-900/80 px-3 py-1 rounded-full border border-sky-400/40 text-sky-200">
               {t.progressLabel}: {progress.done} / {progress.goal}
             </div>
@@ -388,8 +389,8 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
             </div>
           )}
 
-          {/* Collaborative quick finish button */}
-          {!isScoredMode && !isTurnEating && phase === 'PLAYING' && (
+          {/* Collaborative quick finish button (for legacy generic canvas only) */}
+          {!isScoredMode && !isSelfPaced && phase === 'PLAYING' && (
             <button
               type="button"
               onClick={() => {
@@ -473,7 +474,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/88 z-40 p-6 text-center text-white">
             <div className="text-6xl mb-2">{tradition.icon}</div>
             <h2 className="text-4xl md:text-5xl font-christmas gold-text mb-1">
-              {isTurnEating || playMode === 'collaborative'
+              {isSelfPaced || playMode === 'collaborative'
                 ? tradition.title
                 : `${currentPlayer.name} — ${t.areYouReady}`}
             </h2>
@@ -538,7 +539,45 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
           </div>
         )}
 
-        {(phase === 'PLAYING' || phase === 'PAUSED') && isTurnEating && (
+        {(phase === 'PLAYING' || phase === 'PAUSED') && BespokeComponent && (
+          <>
+            {arBgEnabled && (
+              <video
+                ref={pipVideoRef}
+                className="fixed inset-0 w-full h-full object-cover -scale-x-100 z-0 pointer-events-none"
+                playsInline
+                muted
+              />
+            )}
+            <div className="relative z-10 w-full h-full">
+              <BespokeComponent
+                country={country}
+                tradition={tradition}
+                players={activePlayers}
+                playMode={playMode}
+                hardwareMode={hardwareMode}
+                arBgEnabled={arBgEnabled}
+                theme={theme}
+                lang={lang}
+                isPaused={phase === 'PAUSED'}
+                detectedInputRef={detectedRef}
+                onComplete={(results, blessing) => onFinish(results, blessing)}
+              />
+            </div>
+            {!arBgEnabled && (
+              <div className="fixed top-20 right-3 z-40 w-[14%] min-w-[140px] max-w-[220px] rounded-xl overflow-hidden border-2 border-amber-400 shadow-xl bg-black">
+                <video
+                  ref={pipVideoRef}
+                  className="w-full h-auto block -scale-x-100"
+                  playsInline
+                  muted
+                />
+              </div>
+            )}
+          </>
+        )}
+
+        {(phase === 'PLAYING' || phase === 'PAUSED') && !BespokeComponent && isTurnEating && (
           <>
             {/* Full-Screen AR Camera Background when AR Cam is ON */}
             {arBgEnabled && (
@@ -579,52 +618,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
           </>
         )}
 
-        {(phase === 'PLAYING' || phase === 'PAUSED') && isThreeSpain && (
-          <>
-            {arBgEnabled && (
-              <video
-                ref={pipVideoRef}
-                className="fixed inset-0 w-full h-full object-cover -scale-x-100 z-0 pointer-events-none"
-                playsInline
-                muted
-              />
-            )}
-            <div className="relative z-10 w-full h-full">
-              <ThreeSpainGrapes
-                key={`${tradition.id}-${currentPlayerIdx}`}
-                country={country}
-                tradition={tradition}
-                playMode={playMode}
-                arBgEnabled={arBgEnabled}
-                lang={lang}
-                isPaused={phase === 'PAUSED'}
-                detectedInputRef={detectedRef}
-                videoElement={videoRef.current}
-                onScore={(pts) => {
-                  setScores((prev) => {
-                    const next = [...prev];
-                    next[currentPlayerIdx] = (next[currentPlayerIdx] || 0) + pts;
-                    return next;
-                  });
-                }}
-                onProgress={(done, goal) => setProgress({ done, goal })}
-                onGoalComplete={() => handleCanvasTurnComplete(true)}
-              />
-            </div>
-            {!arBgEnabled && (
-              <div className="fixed top-20 right-3 z-40 w-[14%] min-w-[140px] max-w-[220px] rounded-xl overflow-hidden border-2 border-amber-400 shadow-xl bg-black">
-                <video
-                  ref={pipVideoRef}
-                  className="w-full h-auto block -scale-x-100"
-                  playsInline
-                  muted
-                />
-              </div>
-            )}
-          </>
-        )}
-
-        {(phase === 'PLAYING' || phase === 'PAUSED') && !isTurnEating && !isThreeSpain && (
+        {(phase === 'PLAYING' || phase === 'PAUSED') && !BespokeComponent && !isTurnEating && (
           <>
             {arBgEnabled && (
               <video
