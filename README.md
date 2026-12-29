@@ -1,25 +1,34 @@
-# 🎄 New Year Journey 🎅✨
+# 🎄 New Year Journey ✨
 
-A magical interactive New Year web game combining **Webcam Gesture Vision (MediaPipe)** with a physical **ESP32 "Crystal of Midnight" Relic Controller** (`BOOT` button + optional capacitive touch pins) across **17 festive locations**.
+An interactive New Year party & educational web game powered by **Webcam Computer Vision (`@mediapipe/tasks-vision`)**, **Three.js / HTML5 Canvas**, and an optional **ESP32 hardware controller**.
+
+Players celebrate New Year through real-time hand tracking, body poses, and live facial/mouth tracking — either solo or competitively with family, friends, and classrooms.
 
 ---
 
-## 🌟 Features
+## 🌿 Repository Branches
 
-- **Webcam Vision + Live Camera Device Selector**:
-  - Real-time hand gestures and facial expressions via `@mediapipe/tasks-vision`.
-  - Switch between multiple connected cameras (integrated webcam, USB webcam, virtual camera) live from the **Ready Screen** or **in-game HUD** — preference is saved automatically.
-- **🪄 ESP32 "Crystal of Midnight" Relic Controller** *(optional — keyboard fallback built in)*:
-  - Uses your bare ESP32 dev board's physical **`BOOT` button (`GPIO 0`)** (Tap, Hold, Double-Tap) + 2 optional capacitive touch pins (`GPIO 14`, `GPIO 27`) with ~5–10 ms response.
-  - Clean **ESP32 Connected / Disconnected** status indicator in the HUD.
-  - Hands-free turn start: pass the ESP32 Relic to the next player and tap **`BOOT`** (or press `Space`) to start!
-- **5 Brand-New Relic & Party Locations** *(plus all 12 classic locations & a "Party Mode: All Open" toggle on the Map)*:
-  - 🔔 **Belltower of 12 Chimes** — 3-lane rhythm rush (`Touch1/A`, `BOOT/Space`, `Touch2/D`) + Webcam Star Fever.
-  - 🛡️ **Krampus's Blizzard Bridge** — Move Frost Shield with Webcam, hold `T1/Shift` to block heavy icicles, tap `BOOT/Space` on impact for **3× Perfect Parry**.
-  - 🧊 **Frozen Mirror Hall** — Ice Queen's Freeze Dance (dance on Green Light, freeze statue-still on Red Light!).
-  - 🔥 **Hearth of Northern Lights (Co-op)** — Asymmetric 2-player co-op: Player 1 catches Starlight via Webcam, Player 2 stokes & forges gifts with the ESP32 Relic.
-  - 🐉 **Boss Finale: Frost Dragon of Old Year** — 3-phase boss fight ending in procedural New Year Fireworks!
-- **🔊 Procedural Holiday Audio**: Built-in Web Audio chimes, shield clangs, parry sparkles, freeze alerts, and firework booms (mute toggle in top bar).
+This repository contains several stages & editions of the project:
+
+| Branch | Description |
+| :--- | :--- |
+| **`main`** | Core New Year Journey game architecture (12 festive locations with MediaPipe webcam vision). |
+| **`feature/around-the-world`** *(latest)* | **New Year Around the World — 3D Globe Edition**: interactive 3D globe with **34 countries** & **42 traditions**, full **English & Russian (EN/RU)** localization, Dark/Light themes, unified Settings menu, full-screen AR Camera mode, Three.js interactive traditions, real-cut cake & live-mouth eating games, and optional `+ ESP32` rules. |
+| **`feature/relic-and-new-locations`** | 17 festive locations with the **ESP32 "Crystal of Midnight" Relic Controller** (`BOOT` button + optional capacitive touch pins `GPIO 14`/`27`) and live camera device switcher. |
+| **`feature/wifi-capture`** | Experimental ESP32 Wi-Fi CSI motion-sensing bridge & 3D room visualizer research branch. |
+
+---
+
+## 🌟 Highlights (`feature/around-the-world`)
+
+- **Interactive 3D World Globe**: Swipe, spin, and zoom into **34 countries** across Europe, Asia, the Americas, Africa, and Oceania with vector country flags and progress tracking.
+- **Cultural Learning + Real Traditions**: Each country opens a full-screen cultural guide explaining when and how people celebrate New Year (plus India's 10 regional festivals and an optional *"Try It Yourself"* toggle in Settings).
+- **Real-Time Webcam Vision (AR Cam & Classic)**:
+  - Hand tracking, full-body pose scanning, and live 1:1 mouth-open/close tracking via MediaPipe.
+  - Real-cut 2D cake & food traditions (cut your own slice anywhere on the Vasilopita cake and bring it to your live on-screen mouth!) plus Three.js 3D traditions (such as Spain's 12 Grapes at Puerta del Sol).
+  - Live camera device switcher (integrated webcam, USB webcam, or virtual camera).
+- **Optional ESP32 Relic Controller**: Every tradition works **100% with Camera Only**, with an optional **`+ ESP32`** toggle in Settings that adds physical `BOOT` button & touch-pin gameplay rules.
+- **Bilingual & Configurable**: Instant **EN / RU** language switch, **Dark / Light** theme, **Replay Completed Countries** toggle, and **Game Background (`AR Cam` / `Classic`)** — all inside the unified **Settings** menu.
 
 ---
 
@@ -30,22 +39,28 @@ A magical interactive New Year web game combining **Webcam Gesture Vision (Media
 npm install
 ```
 
-### 2. Start the Game
+### 2. Start the Development Server
 ```bash
 npm run dev
 ```
-Open **`http://localhost:3000`** in Chrome / Edge / Firefox and allow camera access.
+Open **`http://localhost:3000`** in Chrome, Edge, or Firefox and allow camera access.
 
-### 3. *(Optional)* Connect Your ESP32 Relic Controller
-1. Copy `esp32_relic_controller/secrets.example.h` → `esp32_relic_controller/secrets.h` and fill in your 2.4 GHz Wi-Fi SSID, password, and PC IPv4 (`ipconfig`).
-2. Flash `esp32_relic_controller/esp32_relic_controller.ino` to your ESP32 via Arduino IDE (or `arduino-cli`).
-3. Start the lightweight Python Relic bridge (zero extra pip packages needed — pure Python stdlib):
+### 3. *(Optional)* Switch to the Latest 3D Globe Edition
+```bash
+git checkout feature/around-the-world
+npm install
+npm run dev
+```
+
+### 4. *(Optional)* Connect Your ESP32 Relic Controller
+*(Available on `feature/around-the-world` and `feature/relic-and-new-locations`)*
+1. Copy `esp32_relic_controller/secrets.example.h` → `esp32_relic_controller/secrets.h` and enter your 2.4 GHz Wi-Fi credentials and PC IPv4 address.
+2. Flash `esp32_relic_controller/esp32_relic_controller.ino` to your ESP32 board.
+3. Run the Python bridge server:
    ```bash
    npm run relic:server
    ```
-   The game HUD will automatically switch to **`ESP32 Connected`**, and you can also view live status at `http://localhost:5000/`.
-
-*(No ESP32? Keyboard mirrors all Relic inputs automatically: **`Space`** = BOOT, **`A` / `Shift`** = Touch 1, **`D` / `E`** = Touch 2.)*
+   Then enable **`+ ESP32`** in the in-app **Settings** menu. *(Keyboard fallback is also built in: `Space`, `A`, `D`.)*
 
 ---
 
@@ -53,4 +68,17 @@ Open **`http://localhost:3000`** in Chrome / Edge / Firefox and allow camera acc
 ```bash
 npm run build
 npm run preview
+```
+
+---
+
+## 📜 License — Personal & Educational (Non-Commercial) Use Only
+
+This software is licensed under the **[PolyForm Noncommercial License 1.0.0](LICENSE)** (`PolyForm-Noncommercial-1.0.0`).
+
+- **Allowed:** Personal use, hobby projects, family/community entertainment, classroom & educational institution use, study, modification, and non-commercial sharing.
+- **Not Allowed:** Commercial use, resale, paid products/services, or use for commercial advantage without separate written permission from the copyright holder.
+
+```text
+Required Notice: Copyright (c) 2026 alextranduil (https://github.com/alextranduil/New-Year-Journey)
 ```
