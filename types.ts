@@ -120,6 +120,13 @@ export interface RegionalFestivalItem {
   customsKids?: string;
 }
 
+export interface TraditionPhoto {
+  url: string;
+  tag: string;
+  caption: string;
+  credit: string;
+}
+
 export interface CountryTradition {
   id: string;
   name: string;
@@ -134,6 +141,7 @@ export interface CountryTradition {
   aboutCountryKids?: string;
   tryItYourself: string;
   tryItYourselfKids?: string;
+  photo?: TraditionPhoto;
   regionalFestivals?: RegionalFestivalItem[];
   traditions: TraditionItem[];
 }

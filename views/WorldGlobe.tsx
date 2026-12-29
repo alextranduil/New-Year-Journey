@@ -1377,8 +1377,58 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             {/* STEP 1: WORDS ABOUT THE COUNTRY & CHOOSE SEPARATE TRADITION */}
             {modalStep === 'COUNTRY' && (
               <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* Left Column: Full Detailed Story About the Country (+ Regional Festivals & Optional Try It Yourself) */}
+                {/* Left Column: Real Tradition Photo + Full Detailed Story (+ Regional Festivals & Optional Try It Yourself) */}
                 <div className="lg:col-span-7 space-y-5">
+                  {selectedCountry.photo && (
+                    <figure
+                      className={`border rounded-3xl overflow-hidden shadow-xl ${
+                        isLight
+                          ? 'bg-white border-amber-200'
+                          : 'bg-slate-900/85 border-amber-500/30'
+                      }`}
+                    >
+                      <div className="relative w-full h-56 sm:h-64 md:h-72 bg-slate-950 overflow-hidden flex items-center justify-center">
+                        {/* Subtle blurred backdrop so portrait photos look framed without cropping heads/statues */}
+                        <img
+                          src={selectedCountry.photo.url}
+                          alt=""
+                          aria-hidden="true"
+                          loading="lazy"
+                          className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none"
+                        />
+                        <img
+                          src={selectedCountry.photo.url}
+                          alt={selectedCountry.photo.caption}
+                          loading="lazy"
+                          className="relative z-10 max-w-full max-h-full object-contain shadow-2xl"
+                        />
+                        {/* Tradition Tag Pill */}
+                        <div className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/85 backdrop-blur-md border border-amber-400/60 text-amber-300 text-xs font-bold shadow-lg">
+                          <Camera size={13} className="shrink-0" />
+                          <span>{selectedCountry.photo.tag}</span>
+                        </div>
+                      </div>
+                      <figcaption
+                        className={`px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-xs border-t ${
+                          isLight
+                            ? 'bg-amber-50/50 border-slate-200 text-slate-700'
+                            : 'bg-slate-950/75 border-slate-800 text-slate-300'
+                        }`}
+                      >
+                        <span className="font-medium leading-snug">
+                          {selectedCountry.photo.caption}
+                        </span>
+                        <span
+                          className={`text-[10px] font-mono shrink-0 ${
+                            isLight ? 'text-slate-500' : 'text-slate-500'
+                          }`}
+                        >
+                          {selectedCountry.photo.credit}
+                        </span>
+                      </figcaption>
+                    </figure>
+                  )}
+
                   <div
                     className={`border rounded-3xl p-6 md:p-8 shadow-xl ${
                       isLight
