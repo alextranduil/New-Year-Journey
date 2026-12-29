@@ -23,7 +23,7 @@ import {
 } from '../services/relicService';
 import { isSoundMuted, setSoundMuted, playChime, playFireworkBoom } from '../services/soundService';
 import { CANVAS_TRADITION_THEMES } from './traditions/traditionConfigs';
-import ThreeEatingTradition from './traditions/ThreeEatingTradition';
+import RealCutEatingTradition from './traditions/RealCutEatingTradition';
 import ThreeSpainGrapes from './traditions/ThreeSpainGrapes';
 import ThreeWorldEngine from './traditions/ThreeWorldEngine';
 import CountryFlag from '../components/CountryFlag';
@@ -640,7 +640,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
               />
             )}
             <div className="relative z-10 w-full h-full">
-              <ThreeEatingTradition
+              <RealCutEatingTradition
                 country={country}
                 tradition={tradition}
                 players={activePlayers}

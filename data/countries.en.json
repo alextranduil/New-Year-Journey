@@ -181,7 +181,7 @@
         "id": "greece_vasilopita",
         "title": "Vasilopita — Sweet Bread with the Lucky Coin",
         "icon": "🪙",
-        "description": "Reach your hand on camera to grab the 3D Knife, swipe across the glowing cut line to carve a slice of the 3D Vasilopita pie, pick up your 3D slice, and bring it right into the Mouth Frame to chew!",
+        "description": "Grab the Cake Knife with your hand, make two real cuts anywhere on the centered Vasilopita cake to carve your own custom slice, then grab your slice and hold it at your live animated mouth on camera to eat!",
         "mechanic": "vasilopita_coin_bread",
         "competitiveRule": "Solo timed turn! Eat your chosen slice as fast as possible for speed points—and whoever ate the hidden flouri gold coin wins a +100 Jackpot Bonus!",
         "collaborativeRule": "No timer, no points! Take turns choosing and eating slices together until someone discovers the lucky coin and receives the New Year fortune.",
