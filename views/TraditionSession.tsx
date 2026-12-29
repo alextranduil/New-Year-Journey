@@ -30,10 +30,10 @@ import CountryFlag from '../components/CountryFlag';
 import Button from '../components/Button';
 import {
   Camera,
-  Cpu,
   Pause,
   Play,
   RefreshCw,
+  Settings,
   Volume2,
   VolumeX,
   Wifi,
@@ -43,7 +43,6 @@ import {
 } from 'lucide-react';
 
 const CAMERA_STORAGE_KEY = 'nyj_camera_device_id';
-const AR_BG_STORAGE_KEY = 'nyj_ar_bg_v1';
 
 interface TraditionSessionProps {
   country: CountryTradition;
@@ -51,7 +50,8 @@ interface TraditionSessionProps {
   players: PlayerProfile[];
   playMode: PlayMode;
   hardwareMode: InputHardwareMode;
-  onChangeHardwareMode: (mode: InputHardwareMode) => void;
+  arBgEnabled: boolean;
+  onOpenSettings: () => void;
   theme: ThemeMode;
   lang: LanguageCode;
   onFinish: (results?: PlayerResult[], blessingText?: string) => void;
@@ -64,7 +64,8 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
   players,
   playMode,
   hardwareMode,
-  onChangeHardwareMode,
+  arBgEnabled,
+  onOpenSettings,
   theme,
   lang,
   onFinish,
@@ -94,13 +95,6 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
     goal: canvasCfg?.targetGoal ?? 10,
   });
   const [muted, setMuted] = useState<boolean>(isSoundMuted());
-  const [arBgEnabled, setArBgEnabled] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(AR_BG_STORAGE_KEY) !== '0';
-    } catch {
-      return true;
-    }
-  });
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
   const [isScanningCameras, setIsScanningCameras] = useState(false);
   const [selectedCameraId, setSelectedCameraId] = useState<string>(
@@ -123,19 +117,6 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
   useEffect(() => { scoresRef.current = scores; }, [scores]);
   useEffect(() => { currentIdxRef.current = currentPlayerIdx; }, [currentPlayerIdx]);
   useEffect(() => { timeLeftRef.current = timeLeft; }, [timeLeft]);
-
-  const handleSetHardwareMode = (mode: InputHardwareMode) => {
-    onChangeHardwareMode(mode);
-  };
-
-  const handleToggleArBg = (enabled: boolean) => {
-    setArBgEnabled(enabled);
-    try {
-      localStorage.setItem(AR_BG_STORAGE_KEY, enabled ? '1' : '0');
-    } catch {
-      // ignore
-    }
-  };
 
   // Only start ESP32 SSE polling when Camera + ESP32 mode is selected
   useEffect(() => {
@@ -391,64 +372,6 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Background Mode: Full-Screen AR Camera vs Classic */}
-          <div className="flex items-center bg-slate-900/90 p-0.5 rounded-full border border-slate-700 text-xs">
-            <button
-              type="button"
-              onClick={() => handleToggleArBg(true)}
-              className={`px-2.5 py-1 rounded-full font-bold transition-colors ${
-                arBgEnabled
-                  ? 'bg-emerald-500 text-slate-950'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-              title={t.arCameraLabel}
-            >
-              {t.arCameraLabel}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleToggleArBg(false)}
-              className={`px-2.5 py-1 rounded-full font-bold transition-colors ${
-                !arBgEnabled
-                  ? 'bg-indigo-500 text-white'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-              title={t.classicBgLabel}
-            >
-              {t.classicBgLabel}
-            </button>
-          </div>
-
-          {/* Hardware Option: Camera Only vs Camera + ESP32 */}
-          <div className="flex items-center bg-slate-900/90 p-0.5 rounded-full border border-slate-700 text-xs">
-            <button
-              type="button"
-              onClick={() => handleSetHardwareMode('camera_only')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-full font-bold transition-colors ${
-                hardwareMode === 'camera_only'
-                  ? 'bg-sky-500 text-slate-950'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-              title={t.cameraOnlyFull}
-            >
-              <Camera size={12} />
-              <span>{t.cameraOnly}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSetHardwareMode('camera_esp32')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-full font-bold transition-colors ${
-                hardwareMode === 'camera_esp32'
-                  ? 'bg-amber-500 text-slate-950'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-              title={t.cameraEsp32Full}
-            >
-              <Cpu size={12} />
-              <span>{t.plusEsp32}</span>
-            </button>
-          </div>
-
           {/* ESP32 Connected Indicator (only when +ESP32 is active) */}
           {hardwareMode === 'camera_esp32' && (
             <div
@@ -477,6 +400,15 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
               <span>{t.finishBtn}</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="p-2 bg-slate-800/90 rounded-full text-amber-300 hover:bg-slate-700"
+            title={t.settingsTitle}
+          >
+            <Settings size={18} />
+          </button>
 
           <button
             onClick={() => {
@@ -562,7 +494,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
             )}
 
             {/* Camera Device Selector + Rescan */}
-            <div className="mb-4 flex flex-wrap items-center justify-center gap-2 bg-slate-900 px-4 py-2 rounded-full border border-slate-700 text-xs">
+            <div className="mb-6 flex flex-wrap items-center justify-center gap-2 bg-slate-900 px-4 py-2 rounded-full border border-slate-700 text-xs">
               <Camera size={15} className="text-amber-400 shrink-0" />
               <span className="text-slate-400">{t.cameraLabel}</span>
               {cameras.length > 0 ? (
@@ -587,32 +519,6 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
               >
                 <RefreshCw size={12} className={isScanningCameras ? 'animate-spin' : ''} />
                 <span>{t.rescanBtn}</span>
-              </button>
-            </div>
-
-            {/* Hardware Option Quick Selector */}
-            <div className="mb-6 flex items-center gap-2 bg-slate-900 p-1.5 rounded-2xl border border-slate-700 text-xs">
-              <button
-                type="button"
-                onClick={() => handleSetHardwareMode('camera_only')}
-                className={`px-4 py-2 rounded-xl font-bold transition-all ${
-                  hardwareMode === 'camera_only'
-                    ? 'bg-sky-500 text-slate-950 shadow'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                {t.cameraOnlyFull}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSetHardwareMode('camera_esp32')}
-                className={`px-4 py-2 rounded-xl font-bold transition-all ${
-                  hardwareMode === 'camera_esp32'
-                    ? 'bg-amber-500 text-slate-950 shadow'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                {t.cameraEsp32Full}
               </button>
             </div>
 

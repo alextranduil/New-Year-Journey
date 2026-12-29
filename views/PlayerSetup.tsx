@@ -2,14 +2,13 @@ import React, { useState } from 'react';
 import Button from '../components/Button';
 import { LanguageCode, PlayMode, PlayerProfile, ThemeMode } from '../types';
 import { UI_STRINGS } from '../utils/i18n';
-import { Sun, Moon, Users } from 'lucide-react';
+import { Settings, Users } from 'lucide-react';
 
 interface PlayerSetupProps {
   theme: ThemeMode;
   lang: LanguageCode;
   playMode: PlayMode;
-  onToggleTheme: () => void;
-  onChangeLang: (lang: LanguageCode) => void;
+  onOpenSettings: () => void;
   onComplete: (players: PlayerProfile[]) => void;
 }
 
@@ -27,8 +26,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
   theme,
   lang,
   playMode,
-  onToggleTheme,
-  onChangeLang,
+  onOpenSettings,
   onComplete,
 }) => {
   const isLight = theme === 'light';
@@ -127,45 +125,18 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
           : 'bg-slate-950'
       }`}
     >
-      <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
-        <div
-          className={`flex items-center p-0.5 rounded-full border shadow-lg text-xs font-bold ${
-            isLight ? 'bg-white/90 border-slate-300' : 'bg-slate-900/90 border-slate-700'
-          }`}
-        >
-          {(['en', 'ru'] as const).map((code) => (
-            <button
-              key={code}
-              type="button"
-              onClick={() => onChangeLang(code)}
-              className={`px-3 py-1.5 rounded-full uppercase transition-all ${
-                lang === code
-                  ? 'bg-amber-500 text-slate-950 shadow'
-                  : isLight
-                  ? 'text-slate-600 hover:text-slate-900'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              {code.toUpperCase()}
-            </button>
-          ))}
-        </div>
-
+      <div className="absolute top-4 right-4 z-30">
         <button
           type="button"
-          onClick={onToggleTheme}
+          onClick={onOpenSettings}
           className={`flex items-center gap-2 px-4 py-2 rounded-full border text-xs font-bold shadow-lg transition-all ${
             isLight
               ? 'bg-white/90 hover:bg-white border-slate-300 text-slate-800'
               : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-amber-300'
           }`}
         >
-          {isLight ? (
-            <Moon size={15} className="text-indigo-600" />
-          ) : (
-            <Sun size={15} className="text-amber-400" />
-          )}
-          <span>{isLight ? t.darkMode : t.lightMode}</span>
+          <Settings size={15} />
+          <span>{t.settingsBtn}</span>
         </button>
       </div>
 

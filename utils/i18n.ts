@@ -64,6 +64,8 @@ export interface UiStrings {
   stepAbout: string;
   stepPlayTradition: string;
   howPeopleCelebrate: string;
+  realLifeTip: string;
+  regionalFestivalsTitle: string;
   chooseTradition: string;
   separateTraditions: string;
   signatureTradition: string;
@@ -126,6 +128,16 @@ export interface UiStrings {
   finishTraditionBtn: string;
   newYearFortune: string;
   clickPieceHint: string;
+  // Settings menu
+  settingsBtn: string;
+  settingsTitle: string;
+  languageLabel: string;
+  themeLabel: string;
+  showTryItTitle: string;
+  showTryItDesc: string;
+  hardwareLabel: string;
+  cameraBgLabel: string;
+  closeBtn: string;
   // Canvas
   leftHandsZone: string;
   rightHandsZone: string;
@@ -208,6 +220,8 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     stepAbout: '1. About',
     stepPlayTradition: '2. Play Tradition',
     howPeopleCelebrate: 'How People Celebrate New Year in',
+    realLifeTip: 'Try It Yourself',
+    regionalFestivalsTitle: 'Regional New Year Festivals Across India',
     chooseTradition: 'Choose a Tradition',
     separateTraditions: 'Separate Traditions',
     signatureTradition: 'Signature New Year Tradition',
@@ -268,6 +282,15 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     finishTraditionBtn: 'Finish Tradition →',
     newYearFortune: 'New Year Fortune',
     clickPieceHint: 'Click any piece (or press Arrow keys + Space)',
+    settingsBtn: 'Settings',
+    settingsTitle: 'Game Settings',
+    languageLabel: 'Language',
+    themeLabel: 'Appearance',
+    showTryItTitle: 'Show "Try It Yourself" Tips',
+    showTryItDesc: 'Display real-life DIY celebration ideas on each country page.',
+    hardwareLabel: 'Controls Hardware',
+    cameraBgLabel: 'Game Background',
+    closeBtn: 'Done',
     leftHandsZone: 'LEFT HANDS ZONE (P1)',
     rightHandsZone: 'RIGHT HANDS ZONE (P2 / TEAM)',
     holdPoseScanning: 'HOLD POSE! Scanning',
@@ -347,6 +370,8 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     stepAbout: '1. О стране:',
     stepPlayTradition: '2. Играть',
     howPeopleCelebrate: 'Как встречают Новый год в стране:',
+    realLifeTip: 'Попробуйте сами',
+    regionalFestivalsTitle: 'Региональные новогодние фестивали Индии',
     chooseTradition: 'Выберите традицию',
     separateTraditions: 'отдельные традиции',
     signatureTradition: 'Главная новогодняя традиция',
@@ -407,6 +432,15 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     finishTraditionBtn: 'Завершить традицию →',
     newYearFortune: 'Новогоднее предсказание',
     clickPieceHint: 'Нажмите на кусочек (или стрелки + Пробел)',
+    settingsBtn: 'Настройки',
+    settingsTitle: 'Настройки игры',
+    languageLabel: 'Язык',
+    themeLabel: 'Тема оформления',
+    showTryItTitle: 'Показывать «Попробуйте сами»',
+    showTryItDesc: 'Отображать советы, как повторить традицию в реальной жизни.',
+    hardwareLabel: 'Управление (камера / ESP32)',
+    cameraBgLabel: 'Фон во время игры',
+    closeBtn: 'Готово',
     leftHandsZone: 'ЛЕВАЯ ЗОНА РУК (ИГРОК 1)',
     rightHandsZone: 'ПРАВАЯ ЗОНА РУК (ИГРОК 2 / КОМАНДА)',
     holdPoseScanning: 'ДЕРЖИТЕ ПОЗУ! Сканирование',

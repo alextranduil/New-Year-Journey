@@ -9,7 +9,7 @@
     "lat": 40.42,
     "lng": -3.7,
     "celebrationDate": "December 31 – January 1",
-    "aboutCountry": "Observed on the night of December 31 into January 1, Spain's Nochevieja ('Old Night') turns midnight into a joyful communal race against the clock. Since 1962, the nation watches Madrid's Puerta del Sol tower: four warning quarter-chimes sound first, followed by twelve main strokes (campanadas). Eating twelve lucky grapes—one per chime—invites prosperity for all twelve months before toasting with Catalan cava. Younger Spaniards even eat their grapes under the table to invite love!",
+    "aboutCountry": "Observed on the night of December 31 into January 1, Nochevieja ('Old Night') focuses on claiming good fortune for every month of the coming year through a communal race against the clock. As the clock tower at Madrid's Puerta del Sol nears midnight—broadcast nationwide on television since 1962—four warning quarter-chimes sound first, followed by twelve main strokes (campanadas). Spaniards swallow las doce uvas de la suerte (twelve lucky grapes), eating one grape per chime to ensure prosperity across all twelve months before immediately toasting with Catalan cava.\n\nAlthough popular lore attributes the ritual to a 1909 surplus harvest by Alicante grape growers, Madrid newspapers already documented the custom in 1895–1897: working-class crowds initially gathered at Puerta del Sol to satirize wealthy elites mimicking French champagne-and-grape parties, and Alicante farmers later capitalized on the trend to spread it nationwide. Younger Spaniards have added a newer twist—eating the twelve grapes underneath the dining table to invite love—while neighboring Portugal follows the same ritual using twelve raisins.",
     "traditions": [
       {
         "id": "spain_twelve_grapes",
@@ -23,7 +23,8 @@
         "esp32Description": "Wait past the 4 warning chimes, then chew each grape on camera AND tap ESP32 BOOT in rhythm with each of the 12 Puerta del Sol bells!",
         "esp32CompetitiveRule": "ESP32 Rhythm Sync! Every grape timed with ESP32 BOOT awards a +25 Relic Chime Bonus—watch out, tapping during the 4 warning chimes counts as a false start!"
       }
-    ]
+    ],
+    "tryItYourself": "Portion 12 small, seedless, peeled grapes (fresh or canned) into a cup for each person ahead of time. Follow the Puerta del Sol broadcast—or pace 12 beats roughly one to three seconds apart, lasting about half a minute—waiting past the four warning chimes so you do not false-start, and make a quiet wish for each month as you eat."
   },
   {
     "id": "scotland",
@@ -35,7 +36,7 @@
     "lat": 56.49,
     "lng": -4.2,
     "celebrationDate": "December 29 – January 1",
-    "aboutCountry": "Hogmanay grew into Scotland's premier winter festival of hospitality, home purification, and solidarity after Christmas was discouraged for centuries. Households begin by 'redding the house' (deep-cleaning and sweeping away old ashes) and Highland 'saining' (blessing rooms with water and juniper). Just before midnight, families open the back door to let the old year out, cross arms to sing Auld Lang Syne, and welcome the 'first-footer' bearing symbolic gifts: coal, shortbread, salt, whisky, or a silver coin.",
+    "aboutCountry": "Running from December 29 through January 1, Hogmanay evolved into Scotland's premier winter festival of hospitality, home purification, and solidarity after Scotland's Parliament abolished Yule in 1640 and the post-Reformation Kirk discouraged Christmas, leaving Christmas Day a regular working day for most Scots well into the twentieth century. Preparations begin with redding the house—deep-cleaning cabinets and sweeping old ashes out of the fireplace so last year's grime never enters January—and, in Highland tradition, saining, blessing the home and livestock by sprinkling water from a river ford and carrying smoking juniper branches through every room.\n\nJust before midnight, many households open the back door to let the old year leave, cross arms to sing Robert Burns' 1788 Auld Lang Syne, and wait for first-footing: the first guest to cross the front threshold after midnight sets the household's luck. Traditionally a tall, dark-haired man is favored (though historians note the famous Viking-raider explanation is modern folklore rather than early documented fact). A first-footer never arrives empty-handed, bearing symbolic tokens: coal (a warm hearth), shortbread or black bun (a dense spiced fruitcake encased in pastry, ensuring food all year), salt (flavor and preservation), whisky (good cheer), or a silver coin. Coastal towns like Stonehaven swing blazing wire-cage fireballs before casting them into the harbor, while January 1 brings a steak pie dinner and the icy Loony Dook plunge in the Firth of Forth.",
     "traditions": [
       {
         "id": "scotland_first_footing",
@@ -61,7 +62,8 @@
         "esp32Description": "Sweep ash clouds with your free hand on camera while slamming ESP32 BOOT to unleash a blazing Stonehaven Fireball Pulse that clears nearby clouds!",
         "esp32CompetitiveRule": "ESP32 Fireball Pulse! Press BOOT (2.5s recharge) to vaporize the nearest ash cloud for +25 Fireball Bonus points on top of hand sweeps!"
       }
-    ]
+    ],
+    "tryItYourself": "Deep-clean your home before December 31, crack open a back door just before midnight, and assemble a modern first-footing basket—shortbread, fruitcake, warming tea or whisky, salt, and a piece of charcoal or a candle—for the first friend you visit (or step outside just before midnight and re-enter first with your basket). To adapt saining, walk clockwise through each room with juniper incense and ventilate afterward."
   },
   {
     "id": "denmark",
@@ -73,7 +75,7 @@
     "lat": 55.68,
     "lng": 12.57,
     "celebrationDate": "December 31 at Midnight",
-    "aboutCountry": "Danish New Year's Eve blends royal ceremony—opening with the monarch's 18:00 televised address and a tower of marzipan Kransekage rings—with joyful physical rituals to banish bad spirits and affirm friendship. At the stroke of midnight, Danes leap off chairs into January ('Hoppe ind i det nye år') and traditionally smash old plates against friends' front doors as a noisy symbol of friendship and good luck.",
+    "aboutCountry": "Danish New Year's Eve on December 31 blends civic ceremony with playful physical rituals meant to banish bad spirits and affirm friendship. The evening opens at 18:00 with the monarch's televised New Year address from Amalienborg Palace, followed by a dinner featuring boiled cod, stewed kale, cured saddle of pork, and Kransekage—a tower of marzipan ring-cakes paired with champagne.\n\nAt the stroke of midnight, Danes climb onto chairs and leap off onto the floor (Hoppe ind i det nye år, 'jumping into the new year') to spring past bad spirits into January. A long-documented folk custom also involves throwing old plates and glasses against friends' front doors as a noisy expression of friendship and a way to chase away bad luck.",
     "traditions": [
       {
         "id": "denmark_chair_jump",
@@ -99,7 +101,8 @@
         "esp32Description": "Swat plates with your free hand on camera while pressing ESP32 BOOT to trigger a Mega Crockery Smash shockwave that shatters plates instantly!",
         "esp32CompetitiveRule": "ESP32 Mega Smash! Every plate shattered with the ESP32 shockwave (2.5s recharge) scores +25 bonus points and accelerates your clear time!"
       }
-    ]
+    ],
+    "tryItYourself": "Stand safely on a sturdy chair in flat shoes as the countdown hits zero and leap into January together. Skip smashing glass on neighbors' doorsteps—unless pre-arranged with thick gloves and a broom—and instead serve an almond Kransekage wreath with sparkling wine."
   },
   {
     "id": "germany_austria",
@@ -111,7 +114,7 @@
     "lat": 50.11,
     "lng": 11.6,
     "celebrationDate": "December 31",
-    "aboutCountry": "Named for Saint Sylvester on December 31, Silvester revolves around fortune-telling, good-luck charms (Glücksbringer like chimney sweeps, four-leaf clovers, and marzipan lucky pigs—'Schwein haben'), watching the comedy sketch Dinner for One, and sharing jam-filled Berliner doughnuts (sometimes hiding a surprise mustard doughnut!). Today, safe candle-wax pouring (Wachsgießen) has replaced historic lead pouring to forecast the future from cast shadows.",
+    "aboutCountry": "Named for the Feast of Saint Sylvester on December 31, Silvester revolves around divination, good-luck charms, and warm humor. Across Germany, watching the British comedy sketch Dinner for One ('The same procedure as every year, James!') is an annual television fixture. Friends exchange miniature charms (Glücksbringer)—chimney sweeps, four-leaf clovers, and marzipan Glücksschwein (lucky pigs, echoing the idiom 'Schwein haben', meaning to be lucky)—and share lucky dishes including lentils or peas (coin-shaped prosperity), sauerkraut (long life), carp, and jam-filled Berliner Pfannkuchen doughnuts, occasionally sneaking mustard into one doughnut as a harmless prank.\n\nFor centuries, partygoers practiced Bleigießen, melting lead over a candle and pouring it into cold water to forecast the future from the solidified shape's shadow. However, because lead is neurotoxic, European Union regulations banned lead-pouring kits containing more than 0.3% lead in April 2018; Germans and Austrians now safely practice Wachsgießen (wax pouring) or use lead-free tin. Folk belief also advises against washing or hanging laundry on New Year's so you do not 'hang out' your luck.",
     "traditions": [
       {
         "id": "germany_berliner_prank",
@@ -137,7 +140,8 @@
         "esp32Description": "Aim the glowing candle spoon with your hand on camera and tap ESP32 BOOT with your other hand to instantly pour wax and reveal each shadow omen!",
         "esp32CompetitiveRule": "ESP32 Precision Pour! No hover wait needed—aim + instant ESP32 BOOT pours award +28 Relic Divination points each!"
       }
-    ]
+    ],
+    "tryItYourself": "Host a safe Wachsgießen fortune-telling game by melting candle stubs in an old metal spoon over a tealight, pouring the wax into cold water with a drop of dish soap (reducing surface tension so shapes form more distinctly), and reading the cast shadows against a lamp. Pair it with jam doughnuts and a screening of Dinner for One."
   },
   {
     "id": "italy",
@@ -149,7 +153,7 @@
     "lat": 41.9,
     "lng": 12.5,
     "celebrationDate": "December 31 – January 1",
-    "aboutCountry": "Italian New Year's Eve celebrates culinary abundance, love, and visibly parting with the past. The iconic midnight dish pairs cotechino or zampone with coin-shaped lentils symbolizing growing wealth, eaten alongside a spumante toast. Many Italians wear red for luck and passion, while Bologna gathers for Il Rogo del Vecchione ('Burning of the Old Man') to burn away last year's troubles.",
+    "aboutCountry": "Italian New Year's Eve emphasizes culinary abundance, love, and visibly parting with the past. The signature midnight dish pairs cotechino (a spiced pork sausage) or zampone (stuffed pig's trotter) with lentils—coin-shaped legumes symbolizing growing wealth, often eaten as twelve spoonfuls at midnight alongside a spumante toast. Many Italians wear red underwear on New Year's Eve for good luck and fertility.\n\nIn Bologna, crowds gather for Il Rogo del Vecchione ('The Burning of the Old Man'), igniting a large effigy to burn away last year's misfortune. Although parts of southern Italy were once famous for throwing old pots and clothes out windows to shed the past, most Italians have abandoned the hazardous custom—though Naples still champions Spain's twelve-grape midnight ritual.",
     "traditions": [
       {
         "id": "italy_twelve_lentils",
@@ -163,7 +167,8 @@
         "esp32Description": "Align your head under falling coin-lentils on camera and hold or tap ESP32 BOOT alongside opening your mouth for a golden ladle scoop!",
         "esp32CompetitiveRule": "ESP32 Golden Ladle! Catching lentils with ESP32 BOOT active boosts every scoop with crisp timing for faster 12/12 completion!"
       }
-    ]
+    ],
+    "tryItYourself": "Cook a hearty pot of savory lentils with sausage (or herbs for a meatless version), wear something red, and toast the turn of the year with Italian spumante or prosecco."
   },
   {
     "id": "greece",
@@ -175,7 +180,7 @@
     "lat": 39.07,
     "lng": 21.82,
     "celebrationDate": "January 1",
-    "aboutCountry": "In Greece, January 1 is the feast day of Agios Vasilis (Saint Basil), who brings children's gifts and blends Orthodox faith with ancient fertility symbols. At midnight, families switch off the lights, step outside, and perform Podariko: a lucky person re-enters right foot first ('Me to dexi!') and smashes a pomegranate against the doorstep so its ruby seeds scatter blessings. Then everyone slices the fragrant orange Vasilopita sweet bread containing a hidden lucky coin (flouri)!",
+    "aboutCountry": "In Greece, January 1 is the feast day of Agios Vasilis (Saint Basil of Caesarea, 370 CE), who traditionally brings children's gifts rather than Christmas Day, giving Protochronia a rich blend of Orthodox faith and ancient Greek fertility symbolism. On December 31 morning, children visit homes playing triangles and singing New Year kalanda carols. At midnight, families switch off the lights, step outside, and perform Podariko: a designated 'lucky' person (often a child) re-enters right foot first ('Me to dexi!'—'With the right one!') and smashes a pomegranate (rodi) against the doorstep so its ruby seeds scatter across the threshold, symbolizing abundant blessings.\n\nMany households, particularly in Crete and the islands, hang a hardy wild sea squill bulb (Scilla maritima, locally askeletoúra) above the front door because it sprouts new green shoots even without soil, embodying endurance and rebirth; parents sometimes gently tap children on the head with it on New Year's morning. Next comes slicing the Vasilopita—a fragrant orange cake or sweet bread containing a hidden foil-wrapped coin (flouri), inspired by a legend of St. Basil returning confiscated valuables baked inside loaves. Slices are cut in ceremonial order—first for Christ, St. Basil, the house, and the poor, then family members from eldest to youngest (plus absent loved ones)—before everyone stays up late playing card games to test their luck for the year.",
     "traditions": [
       {
         "id": "greece_vasilopita",
@@ -201,7 +206,8 @@
         "esp32Description": "Aim over each glowing pomegranate with one hand on camera and slam ESP32 BOOT with the other to smash it instantly into a burst of ruby seeds!",
         "esp32CompetitiveRule": "ESP32 Power Smash! Instant aim + BOOT smashes skip the hover wait and score +28 Ruby Blessing points per smash!"
       }
-    ]
+    ],
+    "tryItYourself": "Bake a round orange cake with a sanitized, foil-wrapped coin inside, stencil the new year's digits on top with powdered sugar, and cut slices from eldest to youngest. Place a pomegranate inside a sealed plastic bag before smashing it on your doorstep to preserve the scattering-seed symbol without staining your entryway, and step inside right foot first."
   },
   {
     "id": "ukraine",
@@ -213,7 +219,7 @@
     "lat": 48.38,
     "lng": 31.17,
     "celebrationDate": "December 31 – January 1 (Old New Year Jan 13–14)",
-    "aboutCountry": "Inscribed on Ukraine's National List of Intangible Cultural Heritage, Shchedryi Vechir ('Generous Evening') and St. Basil's Day bless the home for harvest abundance, health, and peace. Families lay out a rich table anchored by shchedra kutia (wheat, honey, poppy seeds), reconcile quarrels before midnight, sing shchedrivky wish-songs, and stage lively Malanka folk skits. At sunrise on January 1, visitors perform Zasivannia—scattering live grain across the floor while chanting New Year blessings.",
+    "aboutCountry": "Following the September 1, 2023 adoption of the Revised Julian calendar by the Orthodox Church of Ukraine and the Ukrainian Greek Catholic Church, Ukraine's historic folk New Year cycle—Shchedryi Vechir ('Generous Evening' / Malanka) and St. Basil's Day (Vasylia)—now falls on December 31 and January 1, though some communities also preserve the Old New Year on January 13–14. Inscribed on Ukraine's National List of Intangible Cultural Heritage, the festival is designed to verbally and ritually bless the household for harvest abundance, health, and peace.\n\nUnlike the meatless Christmas Eve supper, Shchedryi Vechir lays out a rich, non-fasting table anchored by shchedra kutia (wheat grain for renewed life, honey for sweetness and health, and poppy seeds for family prosperity, enriched with butter or cream) alongside varenyky dumplings, mlyntsi crepes, and pies. Neighbors traditionally seek out anyone they quarreled with to reconcile before midnight. Singers visit homes performing shchedrivky—New Year wish-songs distinct from biblical Christmas koliadky that focus on household prosperity, crops, and joy—while masked carnival troupes ('leading Malanka,' featuring the Goat, Bear, and a young man costumed as the comic bride Malanka) perform skits and dances. At sunrise on January 1, boys and young men perform Zasivannia / Posivannia, entering first to scatter live grain (wheat, rye, oats, or barley) across the floor while chanting blessings such as 'Siiu, viiu, posivaiu, z Novym rokom vas vitaiu!' ('I sow, I winnow, I scatter, Happy New Year to you!').",
     "traditions": [
       {
         "id": "ukraine_zasivannia",
@@ -227,7 +233,8 @@
         "esp32Description": "Sow golden grain with your free hand on camera and tap ESP32 BOOT to scatter a Golden Harvest Pulse that blesses the nearest tile automatically!",
         "esp32CompetitiveRule": "ESP32 Golden Harvest Pulse! Pressing BOOT (2.5s recharge) sows extra tiles for +25 Relic Harvest points per burst!"
       }
-    ]
+    ],
+    "tryItYourself": "Prepare a bowl of shchedra kutia (cooked wheat berries mixed with honey, poppy seeds, walnuts, and a little butter), reach out to resolve a lingering misunderstanding before midnight, and on January 1 morning scatter a small pinch of wheat or oats across your doorway while speaking a blessing for peace and plenty."
   },
   {
     "id": "romania",
@@ -239,7 +246,7 @@
     "lat": 45.94,
     "lng": 24.97,
     "celebrationDate": "December 27 – January 1",
-    "aboutCountry": "Romanian New Year folk rituals drive away winter spirits and welcome fertile harvests. Masked troupes perform Jocul Ursului (the Bear Dance) in bear costumes with red woolen tassels to thunderous 30-kilogram drums and whistles. On January 1 morning, children visit adults carrying a Sorcova—a wand decorated with colorful paper flowers—playfully tapping shoulders while reciting wishes for health and longevity: 'La mulți ani!' ('Many years!').",
+    "aboutCountry": "Romanian New Year folk rituals treat the turn of the year as a threshold between labor cycles when evil winter spirits must be driven away. Between December 27 and 31 in towns such as Comănești and Dofteana, masked troupes perform Jocul Ursului (the Bear Dance), rooted in ancient Geto-Dacian reverence for the bear. Performers wearing heavy bear pelts decorated with red woolen tassels (canafi) dance to thunderous 30-kilogram drums (doboșari) and tamers' whistles to banish misfortune and bring abundance.\n\nOn December 31, carolers perform Plugușorul (plough wassailing) to wish for fertile harvests. On January 1 morning, children visit adults carrying a Sorcova—a wand decorated with colorful paper flowers (originally a real apple twig placed in water on St. Andrew's night so it bloomed by St. Basil's Day)—gently tapping shoulders while reciting wishes for health and long life in exchange for sweets or coins, accompanied by the universal greeting 'La mulți ani!' ('Many years!').",
     "traditions": [
       {
         "id": "romania_bear_dance",
@@ -253,7 +260,8 @@
         "esp32Description": "Dance in front of the camera while holding the ESP32 Relic—strike ESP32 BOOT right as each golden drum ring hits the center!",
         "esp32CompetitiveRule": "ESP32 Heavy Drum Strike! Every rhythm beat struck with ESP32 BOOT triggers a +30 Bear Drum Precision Bonus!"
       }
-    ]
+    ],
+    "tryItYourself": "Force a fruit-tree twig to bloom indoors or craft a paper-flower Sorcova wand with children to playfully tap family members on January 1 morning while wishing them health and longevity."
   },
   {
     "id": "estonia",
@@ -265,7 +273,7 @@
     "lat": 58.6,
     "lng": 25.01,
     "celebrationDate": "December 31",
-    "aboutCountry": "Estonian New Year's Eve blends northern winter endurance with ancestral hospitality. Tradition calls for eating 7, 9, or 12 times across December 31—lucky numbers believed to secure a full pantry and grant the strength of that many people in the year ahead. Households intentionally leave food on the table overnight so returning ancestral spirits can join the feast, and cast molten tin or candle wax in cold water to read omens.",
+    "aboutCountry": "Estonian New Year's Eve blends northern winter endurance with ancestral hospitality and folk divination. Tradition calls for eating 7, 9, or 12 times across December 31—lucky numbers believed to secure a full pantry and grant the strength of that many people in the year ahead. Crucially, households intentionally leave food on the plate and table overnight so returning ancestral spirits can join the celebration.\n\nLike neighboring Finland (Uudenvuodenaatto), Estonians also pour molten tin (or today, safe candle wax) into cold water to interpret future omens—reading a ring or heart as marriage, a ship as travel, or a pig as abundance.",
     "traditions": [
       {
         "id": "estonia_lucky_meals",
@@ -279,7 +287,8 @@
         "esp32Description": "Eat your 7 festive bites with the camera mouth scan or crisp ESP32 BOOT taps—then hold completely off the button on the Ancestor Plate!",
         "esp32CompetitiveRule": "ESP32 Feast Precision! Tap ESP32 BOOT cleanly for fast 7/7 bites and zero mistakes on the reserved Ancestor Plate!"
       }
-    ]
+    ],
+    "tryItYourself": "Pace 7 or 9 small tasting bites across New Year's Eve rather than one heavy meal, leave a symbolic dish on the table overnight in gratitude for ancestors, and cast candle wax in cold water to read playful predictions."
   },
   {
     "id": "netherlands",
@@ -291,7 +300,7 @@
     "lat": 52.13,
     "lng": 5.29,
     "celebrationDate": "December 31 – January 1",
-    "aboutCountry": "Dutch Oud en Nieuw ('Old and New') pairs hot, powdered-sugar-dusted oliebollen (fried dough balls documented since 1667) and appelflappen with the Top 2000 countdown and satirical comedy shows. In rural provinces, communities practice Carbidschieten—launching plastic footballs from milk churns with booming blasts. On January 1, thousands sprint into the icy North Sea in the invigorating Nieuwjaarsduik plunge!",
+    "aboutCountry": "Dutch Oud en Nieuw ('Old and New') pairs warm fried pastries and satirical television with a bracing winter plunge. Families feast on hot, powdered-sugar-dusted oliebollen (deep-fried dough balls studded with raisins or apple, documented in Dutch cookbooks by 1667 and linked in folklore to Portuguese-Jewish oil pastries and legends of a winter goddess) alongside appelflappen apple turnovers. Households tune in to the Top 2000 music countdown, watch the Oudejaarsconference (a televised stand-up satire reviewing the year), and check their Oudejaarslot New Year's Eve lottery ticket.\n\nIn northern and eastern rural provinces, communities practice Carbidschieten (listed as Dutch cultural heritage in 2014)—igniting calcium carbide inside milk churns capped with plastic footballs (replacing hazardous metal lids) for booming blasts. Notably, the Netherlands' national consumer-fireworks ban took effect on August 1, 2026, ending private street displays of larger fireworks while retaining authorized municipal shows and small F1 sparklers. On January 1, thousands take the Nieuwjaarsduik, sprinting into the icy North Sea—most famously at Scheveningen beach—to begin the year completely refreshed.",
     "traditions": [
       {
         "id": "netherlands_polar_plunge",
@@ -305,7 +314,8 @@
         "esp32Description": "Sidestep Left/Right on camera to grab oliebollen AND tap ESP32 BOOT to activate a 1.5s Warm Orange Shield that melts incoming ice chunks into bonus points!",
         "esp32CompetitiveRule": "ESP32 Warmth Shield! Activate BOOT right before an ice chunk hits to melt it for +20 Bonus points instead of taking a penalty!"
       }
-    ]
+    ],
+    "tryItYourself": "Fry homemade oliebollen dusted generously with powdered sugar, write a funny five-minute 'year-in-review' monologue inspired by the Oudejaarsconference, and take an invigorating cold plunge or cold shower on January 1 morning."
   },
   {
     "id": "japan",
@@ -317,7 +327,7 @@
     "lat": 36.2,
     "lng": 138.25,
     "celebrationDate": "January 1 – 3",
-    "aboutCountry": "Japan's Oshōgatsu is calm and contemplative, welcoming the New Year deity Toshigami-sama with kadomatsu pine-and-bamboo doorway displays and stacked kagami mochi rice cakes. On December 31, families eat toshikoshi soba buckwheat noodles for longevity while Buddhist temples ring bronze bells 108 times (Joya no Kane) to dispel 108 worldly anxieties. On January 1, people watch the first sunrise (Hatsuhinode), visit shrines, draw omikuji fortunes, and enjoy symbolic Osechi Ryōri boxes.",
+    "aboutCountry": "Japan adopted the Gregorian calendar in 1873, placing Oshōgatsu on January 1–3, yet its mood is far calmer and more contemplative than Western midnight parties, centered on Shinto and Buddhist renewal to welcome Toshigami-sama, the New Year deity. Doorways display kadomatsu (pine and bamboo arrangements) and indoors sit kagami mochi (two stacked round rice cakes topped with a daidai bitter orange, whose name puns on 'several generations'). On Ōmisoka (December 31), families watch the red-versus-white musical television battle Kōhaku Uta Gassen and eat toshikoshi soba ('year-crossing buckwheat noodles')—symbolizing longevity, buckwheat's weather-hardy resilience, and easily severing the past year's hardships. Around midnight, Buddhist temples strike bronze bells 108 times in Joya no Kane to dispel the 108 bonnō (worldly desires and anxieties such as greed and envy).\n\nOn January 1, people wake early for Hatsuhinode (watching the first sunrise), make Hatsumōde (the first shrine or temple visit), draw paper omikuji fortunes (tying unlucky slips onto shrine racks so misfortune stays behind), and give children cash inside decorated otoshidama envelopes. Meals pair hot ozōni mochi soup with cold Osechi Ryōri—elaborate symbolic dishes packed into stacked jūbako lacquer boxes (layering happiness upon happiness): kuromame black soybeans (health and diligence), kazunoko herring roe (many descendants), ebi shrimp (curved like an elder's back for longevity), datemaki rolled omelet (scholarship), kuri kinton golden chestnut mash (prosperity), renkon lotus root (holes granting a clear view of the future), and red-and-white kōhaku kamaboko fishcake (protection and purity). On January 7, families eat gentle seven-herb rice porridge (nanakusa-gayu) to rest the stomach.",
     "traditions": [
       {
         "id": "japan_joya_no_kane",
@@ -343,7 +353,8 @@
         "esp32Description": "Catch lucky slips with your free hand on camera and tap ESP32 BOOT to fire a Shrine Purification Pulse that grabs the nearest lucky fortune automatically!",
         "esp32CompetitiveRule": "ESP32 Purification Pulse! Press BOOT (2.5s recharge) to claim a lucky fortune for +25 Daikichi Bonus points while dodging rain slips!"
       }
-    ]
+    ],
+    "tryItYourself": "Eat hot buckwheat soba noodles on New Year's Eve before midnight, listen to a recording of Joya no Kane temple bells while mentally releasing old anxieties, wake early to watch the January 1 sunrise (Hatsuhinode), and pack a small tiered bento box of foods chosen for personal meanings."
   },
   {
     "id": "philippines",
@@ -355,7 +366,7 @@
     "lat": 12.88,
     "lng": 121.77,
     "celebrationDate": "December 31 – January 1",
-    "aboutCountry": "Filipino Media Noche blends Chinese prosperity symbolism with Spanish twelve-month customs. The centerpiece table displays 12 different round fruits (oranges, grapes, apples, melons) echoing coins for every month, while thorny fruits like pineapple or durian are avoided. Celebrants wear polka dots, jingle coins, serve pancit noodles and sticky rice, jump as high as they can at midnight to grow taller, and open all doors and windows to invite good fortune inside.",
+    "aboutCountry": "Strictly separate from Christmas Eve's Noche Buena, Filipino Media Noche ('midnight') on December 31–January 1 blends Chinese wealth symbolism with three centuries of Spanish twelve-month customs to attract prosperity and close family bonds. The table's focal point is 12 (or 13) different kinds of round fruits—such as oranges, grapes, apples, pomelos, melons, and longans—mirroring round coins for every month of the year, while thorny fruits like pineapple, jackfruit, and durian are avoided because spines represent obstacles. Celebrants wear polka dots (again echoing coins), jingle coins in their pockets, fill rice and water bins completely, pay off debts before midnight, and avoid spending money on January 1.\n\nTraditional dishes feature long pancit noodles for longevity, sweet sticky rice treats (biko or suman) so family ties and good fortune 'stick,' and roasted pork (lechon) for abundance—while many households avoid chicken, citing either the proverb 'one scratch, one peck' (associated with scarcity) or the fear that luck will fly away. At midnight, children jump as high as they can to grow taller, families make loud noise to banish evil spirits, and everyone briefly opens all doors, windows, cupboards, and lights to invite good fortune inside.",
     "traditions": [
       {
         "id": "philippines_12_round_fruits",
@@ -369,7 +380,8 @@
         "esp32Description": "Grab round fruits with your free hand on camera while pressing ESP32 BOOT to jingle a Lucky Coin Magnet that pulls in the nearest round fruit!",
         "esp32CompetitiveRule": "ESP32 Coin Magnet! Trigger BOOT (2.5s recharge) to snag a round fruit safely for +25 Prosperity Bonus points!"
       }
-    ]
+    ],
+    "tryItYourself": "Display 12 kinds of round fruits in a centerpiece bowl, wear polka dots, serve noodles and a sticky rice dessert, jingle coins in your pocket at midnight, and briefly open your front door and windows to welcome fresh energy."
   },
   {
     "id": "brazil",
@@ -381,7 +393,7 @@
     "lat": -22.91,
     "lng": -43.17,
     "celebrationDate": "December 31 – January 1",
-    "aboutCountry": "Celebrated in Southern Hemisphere midsummer, Brazil's beachside Réveillon weaves European lucky foods with Afro-Brazilian devotion to Iemanjá, goddess of the sea. Millions dress in white for peace, launch flowers into the ocean at Copacabana Beach, and wade into the surf at midnight to jump over seven waves—making one wish per wave while never turning their back to the sea. Dinners feature lentils and pork/fish (moving forward) plus seven pomegranate seeds kept in wallets all year.",
+    "aboutCountry": "Celebrated during Southern Hemisphere midsummer on December 31–January 1, Brazil's beachside Réveillon intertwines European lucky foods with Afro-Brazilian Candomblé and Umbanda devotion to Iemanjá, goddess of the sea. Millions dress in white for peace and spiritual cleansing, gather along beaches such as Rio de Janeiro's Copacabana, launch floral offerings onto the water for Iemanjá, and wade into the surf at midnight to jump over seven waves—making one wish per wave to the orixás (deities) while strictly obeying one rule: never turn your back to the sea when walking back onto shore.\n\nAt dinner, Brazilians eat lentils (often seven spoonfuls, sometimes standing on a chair or step so fortune climbs) and pork or fish (animals that move forward), while deliberately skipping chicken and turkey because poultry scratches backward and symbolizes setbacks. Many also eat seven pomegranate seeds at midnight and keep the cleaned seeds inside their wallet all year to maintain financial flow.",
     "traditions": [
       {
         "id": "brazil_seven_waves",
@@ -395,7 +407,8 @@
         "esp32Description": "Hold the ESP32 Relic as you jump over each Copacabana wave on camera—tap ESP32 BOOT right at the wave crest for a golden wish surge!",
         "esp32CompetitiveRule": "ESP32 Wave Crest Surge! Tapping BOOT over each wave scores +30 Iemanjá Wish points per leap!"
       }
-    ]
+    ],
+    "tryItYourself": "Wear white, serve lentils with pork or fish instead of poultry, wrap seven cleaned pomegranate seeds in paper to keep in your wallet, and—if you are far from the ocean—take seven joyful hops or dance steps in place while speaking seven clear hopes for the year."
   },
   {
     "id": "colombia",
@@ -407,7 +420,7 @@
     "lat": 4.71,
     "lng": -74.07,
     "celebrationDate": "December 31 at Midnight",
-    "aboutCountry": "Across Colombia and its Andean neighbors, New Year's Eve sparkles with playful, wish-focused folk rituals called cábalas. People wear yellow for wealth or red for love, tuck lentils and a crisp bill into pockets, eat 12 grapes—and anyone dreaming of travel grabs an empty suitcase right at midnight and runs around the block: the longer the lap, the farther the year's adventures!",
+    "aboutCountry": "Across Colombia and Latin America, New Year's Eve (Año Nuevo) is energized by playful, wish-specific folk rituals called cábalas. Alongside eating twelve grapes at midnight, Colombians put on color-coded new underwear (yellow for money and luck, red for love and passion, green for prosperity or adventure), fold a high-denomination bill into their shoe or pockets alongside uncooked lentils, and sweep floors toward the front door while tossing water outside to clear old energy.\n\nAnyone hoping to travel grabs an empty suitcase (la maleta) right after midnight and walks or runs around the block—the longer the stroll, the farther the year's journeys. Many Colombian neighborhoods also burn an Año Viejo effigy stuffed with sawdust, newspapers, old clothes, and painful memories to bid a dramatic farewell to the old year.",
     "traditions": [
       {
         "id": "colombia_suitcase_run",
@@ -421,7 +434,8 @@
         "esp32Description": "Sidestep Left/Right on camera AND press ESP32 BOOT to trigger a 1.5s Express Travel Shield that turns street cones into bonus travel miles!",
         "esp32CompetitiveRule": "ESP32 Express Shield! Bust through cones while your BOOT shield is active for +20 Bonus Miles instead of losing momentum!"
       }
-    ]
+    ],
+    "tryItYourself": "Pick the cábala matching your goal—yellow or red underwear, a folded bill in your shoe, or a midnight lap around the block pulling an empty carry-on suitcase."
   },
   {
     "id": "ecuador",
@@ -433,7 +447,7 @@
     "lat": -0.18,
     "lng": -78.47,
     "celebrationDate": "December 31 at Midnight",
-    "aboutCountry": "Ecuador stages one of Latin America's most theatrical New Year customs: the burning of the Año Viejo (monigote)—a life-size effigy stuffed with sawdust, old newspapers, and painful memories from the past year. Families read a humorous rhyming testamento ('last will') poking fun at the year's events before igniting the effigy at midnight so old troubles turn to ash.",
+    "aboutCountry": "Ecuador stages one of Latin America's most theatrical New Year's Eve traditions: the dramatic burning of the Año Viejo (monigote or muñeco), a life-size doll stuffed with sawdust, newspapers, old clothes, and painful memories—often humorously caricaturing public figures or the past year's frustrations. The evening is accompanied by a witty rhyming testamento ('last will') mocking the outgoing year and men costumed as viudas ('widows') asking passersby for coins to fund the 'funeral.'\n\nLike their Andean neighbors, Ecuadorians also practice beloved cábalas: eating twelve grapes at midnight, wearing yellow underwear for money or red for love, carrying an empty suitcase around the block for travel, and tucking lentils or a crisp bill into pockets for abundance.",
     "traditions": [
       {
         "id": "ecuador_ano_viejo",
@@ -447,7 +461,8 @@
         "esp32Description": "Aim at floating worry clouds with one hand on camera and fire ESP32 BOOT with your other hand to ignite instant golden spark bursts!",
         "esp32CompetitiveRule": "ESP32 Instant Spark! Aim + BOOT bursts skip the dwell timer and earn +28 Renewal Bonus points per cloud!"
       }
-    ]
+    ],
+    "tryItYourself": "Write down memories or habits you want to leave behind on a slip of paper and safely burn it in a fireplace or fireproof metal bowl outdoors, or compose a playful rhyming 'last will' bidding farewell to the outgoing year."
   },
   {
     "id": "mexico",
@@ -459,7 +474,7 @@
     "lat": 23.63,
     "lng": -102.55,
     "celebrationDate": "December 31 – January 1",
-    "aboutCountry": "Mexican New Year's Eve overflows with colorful cábalas for luck, abundance, and renewal: eating 12 midnight grapes, sweeping floors toward the front door and tossing water outside to clear stale energy, tucking lentils into pockets, wearing color-coded outfits (yellow for abundance, red for love, green for adventure), and hanging a cute wool toy lamb (borreguito) on the doorway for prosperity.",
+    "aboutCountry": "Mexican Año Nuevo blends family feasts with lively, wish-specific folk rituals called cábalas. Families eat twelve grapes at midnight, wear color-coded new underwear (yellow for money and luck, red for love and passion, green for adventure and prosperity), tuck uncooked lentils or a folded bill into their shoe or pockets, and sweep floors toward the front door while tossing water outside to clear stale energy from the past year.\n\nA beloved Mexican custom is hanging a small wool toy lamb (borreguito de la abundancia) above the front door to invite good fortune and prosperity throughout the year, while travel lovers race around the block at midnight pulling an empty suitcase.",
     "traditions": [
       {
         "id": "mexico_cabalas_lamb",
@@ -473,7 +488,8 @@
         "esp32Description": "Catch luck ribbons with your free hand on camera and press ESP32 BOOT to trigger a Golden Lamb Charm Pulse that claims the nearest ribbon!",
         "esp32CompetitiveRule": "ESP32 Borreguito Pulse! Every charm pulled by BOOT (2.5s recharge) awards +25 Luck Bonus points!"
       }
-    ]
+    ],
+    "tryItYourself": "Hang a small wool lamb charm near your front door for good fortune, sweep old energy out before midnight, and pick a cábala matching your New Year goal—yellow or red accents, lentils in your pocket, or a midnight suitcase stroll."
   },
   {
     "id": "haiti",
@@ -485,7 +501,7 @@
     "lat": 18.97,
     "lng": -72.29,
     "celebrationDate": "January 1 – 2",
-    "aboutCountry": "In Haiti, January 1 commemorates liberation from colonial slavery on January 1, 1804. Its heart is cooking and sharing Soup Joumou—inscribed by UNESCO as Intangible Cultural Heritage. Once forbidden to enslaved Haitians who grew the squash for plantation owners, winning independence turned this rich golden pumpkin soup into the first meal of freedom, cooked communally and shared generously with family and neighbors.",
+    "aboutCountry": "In Haiti, January 1 eclipses Christmas in national meaning because January 1, 1804 commemorates Haiti's liberation from French colonial slavery (continuing into Ancestry Day on January 2). The heart of the day is cooking and sharing Soup Joumou, inscribed on UNESCO's Representative List of the Intangible Cultural Heritage of Humanity in 2021.\n\nDuring colonial rule, enslaved Haitians cultivated joumou (pumpkin/turban squash) for French plantation owners but were forbidden to eat it themselves. Winning independence turned Soup Joumou into the first meal of freedom: a rich, golden stew of puréed squash, beef, root vegetables, plantains, cabbage, herbs, lime, and pasta cooked communally from early morning and shared generously with family, friends, and neighbors throughout New Year's Day.",
     "traditions": [
       {
         "id": "haiti_soup_joumou",
@@ -499,7 +515,8 @@
         "esp32Description": "Point at ingredients with one hand on camera and press ESP32 BOOT with the other to scoop and ladle them straight into the Soup Joumou cauldron!",
         "esp32CompetitiveRule": "ESP32 Master Ladle! Instant aim + BOOT scoops earn +28 Freedom Soup points each with zero hover delay!"
       }
-    ]
+    ],
+    "tryItYourself": "Simmer a big pot of Soup Joumou on January 1 using kabocha or butternut squash, hearty stock (beef or vegetable), carrots, potatoes, cabbage, garlic, lime, and vermicelli or macaroni, and share warm bowls with neighbors to honor its living message of liberty and community."
   },
   {
     "id": "united_states",
@@ -511,7 +528,7 @@
     "lat": 37.09,
     "lng": -95.71,
     "celebrationDate": "December 31 – January 1",
-    "aboutCountry": "Beyond Times Square's countdown, two deeply rooted American traditions anchor New Year's: Watch Night ('Freedom's Eve'), begun December 31, 1862 awaiting the Emancipation Proclamation at midnight; and January 1's Southern Hoppin' John plate—black-eyed peas (coins), collard greens (folded bills), golden cornbread (gold), and sometimes a hidden clean coin in the pot!",
+    "aboutCountry": "Beyond the public countdown in New York's Times Square, two deeply rooted American New Year traditions carry profound historical and symbolic meaning. Watch Night ('Freedom's Eve') originated on December 31, 1862, when enslaved and free Black Americans gathered in churches and quiet vigils across the country to pray and await midnight—the moment the Emancipation Proclamation took effect on January 1, 1863. Many Black and multiracial churches still hold Watch Night services of lament, gratitude, and social hope, often singing 'Watchman, watchman, please tell me the hour of the night' until the minister calls out at midnight, 'Freedom has come!'\n\nOn January 1, Southern and African American families serve a lucky New Year's plate centered on Hoppin' John (black-eyed peas—a West African cowpea—cooked with rice and pork): the swelling peas represent coins, stewed collard, mustard, or turnip greens symbolize folded paper money, golden cornbread stands for gold, and pork signifies moving forward because pigs root ahead. Some cooks slip a clean coin into the pot, some leave three peas on their plate (for luck, fortune, and romance), and many eat leftover Skippin' Jenny on January 2 to signify thrift. (In Pennsylvania, families similarly serve pork and sauerkraut for forward progress and longevity.)",
     "traditions": [
       {
         "id": "us_hoppin_john",
@@ -525,7 +542,8 @@
         "esp32Description": "Use ESP32 T1/T2 to browse the lucky bowls, press BOOT to claim yours, then chew on camera while tapping BOOT for a Relic Speed Chomp!",
         "esp32CompetitiveRule": "ESP32 Speed Scoop! Pick fast with T1/T2 + BOOT and boost chewing speed with BOOT taps—race for speed points + the +100 Lucky Penny Jackpot!"
       }
-    ]
+    ],
+    "tryItYourself": "Attend a Watch Night service or hold a quiet midnight reflection on freedom and gratitude on December 31, then cook Hoppin' John, collard greens, and skillet cornbread on January 1—saving a serving for Skippin' Jenny on January 2."
   },
   {
     "id": "south_africa",
@@ -537,7 +555,7 @@
     "lat": -33.92,
     "lng": 18.42,
     "celebrationDate": "January 2",
-    "aboutCountry": "Observed every January 2 in Cape Town, Tweede Nuwe Jaar ('Second New Year') is a vibrant carnival celebrating emancipation, survival, and creole heritage. Rooted in the single holiday granted to enslaved people in the 19th-century Cape, today up to 13,000 minstrels in bright satin suits with colorful parasols, banjos, brass horns, and ghoema drums parade from District Six to Green Point declaring 'Dis onse dag' ('It is our day').",
+    "aboutCountry": "Observed every January 2 in Cape Town, Tweede Nuwe Jaar ('Second New Year') is a joyous carnival celebrating emancipation, survival, and Cape Town's creole heritage. During 19th-century colonial slavery in the Cape, Dutch settlers celebrated January 1 lavishly and granted enslaved people—brought from East Africa, Madagascar, Indonesia, Malaysia, India, and Sri Lanka—only a single holiday all year: January 2. Enslaved people claimed that date with bright costumes, ghoema drums, and song.\n\nAfter abolition on December 1, 1834, organized carnival clubs (Kaapse Klopse, first formalized around 1887) kept the march alive, surviving even Apartheid street bans from 1977 to 1989. Today, Cape Malay choirs (nagtroepe) march on New Year's Eve, and on January 2 up to 13,000 minstrels in satin suits carrying colorful parasols, banjos, brass horns, and ghoema drums parade from District Six to Green Point Stadium—living out iconic musician Taliep Petersen's declaration: 'Dis onse dag' ('It is our day').",
     "traditions": [
       {
         "id": "south_africa_klopse_parade",
@@ -551,7 +569,8 @@
         "esp32Description": "Tag floating parasols with your free hand on camera and slam ESP32 BOOT to drop a Ghoema Drum Pulse that clears the nearest carnival note!",
         "esp32CompetitiveRule": "ESP32 Ghoema Pulse! Trigger BOOT (2.5s recharge) for +25 Carnival Beat points per pulse!"
       }
-    ]
+    ],
+    "tryItYourself": "Designate January 2 as a joyful 'Second New Year' devoted to music, bright attire, and celebrating community resilience—or, if traveling to Cape Town, join the crowds cheering along the Klopse route."
   },
   {
     "id": "australia",
@@ -563,7 +582,7 @@
     "lat": -33.87,
     "lng": 151.21,
     "celebrationDate": "December 31 – January 1",
-    "aboutCountry": "Arriving in midsummer as one of Earth's earliest major countdowns, Australia celebrates with sunshine, beaches, and backyard barbecues. Sydney's harbour program weaves Indigenous heritage into the spectacle: a 7:30 PM Smoking Ceremony purifying the harbour, an 8:45 PM Welcome to Country from Gadigal Elders, the 9:00 PM Calling Country Fireworks for families, and the iconic midnight Harbour Bridge fireworks.",
+    "aboutCountry": "Arriving in midsummer as one of the world's earliest major countdowns, Australia's New Year's Eve embraces sunshine, beaches, parks, and backyard barbecues featuring grilled seafood, sausages, summer salads, and tropical fruit.\n\nSydney's flagship harbor program explicitly weaves Indigenous ceremony into the global spectacle: the evening begins at 7:30 PM with a Smoking Ceremony (burning native plants aboard Aboriginal vessels to purify the harbor), followed at 8:45 PM by a Welcome to Country from Gadigal Elders and the 9:00 PM Calling Country Fireworks curated by Aboriginal and Torres Strait Islander artists, before culminating in the midnight fireworks launched from the Sydney Harbour Bridge and Opera House.",
     "traditions": [
       {
         "id": "australia_harbour_fireworks",
@@ -577,7 +596,8 @@
         "esp32Description": "Aim inside each sky ring over Sydney Harbour with one hand on camera and press ESP32 BOOT with the other to detonate fireworks on command!",
         "esp32CompetitiveRule": "ESP32 Detonator! Aim + instant BOOT launches skip the dwell timer and score +28 Grand Finale points per burst!"
       }
-    ]
+    ],
+    "tryItYourself": "Host a two-stage celebration—an outdoor meal and early 9:00 PM family countdown honoring local heritage and nature, followed by midnight for night owls."
   },
   {
     "id": "china",
@@ -589,7 +609,7 @@
     "lat": 39.9,
     "lng": 116.4,
     "celebrationDate": "First New Moon (Feb 6, 2027 · Year of the Fire Goat)",
-    "aboutCountry": "Inscribed by UNESCO as Intangible Cultural Heritage, China's 15-day Spring Festival opens on the first new moon of the lunisolar calendar (Feb 6, 2027). Families clean homes beforehand, hang red poetic couplets and Fú ('fortune') characters (often upside down so 'fortune arrives'), gather for the niányèfàn feast—whole fish for surplus, gold-ingot dumplings (sometimes hiding a lucky coin!), longevity noodles—and gift red hóngbāo envelopes.",
+    "aboutCountry": "Celebrated on the first new moon of the lunisolar calendar (always between January 21 and February 20), Chinese New Year opens on Saturday, February 6, 2027 (New Year's Eve Chúxī on February 5), launching the Year of the Fire Goat (Dīng Wèi) and running 15 days through the Lantern Festival on February 20. Inscribed by UNESCO as Intangible Cultural Heritage, the Spring Festival centers on multigenerational reunion, gratitude, and spring renewal. While a popular folktale links red banners and firecrackers to scaring away a mythical monster named Nian, historical linguistics notes that the character nián originally meant 'harvest,' and the monster story was widely popularized in modern print.\n\nDays beforehand, families send off the Kitchen God to report to the Jade Emperor—smearing melted sweets onto his portrait's lips so he delivers only sweet reports—and thoroughly clean their homes. Doorways display red poetic couplets (chūnlián) and squares inscribed with Fú (福, 'fortune'), frequently hung upside down because fú dào ('fortune inverted') sounds identical to fú dào ('fortune arrives')—though traditional Beijing etiquette keeps the outer front-door Fú upright so fortune walks inside, reserving upside-down characters for indoor cupboards and jars.\n\nOn New Year's Eve, families gather for the niányèfàn reunion feast featuring symbolic puns and shapes: a whole fish (yú, sounding like 'surplus') with part deliberately left uneaten (nián nián yǒu yú, 'surplus every year'), gold-ingot-shaped dumplings (jiǎozi, sometimes hiding a lucky coin), auspicious niángāo New Year rice cake, and uncut longevity noodles. Families stay up late (shǒusuì), set off firecrackers, wear red (especially red underwear during one's own zodiac year), and give elders' hóngbāo (red cash envelopes) to children. Day 1 carries well-known taboos: avoiding sweeping or throwing out trash (sweeping away wealth), hair washing or cutting, sharp knives or scissors, eating plain porridge/congee (associated with poverty), crying, or uttering unlucky words like 'death'—and if a dish breaks accidentally, wrapping the shards in red paper while speaking an auspicious phrase.",
     "traditions": [
       {
         "id": "china_jiaozi_coin",
@@ -615,7 +635,8 @@
         "esp32Description": "Mirror each Golden Dragon pose in the camera scanner while holding the ESP32 Relic—press BOOT once the ring passes 40% to fire a Firecracker Sync Lock!",
         "esp32CompetitiveRule": "ESP32 Firecracker Lock! Instant BOOT pose locks double your pace and award +35 Dragon Sync points each!"
       }
-    ]
+    ],
+    "tryItYourself": "Finish all cleaning before February 5, 2027, declare February 6 a chore-free rest day, cook a whole fish (leaving a portion for the next day) alongside homemade dumplings with friends, and gift crisp bills inside red envelopes."
   },
   {
     "id": "south_korea",
@@ -627,7 +648,7 @@
     "lat": 37.57,
     "lng": 126.98,
     "celebrationDate": "First Lunar Day (Feb 7, 2027)",
-    "aboutCountry": "Seollal is Korea's emotional anchor of family reunion and filial respect. Families dress in hanbok, conduct the Charye ancestral ceremony, and younger members perform Sebae—a deep formal bow to elders—receiving blessings and sebaetdon New Year's money. Everyone shares warm Tteokguk (sliced white rice cake soup) to step into a new year of age, followed by lively folk games like Yutnori stick-tossing, Jegichagi shuttlecock kicking, and kite flying.",
+    "aboutCountry": "Observed on the first day of the Korean lunisolar calendar—Sunday, February 7, 2027 (a day after China and Vietnam due to the UTC+9 time-zone boundary)—Seollal is Korea's emotional anchor of family reunion and filial respect. Families wear traditional hanbok and conduct Charye, an ancestral memorial ceremony laying 20 to 30 carefully prepared dishes (jeon pancakes, fish, beef, fruits, rice cakes) on a north-facing altar governed by strict East–West placement rules.\n\nYounger generations then perform Sebae, a deep formal bow to parents and elders, receiving blessings and sebaetdon (New Year's money) in return. Everyone shares a bowl of Tteokguk (sliced white rice cake soup in broth)—traditionally symbolizing longevity, a fresh start, and stepping together into a new year of age. Afternoons are filled with folk games including Yutnori (a lively team board game played by tossing four wooden sticks), Jegichagi (kicking a paper-wrapped coin shuttlecock), and Yeonnalligi (flying bamboo kites inscribed with wishes to carry misfortune away).",
     "traditions": [
       {
         "id": "korea_sebae_yutnori",
@@ -641,7 +662,8 @@
         "esp32Description": "Hold the ESP32 Relic in front of the camera and tap ESP32 BOOT at the exact instant the golden ring aligns to launch each Yutnori stick toss!",
         "esp32CompetitiveRule": "ESP32 Yutnori Precision! Every stick toss fired with ESP32 BOOT on the golden ring earns +30 Seollal Bonus points!"
       }
-    ]
+    ],
+    "tryItYourself": "Simmer a warm bowl of tteokguk on February 7, 2027, offer an intentional message of gratitude to your parents or elders, and gather family on the floor for a round of Yutnori."
   },
   {
     "id": "vietnam",
@@ -653,7 +675,7 @@
     "lat": 21.03,
     "lng": 105.85,
     "celebrationDate": "First New Moon (Feb 6, 2027)",
-    "aboutCountry": "Grounded in the proverb 'when drinking water, remember its source,' Tết unites families with returning ancestral spirits. A week earlier on Kitchen Gods' Day (Ông Công Ông Táo), families release live red carp into rivers so they transform into dragons carrying the hearth gods to Heaven. Homes bloom with peach and apricot blossoms, kumquat trees, five-fruit trays (Mâm ngũ quả), square Bánh chưng rice cakes, and bright red Lì xì envelopes.",
+    "aboutCountry": "Beginning Saturday, February 6, 2027 (computed in UTC+7), Tết is Vietnam's multi-week spiritual reset grounded in the principle 'when drinking water, remember its source,' uniting living relatives with returning ancestral spirits. Festivities start a week earlier on the 23rd of the 12th lunar month (January 30, 2027) with Ông Công Ông Táo (Kitchen Gods' Day): households honor the hearth trio (two men and one woman from a folk tale of devotion) by burning paper hats and robes and—especially in northern Vietnam—releasing live red carp into rivers or lakes so the fish become dragons carrying the gods to Heaven to deliver the family's annual report.\n\nFamilies scrub homes, clean ancestral graves, settle debts, and adorn living rooms with pink peach blossoms (đào) in the north, yellow apricot blossoms (mai) in the south, and fruit-laden kumquat trees. Altars feature the Mâm ngũ quả (five-fruit tray)—in southern Vietnam, custard apple (cầu), coconut (dừa), papaya (đu), and mango (xoài) form the dialect pun 'cầu vừa đủ xài' ('praying for just enough to spend comfortably')—alongside Bánh chưng (square sticky rice cakes representing Earth) and cylindrical Bánh tét (representing Sky). At Giao thừa (midnight), families place an outdoor offering table to greet the new year's deities. Because Xông đất (first-footing) sets the household's luck, families pre-select an auspicious first guest—so never visit a Vietnamese home uninvited early on Day 1. Crisp new bills are gifted in Lì xì red envelopes, and visits follow the traditional rhythm: 'Day 1 Father's family, Day 2 Mother's family, Day 3 Teachers.'",
     "traditions": [
       {
         "id": "vietnam_carp_dragons",
@@ -667,7 +689,8 @@
         "esp32Description": "Guide red carp with your free hand on camera and tap ESP32 BOOT to trigger a Golden Dragon Surge that transforms the nearest carp instantly!",
         "esp32CompetitiveRule": "ESP32 Dragon Surge! Press BOOT (2.5s recharge) to transform a carp for +25 Golden Dragon Bonus points!"
       }
-    ]
+    ],
+    "tryItYourself": "Arrange a five-fruit centerpiece, bring flowering branches or a small citrus plant indoors, clear small personal debts before New Year's Eve, and dedicate one day to thanking a teacher or mentor."
   },
   {
     "id": "indonesia_bali",
@@ -679,7 +702,7 @@
     "lat": -8.41,
     "lng": 115.19,
     "celebrationDate": "March New Moon (Mar 8, 2027 · Saka 1949)",
-    "aboutCountry": "In stunning contrast to noisy fireworks elsewhere, Bali's Saka New Year culminates in Nyepi—24 hours of total island-wide stillness where even the international airport closes and lights go dark, inviting deep reflection while convincing roaming negative spirits that Bali is uninhabited. On the eve (Pengerupukan), villages parade towering 8-meter Ogoh-ogoh demon effigies with torches and drums before banishing them.",
+    "aboutCountry": "Marking the first day of the Balinese Hindu Saka calendar (the March new moon), Nyepi falls on Monday, March 8, 2027 (Saka 1949). Standing in dramatic contrast to noisy midnight fireworks elsewhere, Nyepi (from sepi, 'silent') culminates in 24 hours of total island-wide stillness from 6:00 AM to 6:00 AM, inviting introspection while convincing roaming malevolent spirits that Bali is uninhabited so they pass by.\n\nDays earlier, villagers hold Melasti processions carrying temple heirlooms to the sea for purification. On the eve (Pengerupukan, Sunday, March 7, 2027), villages parade towering papier-mâché demon effigies (Ogoh-ogoh, up to 8 meters tall) embodying negative forces through torchlit streets with drumming before ceremonially burning them. At 6:00 AM on Nyepi, Bali shuts down entirely: Ngurah Rai International Airport closes, roads empty, broadcasts halt, mobile data turns off, and residents and tourists alike keep Catur Brata Penyepian (the Four Restraints): Amati Geni (no fire, light, or electricity), Amati Karya (no work), Amati Lelunganan (no travel/leaving home), and Amati Lelanguan (no entertainment or pleasure). The next morning, Ngembak Geni ('relighting the fire,' March 9, 2027), families visit one another to ask forgiveness and begin fresh.",
     "traditions": [
       {
         "id": "bali_nyepi_stillness",
@@ -693,7 +716,8 @@
         "esp32Description": "Wave AND rapidly tap ESP32 BOOT during OGOH-OGOH EVE to supercharge the parade drums—then release BOOT and freeze 100% still on NYEPI SILENCE!",
         "esp32CompetitiveRule": "ESP32 Parade Drum Boost! Rapid BOOT taps charge your Ogoh-Ogoh gauge faster—just make sure you never tap during Nyepi Silence!"
       }
-    ]
+    ],
+    "tryItYourself": "Observe a personal Mini-Nyepi—a 12- or 24-hour digital detox at the start of the year with screens off, no work, minimal artificial lighting, simple pre-prepared food, and quiet reflection, closing by reaching out to forgive or reconcile with someone."
   },
   {
     "id": "iran",
@@ -705,7 +729,7 @@
     "lat": 35.69,
     "lng": 51.39,
     "celebrationDate": "March 20–21 (Vernal Equinox · Solar Hijri 1406)",
-    "aboutCountry": "Celebrated for millennia at the exact astronomical vernal equinox, Nowruz ('New Day') welcomes spring light triumphing over winter. On the last Tuesday evening beforehand (Chaharshanbe Suri), people leap over small bonfires chanting 'My yellowness to you; your redness to me!' Every home arranges a Haft-Sin table with seven symbolic 'S' items—sprouts (rebirth), apple (health), garlic (medicine), sumac (sunrise), vinegar, oleaster, and sweet samanu.",
+    "aboutCountry": "Celebrated for millennia at the exact astronomical moment of the vernal equinox—and inscribed by UNESCO across thirteen nations—Nowruz (Persian for 'New Day') welcomes spring light triumphing over winter darkness. In 2027, the equinox occurs at 20:24 UTC on March 20 (23:54 in Tehran), making March 21, 2027 the main New Year day across Iran (Solar Hijri 1406). The season ignites on the last Tuesday evening before the equinox (March 16, 2027) with Chaharshanbe Suri ('Red Wednesday'), when people leap over small bonfires chanting 'Zardi-ye man az to, sorkhi-ye to az man' ('My yellowness [illness/misfortune] to you; your redness [vitality/health] to me') while enjoying ash reshteh herb-noodle soup and ajil 'problem-solving' nut-and-fruit mix.\n\nEvery home sets a Haft-Sin table holding seven items starting with the Persian letter S: Sabzeh (sprouted wheat or lentils—rebirth), Samanu (sweet wheat-germ pudding—fertility and sweetness), Senjed (dried oleaster/silverberry—love), Serkeh (vinegar—patience and age), Seeb (apple—health and beauty), Seer (garlic—medicine and health), and Somagh (sumac—sunrise). On the thirteenth day (Sizdah Bedar, around April 1–2), families picnic outdoors to avoid bad luck, release their sabzeh sprouts into running water to carry misfortune away, and unmarried youth tie knots in grass blades while wishing for a partner.",
     "traditions": [
       {
         "id": "iran_bonfire_jump",
@@ -731,7 +755,8 @@
         "esp32Description": "Touch Haft-Sin symbols with your free hand on camera AND tap ESP32 BOOT to place the next glowing sacred symbol with a golden Equinox Pulse!",
         "esp32CompetitiveRule": "ESP32 Equinox Pulse! Pressing BOOT (2.5s recharge) places the next symbol instantly for +25 Haft-Sin Bonus points!"
       }
-    ]
+    ],
+    "tryItYourself": "Two weeks before March 21, sprout lentils or wheat berries on a damp dish (sabzeh) and arrange a seven-item Haft-Sin display, or jump safely over small candles on the Tuesday evening before the equinox reciting the Persian vitality verse."
   },
   {
     "id": "kazakhstan",
@@ -743,7 +768,7 @@
     "lat": 51.16,
     "lng": 71.47,
     "celebrationDate": "March 21 – 23",
-    "aboutCountry": "During Kazakhstan's spring Nauryz, the sacred number seven shapes hospitality—seven bowls on the table, seven guests invited, and seven homes visited. Households cook Nauryz kozhe, a nourishing ritual soup uniting seven obligatory ingredients (water, meat, salt, fat, flour, grain, and fermented milk/ayran) representing the seven elements of life, while squares fill with felt yurts, altybakan swings, and aitys poetry duels.",
+    "aboutCountry": "Celebrated at the spring vernal equinox (March 21–23), Kazakhstan's Nauryz welcomes the renewal of nature and steppe hospitality. Instead of a Persian Haft-Sin table, households cook Nauryz kozhe—a tangy, nourishing ritual soup uniting seven obligatory ingredients (water, meat, salt, fat, flour, a cereal grain, and milk or fermented ayran/katyk) symbolizing the seven elements of life.\n\nThe sacred number seven structures hospitality—seven bowls on the table, seven guests invited, seven homes visited—while city squares fill with felt yurts, altybakan swings, aitys poetic duels, and traditional horseback games like kokpar.",
     "traditions": [
       {
         "id": "kazakhstan_nauryz_kozhe",
@@ -757,7 +782,8 @@
         "esp32Description": "Aim at each sacred ingredient with one hand on camera and press ESP32 BOOT with the other to ladle it straight into the Nauryz Kozhe kazan!",
         "esp32CompetitiveRule": "ESP32 Kazan Ladle! Aim + instant BOOT scoops skip the hover wait and earn +28 Steppe Hospitality points each!"
       }
-    ]
+    ],
+    "tryItYourself": "Simmer a seven-ingredient Nauryz kozhe soup uniting grain, broth, herbs, and dairy to share warmly with seven friends or family members."
   },
   {
     "id": "uzbekistan",
@@ -769,7 +795,7 @@
     "lat": 41.3,
     "lng": 69.24,
     "celebrationDate": "March 21",
-    "aboutCountry": "In Uzbekistan and Tajikistan, neighborhood communities (mahallas) plant saplings together (hashar) and gather overnight around giant kazan cauldrons to cook UNESCO-inscribed Sumalak—a naturally sweet sprouted-wheat paste stirred continuously for 12–20 hours while singing and making wishes. Smooth pebbles or whole walnuts line the cauldron bottom; finding one in your morning bowl means your wish will come true!",
+    "aboutCountry": "During Uzbekistan and Tajikistan's spring Navruz (March 21), neighborhood communities (mahallas) clean streets and plant saplings together in a collective work-day called hashar, then gather around giant kazan cauldrons to cook Sumalak / Sumanak (inscribed by UNESCO in 2025).\n\nCrafted once a year from sprouted wheat juice, flour, water, and oil—with zero added sugar, as germination enzymes generate natural caramel sweetness—the paste is stirred continuously for 12 to 20 hours overnight by women taking turns singing and making wishes. Smooth pebbles or whole walnuts line the bottom to prevent burning; finding one in your morning bowl is an omen that your wish will come true, and tasting sumalak from seven different cauldrons promises an especially fortunate year.",
     "traditions": [
       {
         "id": "uzbekistan_sumalak_stir",
@@ -783,7 +809,8 @@
         "esp32Description": "Browse the Sumalak bowls with ESP32 T1/T2, claim yours with BOOT, then chew on camera while tapping BOOT for a Relic Speed Chomp!",
         "esp32CompetitiveRule": "ESP32 Golden Ladle! Pick quickly with T1/T2 + BOOT and race for speed points plus the +100 Lucky Walnut Jackpot!"
       }
-    ]
+    ],
+    "tryItYourself": "Gather friends to clean a shared space or plant a sapling (hashar), then take turns stirring a sweet slow-cooked grain pudding overnight while sharing wishes for spring."
   },
   {
     "id": "india",
@@ -795,7 +822,7 @@
     "lat": 20.59,
     "lng": 78.96,
     "celebrationDate": "March – Mid-April (Apr 13–14 Solar)",
-    "aboutCountry": "India celebrates a dazzling mosaic of regional New Years across March and April: Ugadi in the Deccan (eating 6-flavor Ugadi Pachadi blending sweet, bitter, sour, tangy, spicy, and salty to embrace all life's emotions), Gudi Padwa in Maharashtra (hoisting bright bamboo Gudi banners), Kerala's Vishu and Tamil Nadu's Puthandu auspicious morning trays, Punjab's Baisakhi harvest Bhangra dances, Bengal's Pohela Boishakh, and Assam's Bohag Bihu.",
+    "aboutCountry": "India observes multiple traditional New Year dates across lunisolar and solar calendars—mostly in March and April—linked by home cleaning, new attire, elder blessings, and signature dishes that deliberately combine bitter and sweet tastes to teach acceptance of both life's hardships and joys.\n\nFrom Ugadi Pachadi's six symbolic flavors in South India and Maharashtra's Gudi victory banners to Kerala's Vishukkani auspicious morning displays, Punjab's joyous Baisakhi harvest Bhangra dances, Assam's Bohag Bihu dhol drums, and Gujarat's autumn Bestu Varas, every region brings its own vibrant customs to welcoming the new cycle.",
     "traditions": [
       {
         "id": "india_six_flavors",
@@ -821,6 +848,69 @@
         "esp32Description": "Match each Gudi & Bhangra pose in the camera scanner while holding the ESP32 Relic—press BOOT once the scan passes 40% to snap-lock with a dhol beat!",
         "esp32CompetitiveRule": "ESP32 Dhol Beat Lock! Snap-locking poses with BOOT speeds up your run and scores +35 Festival Sync points each!"
       }
+    ],
+    "tryItYourself": "Create a mindful six-taste tasting spoon inspired by Ugadi Pachadi (something sweet, sour, bitter, tangy, salty, and spicy) to honor the full range of human experience, or arrange a Puthandu/Navreh-inspired morning tray of fresh fruit, flowers, coins, a pen, and a mirror so your first sight on New Year's morning embodies gratitude and learning.",
+    "regionalFestivals": [
+      {
+        "name": "Ugadi (Yugadi)",
+        "region": "Andhra Pradesh, Telangana, Karnataka",
+        "timing": "March–April (Chaitra Shukla Pratipada)",
+        "customs": "Hanging fresh mango leaves; eating Ugadi Pachadi uniting 6 flavors (bitter neem, sweet jaggery, sour tamarind, tangy raw mango, spicy green chili, salt) to embrace every emotion of the year."
+      },
+      {
+        "name": "Gudi Padwa",
+        "region": "Maharashtra & Konkan",
+        "timing": "Same lunar day as Ugadi",
+        "customs": "Hoisting the Gudi outside the home—a bamboo pole with bright cloth, flowers or sugar garland, and an inverted metal pot (kalash) for victory and prosperity; eating neem leaves, Puran Poli, and Shrikhand."
+      },
+      {
+        "name": "Navreh",
+        "region": "Kashmiri Pandits",
+        "timing": "March–April",
+        "customs": "Viewing a morning thali platter filled with unhusked rice, curd, salt, sugar candy, almonds, silver coins, a pen, flowers, and the new almanac first thing upon waking."
+      },
+      {
+        "name": "Vishu",
+        "region": "Kerala",
+        "timing": "Mid-April (around April 14)",
+        "customs": "Viewing an auspicious morning display (Vishukkani) upon waking; elders gifting money (Vishukkaineettam); banana-leaf vegetarian sadya feast blending sweet, sour, salty, and bitter dishes."
+      },
+      {
+        "name": "Puthandu",
+        "region": "Tamil Nadu",
+        "timing": "Mid-April (April 13–14)",
+        "customs": "Colored rice-powder kolam entrance art; viewing a Chithirai Kani tray of three fruits (mango, banana, jackfruit), betel leaves, jewelry, coins, flowers, and a mirror; eating sweet-sour-bitter Mangai Pachadi."
+      },
+      {
+        "name": "Baisakhi (Vaisakhi)",
+        "region": "Punjab & Sikh communities",
+        "timing": "April 13–14",
+        "customs": "Rabi harvest thanksgiving and commemoration of the 1699 founding of the Sikh Khalsa Panth; gurdwara prayers, communal langar meals, Karah Prasad, and Bhangra / Gidda dances."
+      },
+      {
+        "name": "Pohela Boishakh",
+        "region": "West Bengal & Bengali communities",
+        "timing": "Mid-April",
+        "customs": "Buying a new Panjika almanac, Halkhata (merchants opening fresh account books), rangoli decorations, festive meals, and cultural fairs."
+      },
+      {
+        "name": "Bohag (Rongali) Bihu",
+        "region": "Assam",
+        "timing": "Mid-April",
+        "customs": "Celebrating spring's arrival with rhythmic dhol drums, Bihu dances, and traditional Muga silk attire."
+      },
+      {
+        "name": "Pana Sankranti",
+        "region": "Odisha",
+        "timing": "Mid-April",
+        "customs": "Hanging an earthen pot of sweet spiced pana drink with a small bottom hole over a sacred Tulsi (basil) plant so steady drops mimic the rainy season."
+      },
+      {
+        "name": "Bestu Varas",
+        "region": "Gujarat",
+        "timing": "Day after Diwali (Autumn)",
+        "customs": "Marks the Gujarati harvest New Year immediately following Diwali's Festival of Lights."
+      }
     ]
   },
   {
@@ -833,7 +923,7 @@
     "lat": 15.87,
     "lng": 100.99,
     "celebrationDate": "April 13 – 15",
-    "aboutCountry": "Inscribed by UNESCO in 2023, Songkran ('passage') marks the sun entering Aries during Thailand's hottest season. Beneath its joyful street water splashes lie deeply serene traditions: building temple sand pagodas (kaw chedi sai) to return grains of sand carried out over the year, gently pouring jasmine-scented water over Buddha statues (Song Nam Phra), and bathing elders' hands (Rod Nam Dam Hua) to ask forgiveness and receive blessings.",
+    "aboutCountry": "Celebrated on fixed solar dates from April 13 to 15 every year (Tuesday through Thursday in 2027), Songkran (from Sanskrit for 'passage') marks the sun's transition into Aries during Thailand's hottest post-harvest season. Although Thailand shifted its official civil New Year to January 1 in 1941, Songkran—inscribed by UNESCO in 2023—remains its cherished cultural and spiritual New Year.\n\nEach day carries a distinct role: Maha Songkran (April 13) closes the old year; Wan Nao (April 14) is dedicated to temple cooking, avoiding quarrels, and building decorative sand pagodas (kaw chedi sai) on temple grounds to symbolically return grains of sand carried out on visitors' shoes over the past year; and Wan Thaloeng Sok (April 15) inaugurates the new era. Beneath the famous street water battles lie two serene blessings: Song Nam Phra (gently pouring jasmine-scented water over Buddha statues) and Rod Nam Dam Hua (younger relatives pouring fragrant water over parents' and elders' hands—and sometimes feet—to ask forgiveness and receive blessings and flower garlands).",
     "traditions": [
       {
         "id": "thailand_songkran_water",
@@ -847,7 +937,8 @@
         "esp32Description": "Aim at blossoms and sand pagodas with one hand on camera and fire ESP32 BOOT with the other for instant jasmine-water blessing splashes!",
         "esp32CompetitiveRule": "ESP32 Jasmine Splasher! Aim + instant BOOT splashes skip the hover delay and award +28 Songkran Blessing points each!"
       }
-    ]
+    ],
+    "tryItYourself": "Scent a small pitcher of cool water with jasmine petals or rosewater, gently pour it over a parent's or grandparent's hands while expressing gratitude and asking their blessing, and treat New Year's Eve as a strict zero-quarreling day."
   },
   {
     "id": "islamic_world",
@@ -859,7 +950,7 @@
     "lat": 21.42,
     "lng": 39.83,
     "celebrationDate": "1 Muharram (Expected June 6–7, 2027 · 1449 AH)",
-    "aboutCountry": "Opening the pure lunar Hijri calendar (which shifts ~11 days earlier every solar year), 1 Muharram commemorates the 622 CE Hijrah migration from Makkah to Madinah. Because Muharram is one of four sacred months of peace, Muslims honor it not with noisy parties, but with quiet reflection, gratitude, strengthening family ties, and charitable giving (sadaqah).",
+    "aboutCountry": "Opening the pure lunar Hijri calendar on 1 Muharram, year 1449 AH is expected on Sunday, June 6, 2027 (starting at sunset June 5 on the Umm al-Qura calendar, or Monday, June 7 where local crescent sightings govern). Because the Hijri calendar runs roughly 354 days with no leap month, 1 Muharram moves steadily earlier across all four seasons over roughly 33 years. The calendar commemorates the Hijrah—Prophet Muhammad's 622 CE migration from Makkah to Madinah.\n\nBecause Muharram ('forbidden' or 'sacred') is one of four sacred months named in the Qur'an (9:36) in which fighting was traditionally prohibited, Muslims do not mark it with noisy parties; instead, it is a quiet season of spiritual reflection, repentance (tawbah), Qur'an recitation, charitable giving (sadaqah), and strengthening kinship. Its spiritual focal point is 10 Muharram (Yawm al-Ashura — expected June 15, 2027): Sunni Muslims observe a recommended voluntary fast commemorating God parting the Red Sea to deliver Prophet Moses (Musa) and the Israelites from Pharaoh, whereas Shia Muslims observe the first ten days in solemn mourning (majalis gatherings, elegies, and processions) honoring Imam Hussain's martyrdom resisting tyranny at the Battle of Karbala in 680 CE.",
     "traditions": [
       {
         "id": "islamic_crescent_lanterns",
@@ -873,7 +964,8 @@
         "esp32Description": "Trace along the crescent moon with your free hand on camera and tap ESP32 BOOT to kindle each Lantern of Kindness with a warm golden spark!",
         "esp32CompetitiveRule": "ESP32 Golden Spark! Kindling lanterns with ESP32 BOOT awards +22 Sadaqah Bonus points per lantern!"
       }
-    ]
+    ],
+    "tryItYourself": "Honor Muharram's reflective spirit by setting aside an evening free of noise for ethical self-examination, making a quiet charitable gift (sadaqah), and asking what principles of compassion or justice will anchor your coming year."
   },
   {
     "id": "new_zealand",
@@ -885,7 +977,7 @@
     "lat": -40.9,
     "lng": 174.89,
     "celebrationDate": "Midwinter Rising of Pleiades (June 25, 2027)",
-    "aboutCountry": "Signaled during Southern Hemisphere midwinter by the pre-dawn rising of the Matariki star cluster (the Pleiades), Aotearoa New Zealand's official national holiday unites three purposes: remembering loved ones who passed away, celebrating the present with family (whānau) over warm hāngī feasts, and sending hopes for the coming year up to the wishing star Hiwa-i-te-rangi.",
+    "aboutCountry": "Signaled during Southern Hemisphere midwinter by the pre-dawn rising of the Matariki star cluster (the Pleiades)—or, for some iwi (tribes), the star Puanga (Rigel)—Matariki became an official national public holiday in Aotearoa New Zealand in June 2022. Always observed on a Friday in June or July during the Tangaroa lunar nights of Pipiri, the public holiday falls on Friday, June 25, 2027.\n\nMatariki unites three core purposes: remembering those who died over the past year, celebrating the present with family (whānau), and planning ahead. Communities gather before dawn for a hautapu ceremony—viewing the rising stars along the northeastern horizon (using Tautoru, Orion's Belt, as a signpost) and concluding with a ceremonial offering of food at sunrise. Families share generous feasts (kai), often centered on a traditional earth-oven hāngī, and rest their hopes and goals for the coming year on wishing star Hiwa-i-te-rangi.",
     "traditions": [
       {
         "id": "nz_matariki_stars",
@@ -899,7 +991,8 @@
         "esp32Description": "Reach for the rising stars with your free hand on camera AND press ESP32 BOOT to ignite the next Matariki star with a Dawn Pulse!",
         "esp32CompetitiveRule": "ESP32 Dawn Pulse! Pressing BOOT (2.5s recharge) illuminates the next star instantly for +25 Matariki Bonus points!"
       }
-    ]
+    ],
+    "tryItYourself": "Wake before dawn on a crisp morning to stargaze, speak aloud the names of loved ones who passed away during the year, share a warm communal meal, and write down clear intentions for the year ahead."
   },
   {
     "id": "ethiopia",
@@ -911,7 +1004,7 @@
     "lat": 9.15,
     "lng": 40.49,
     "celebrationDate": "1 Meskerem (Sept 11–12 · Year 2020 in Sept 2027)",
-    "aboutCountry": "Following the ancient 13-month Alexandrian calendar (twelve 30-day months plus a 5–6 day 13th month), Ethiopia's Enkutatash ('Gift of Jewels,' linked to the Queen of Sheba's homecoming) marks the end of the long rainy season as highlands burst into golden yellow Adey Abeba wildflowers. Families light eve bonfires, wear crisp white netela shawls, welcome girls singing with yellow flower bouquets, and gather for injera, doro wat, and a traditional coffee ceremony.",
+    "aboutCountry": "Ethiopia maintains the ancient 13-month Alexandrian solar calendar—twelve 30-day months followed by a short 13th month of five (or six) days—placing New Year's Day (1 Meskerem) on September 11 in most years and September 12 in the year preceding a Gregorian leap year (September 12, 2027). Because Ethiopia counts years differently from the Gregorian system, Ethiopia will welcome the year 2020 on September 12, 2027.\n\nEnkutatash means 'Gift of Jewels,' linked in legend to the Queen of Sheba's homecoming from visiting King Solomon, when her followers welcomed her with jewels. Ecologically, September marks the end of the long rainy season as skies clear and the highlands turn gold with blooming yellow Adey Abeba wildflowers (Bidens macroptera). Families light neighborhood bonfires on New Year's Eve to bid farewell to the old year, attend morning Orthodox services dressed in fresh white netela or gabi shawls, welcome young girls going door-to-door singing New Year songs and presenting Adey Abeba bouquets for small coins, and gather over injera flatbread, doro wat (spiced chicken stew), and a traditional Ethiopian coffee ceremony.",
     "traditions": [
       {
         "id": "ethiopia_adey_abeba",
@@ -925,7 +1018,8 @@
         "esp32Description": "Point over blooming golden Adey Abeba flowers with one hand on camera and press ESP32 BOOT with the other to pick wildflowers and spark the eve bonfire!",
         "esp32CompetitiveRule": "ESP32 Bonfire Spark! Aim + instant BOOT picks skip the hover delay and earn +28 Enkutatash points each!"
       }
-    ]
+    ],
+    "tryItYourself": "Place bright yellow daisies in your home and host an unhurried family coffee ritual to celebrate new beginnings."
   },
   {
     "id": "egypt_coptic",
@@ -937,7 +1031,7 @@
     "lat": 30.04,
     "lng": 31.24,
     "celebrationDate": "1 Thout (Sept 11–12)",
-    "aboutCountry": "Egypt's Coptic Orthodox New Year weaves ancient Nile-flood prayers ('ni-yarouou', rivers) with Christian remembrance of steadfast courage. Alongside church services, Copts share seasonal red dates—whose red skin recalls courage, white flesh signifies purity of heart, and hard seed stands for unshakeable faith—as well as fresh guavas carrying the same symbolism.",
+    "aboutCountry": "Egypt's Coptic Orthodox Church preserves the ancient 13-month Alexandrian solar calendar, celebrating Coptic Nayrouz (1 Thout) on September 11 (or September 12 before a leap year, such as September 12, 2027). Years are counted in Anno Martyrum (Era of the Martyrs, beginning with Roman Emperor Diocletian's persecution circa 280 CE—reaching 1743 AM in September 2026).\n\nThe festival weaves ancient Egyptian Nile-flood prayers (ni-yarouou, 'rivers,' later shaped phonetically by Persian Nowruz) together with Christian commemoration of steadfast faith under persecution. Alongside church services, Copts eat seasonal red dates—whose red exterior symbolizes martyrs' blood, white flesh signifies purity of heart, and hard seed stands for unshakeable faith—as well as guavas, carrying the same symbolism.",
     "traditions": [
       {
         "id": "egypt_red_dates",
@@ -951,7 +1045,8 @@
         "esp32Description": "Match each Nile harvest pose in the camera scanner while holding the ESP32 Relic—press BOOT once the scan passes 40% to snap-harvest each basket!",
         "esp32CompetitiveRule": "ESP32 Harvest Snap! Locking poses with ESP32 BOOT accelerates your run and awards +35 Nile Sync points per pose!"
       }
-    ]
+    ],
+    "tryItYourself": "Share fresh red dates and guavas with family while reflecting on resilience and people whose courage inspires you."
   },
   {
     "id": "israel",
@@ -963,7 +1058,7 @@
     "lat": 31.77,
     "lng": 35.21,
     "celebrationDate": "1–2 Tishrei (Oct 1–3, 2027 · Year 5788)",
-    "aboutCountry": "Rosh Hashanah ('Head of the Year') is a two-day celebration of reflection, renewal, and hope. Families light festival candles, dip round challah bread and crisp sweet apples into golden honey for a sweet new year, share symbolic foods like pomegranates, listen to 100 blasts of the shofar (ram's horn) as a spiritual wake-up call, and walk to flowing water for Tashlich—symbolically casting away past mistakes.",
+    "aboutCountry": "Observed on 1–2 Tishrei—sunset Friday, October 1 through nightfall Sunday, October 3, 2027, ushering in the Hebrew year 5788—Rosh Hashanah ('Head of the Year') is a two-day holy observance of divine sovereignty, introspection, and renewal.\n\nFamilies light festival candles, dip round challah bread (often studded with raisins) and sweet apples into honey for a sweet year, share symbolic foods (simanim) such as pomegranates (praying merits multiply like its seeds), dates, gourds, and fish heads, listen to 100 blasts of the shofar (ram's horn) in synagogue as a spiritual wake-up call, and walk to a body of water containing fish for Tashlich, symbolically casting away past sins. Because 1 Tishrei 5788 falls on Shabbat (Saturday, October 2, 2027), both shofar blowing and Tashlich shift to Sunday, October 3.",
     "traditions": [
       {
         "id": "israel_apples_honey_shofar",
@@ -977,6 +1072,7 @@
         "esp32Description": "Hold the ESP32 Relic in front of the camera and press ESP32 BOOT right as each golden shofar ring closes to blast crisp Tekiah horn calls!",
         "esp32CompetitiveRule": "ESP32 Shofar Blast! Precision ESP32 BOOT calls score +30 Sweet Year Bonus points per ring!"
       }
-    ]
+    ],
+    "tryItYourself": "Dip crisp sweet apple slices and round raisin bread into golden honey while wishing loved ones 'Shanah Tovah U'Metukah' (a good and sweet new year), and take a quiet walk near flowing water to reflect on fresh beginnings."
   }
 ]

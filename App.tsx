@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   AppState,
   CountryTradition,
+  InputHardwareMode,
   LanguageCode,
   PlayMode,
   PlayerProfile,
@@ -13,11 +14,15 @@ import Welcome from './views/Welcome';
 import WorldGlobe from './views/WorldGlobe';
 import PlayerSetup from './views/PlayerSetup';
 import Leaderboard from './views/Leaderboard';
+import SettingsModal from './components/SettingsModal';
 import { UI_STRINGS } from './utils/i18n';
 
 const WORLD_STATE_KEY = 'nyj_world_state_v2';
 const THEME_STORAGE_KEY = 'nyj_theme_v1';
 const LANG_STORAGE_KEY = 'nyj_lang_v1';
+const SHOW_TRY_IT_KEY = 'nyj_show_try_it_v1';
+const HARDWARE_MODE_KEY = 'nyj_hardware_mode_v1';
+const AR_BG_STORAGE_KEY = 'nyj_ar_bg_v1';
 
 interface SavedWorldState {
   appState: AppState;
@@ -56,11 +61,42 @@ const loadSavedLang = (): LanguageCode => {
   }
 };
 
+const loadShowTryIt = (): boolean => {
+  try {
+    // Disabled globally by default unless explicitly enabled in Settings
+    return localStorage.getItem(SHOW_TRY_IT_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const loadHardwareMode = (): InputHardwareMode => {
+  try {
+    return localStorage.getItem(HARDWARE_MODE_KEY) === 'camera_esp32'
+      ? 'camera_esp32'
+      : 'camera_only';
+  } catch {
+    return 'camera_only';
+  }
+};
+
+const loadArBgEnabled = (): boolean => {
+  try {
+    return localStorage.getItem(AR_BG_STORAGE_KEY) !== '0';
+  } catch {
+    return true;
+  }
+};
+
 const App: React.FC = () => {
   const saved = loadSavedState();
 
   const [theme, setTheme] = useState<ThemeMode>(loadSavedTheme);
   const [lang, setLang] = useState<LanguageCode>(loadSavedLang);
+  const [showTryItYourself, setShowTryItYourself] = useState<boolean>(loadShowTryIt);
+  const [hardwareMode, setHardwareMode] = useState<InputHardwareMode>(loadHardwareMode);
+  const [arBgEnabled, setArBgEnabled] = useState<boolean>(loadArBgEnabled);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   // Temporarily using Competitive mode only (each player plays for themselves for points).
   // const [playMode, setPlayMode] = useState<PlayMode>(saved?.playMode || 'collaborative');
   const [playMode, setPlayMode] = useState<PlayMode>('competitive');
@@ -109,6 +145,33 @@ const App: React.FC = () => {
       // ignore
     }
   }, [lang]);
+
+  // Persist global Try It Yourself visibility
+  useEffect(() => {
+    try {
+      localStorage.setItem(SHOW_TRY_IT_KEY, showTryItYourself ? '1' : '0');
+    } catch {
+      // ignore
+    }
+  }, [showTryItYourself]);
+
+  // Persist global Camera Only / +ESP32 preference
+  useEffect(() => {
+    try {
+      localStorage.setItem(HARDWARE_MODE_KEY, hardwareMode);
+    } catch {
+      // ignore
+    }
+  }, [hardwareMode]);
+
+  // Persist global AR Cam / Classic background preference
+  useEffect(() => {
+    try {
+      localStorage.setItem(AR_BG_STORAGE_KEY, arBgEnabled ? '1' : '0');
+    } catch {
+      // ignore
+    }
+  }, [arBgEnabled]);
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
@@ -206,12 +269,9 @@ const App: React.FC = () => {
           theme={theme}
           lang={lang}
           playMode={playMode}
-          allowReplay={allowReplay}
           hasSavedSession={players.length > 0}
-          onToggleTheme={toggleTheme}
-          onChangeLang={setLang}
           onSelectMode={setPlayMode}
-          onToggleAllowReplay={() => setAllowReplay((prev) => !prev)}
+          onOpenSettings={() => setSettingsOpen(true)}
           onStart={handleStart}
         />
       )}
@@ -221,8 +281,7 @@ const App: React.FC = () => {
           theme={theme}
           lang={lang}
           playMode={playMode}
-          onToggleTheme={toggleTheme}
-          onChangeLang={setLang}
+          onOpenSettings={() => setSettingsOpen(true)}
           onComplete={handlePlayersConfigured}
         />
       )}
@@ -233,16 +292,17 @@ const App: React.FC = () => {
           lang={lang}
           playMode={playMode}
           allowReplay={allowReplay}
+          showTryItYourself={showTryItYourself}
+          hardwareMode={hardwareMode}
+          arBgEnabled={arBgEnabled}
           completedCountryIds={completedCountryIds}
           completedTraditionIds={completedTraditionIds}
           players={players}
-          onToggleTheme={toggleTheme}
-          onChangeLang={setLang}
           onChangeMode={handleChangeMode}
           onToggleAllowReplay={() => setAllowReplay((prev) => !prev)}
+          onOpenSettings={() => setSettingsOpen(true)}
           onOpenLeaderboard={() => setAppState(AppState.LEADERBOARD)}
           onEditRoster={() => setAppState(AppState.PLAYER_SETUP)}
-          onResetGame={handleResetGame}
           onCompleteTradition={handleCompleteTradition}
         />
       )}
@@ -255,6 +315,25 @@ const App: React.FC = () => {
           onClose={() => setAppState(AppState.MAP)}
         />
       )}
+
+      <SettingsModal
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        theme={theme}
+        lang={lang}
+        allowReplay={allowReplay}
+        showTryItYourself={showTryItYourself}
+        hardwareMode={hardwareMode}
+        arBgEnabled={arBgEnabled}
+        canReset={players.length > 0 || completedCountryIds.length > 0}
+        onToggleTheme={toggleTheme}
+        onChangeLang={setLang}
+        onToggleAllowReplay={() => setAllowReplay((prev) => !prev)}
+        onToggleShowTryItYourself={() => setShowTryItYourself((prev) => !prev)}
+        onChangeHardwareMode={setHardwareMode}
+        onToggleArBg={setArBgEnabled}
+        onResetGame={handleResetGame}
+      />
     </div>
   );
 };

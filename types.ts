@@ -107,6 +107,13 @@ export interface TraditionItem {
   blessingTemplate: string;
 }
 
+export interface RegionalFestivalItem {
+  name: string;
+  region: string;
+  timing: string;
+  customs: string;
+}
+
 export interface CountryTradition {
   id: string;
   name: string;
@@ -118,6 +125,8 @@ export interface CountryTradition {
   lng: number;
   celebrationDate: string;
   aboutCountry: string;
+  tryItYourself: string;
+  regionalFestivals?: RegionalFestivalItem[];
   traditions: TraditionItem[];
 }
 

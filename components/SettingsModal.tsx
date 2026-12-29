@@ -1,0 +1,420 @@
+import React, { useEffect } from 'react';
+import {
+  InputHardwareMode,
+  LanguageCode,
+  ThemeMode,
+} from '../types';
+import { UI_STRINGS } from '../utils/i18n';
+import {
+  Camera,
+  Cpu,
+  Globe2,
+  Lightbulb,
+  Lock,
+  Moon,
+  RefreshCw,
+  RotateCcw,
+  Settings,
+  Sparkles,
+  Sun,
+  X,
+} from 'lucide-react';
+
+interface SettingsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  theme: ThemeMode;
+  lang: LanguageCode;
+  allowReplay: boolean;
+  showTryItYourself: boolean;
+  hardwareMode: InputHardwareMode;
+  arBgEnabled: boolean;
+  canReset?: boolean;
+  onToggleTheme: () => void;
+  onChangeLang: (lang: LanguageCode) => void;
+  onToggleAllowReplay: () => void;
+  onToggleShowTryItYourself: () => void;
+  onChangeHardwareMode: (mode: InputHardwareMode) => void;
+  onToggleArBg: (enabled: boolean) => void;
+  onResetGame?: () => void;
+}
+
+const SettingsModal: React.FC<SettingsModalProps> = ({
+  isOpen,
+  onClose,
+  theme,
+  lang,
+  allowReplay,
+  showTryItYourself,
+  hardwareMode,
+  arBgEnabled,
+  canReset = false,
+  onToggleTheme,
+  onChangeLang,
+  onToggleAllowReplay,
+  onToggleShowTryItYourself,
+  onChangeHardwareMode,
+  onToggleArBg,
+  onResetGame,
+}) => {
+  const isLight = theme === 'light';
+  const t = UI_STRINGS[lang];
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const rowClass = `flex items-center justify-between gap-4 p-3.5 rounded-2xl border ${
+    isLight
+      ? 'bg-slate-50 border-slate-200'
+      : 'bg-slate-950/75 border-slate-800'
+  }`;
+
+  const pillGroupClass = `flex items-center p-0.5 rounded-full border text-xs font-bold shrink-0 ${
+    isLight ? 'bg-white border-slate-300' : 'bg-slate-900 border-slate-700'
+  }`;
+
+  return (
+    <div
+      className={`fixed inset-0 z-[70] flex items-center justify-center p-4 backdrop-blur-sm animate-fade-in-up ${
+        isLight ? 'bg-slate-900/45' : 'bg-black/75'
+      }`}
+      onClick={onClose}
+    >
+      <div
+        className={`w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl border shadow-2xl overflow-hidden ${
+          isLight
+            ? 'bg-white border-slate-200 text-slate-900'
+            : 'bg-slate-900 border-slate-700 text-slate-100'
+        }`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div
+          className={`px-6 py-4 border-b flex items-center justify-between ${
+            isLight
+              ? 'bg-slate-50/90 border-slate-200'
+              : 'bg-slate-950/60 border-slate-800'
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            <Settings
+              size={20}
+              className={isLight ? 'text-amber-600' : 'text-amber-400'}
+            />
+            <h2 className="text-xl font-bold">{t.settingsTitle}</h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className={`p-1.5 rounded-full transition-colors ${
+              isLight
+                ? 'text-slate-500 hover:bg-slate-200 hover:text-slate-900'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+            }`}
+            aria-label={t.closeBtn}
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Settings List */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-3 custom-scrollbar">
+          {/* 1. Language */}
+          <div className={rowClass}>
+            <div className="flex items-center gap-3 min-w-0">
+              <Globe2
+                size={18}
+                className={isLight ? 'text-sky-600 shrink-0' : 'text-sky-400 shrink-0'}
+              />
+              <div className="text-sm font-bold">{t.languageLabel}</div>
+            </div>
+            <div className={pillGroupClass}>
+              {(['en', 'ru'] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => onChangeLang(code)}
+                  className={`px-3.5 py-1.5 rounded-full uppercase transition-colors ${
+                    lang === code
+                      ? 'bg-amber-500 text-slate-950 shadow'
+                      : isLight
+                      ? 'text-slate-600 hover:text-slate-900'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {code.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 2. Appearance (Dark / Light) */}
+          <div className={rowClass}>
+            <div className="flex items-center gap-3 min-w-0">
+              {isLight ? (
+                <Sun size={18} className="text-amber-600 shrink-0" />
+              ) : (
+                <Moon size={18} className="text-indigo-400 shrink-0" />
+              )}
+              <div className="text-sm font-bold">{t.themeLabel}</div>
+            </div>
+            <div className={pillGroupClass}>
+              <button
+                type="button"
+                onClick={() => isLight && onToggleTheme()}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-colors ${
+                  !isLight
+                    ? 'bg-indigo-500 text-white shadow'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Moon size={13} />
+                <span>{t.darkShort}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => !isLight && onToggleTheme()}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-colors ${
+                  isLight
+                    ? 'bg-amber-500 text-slate-950 shadow'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Sun size={13} />
+                <span>{t.lightShort}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 3. Allow Replay Completed Countries */}
+          <div className={rowClass}>
+            <div className="flex items-start gap-3 min-w-0">
+              {allowReplay ? (
+                <RefreshCw
+                  size={18}
+                  className={`mt-0.5 shrink-0 ${
+                    isLight ? 'text-cyan-600' : 'text-cyan-400'
+                  }`}
+                />
+              ) : (
+                <Lock
+                  size={18}
+                  className={`mt-0.5 shrink-0 ${
+                    isLight ? 'text-amber-600' : 'text-amber-400'
+                  }`}
+                />
+              )}
+              <div className="min-w-0">
+                <div className="text-sm font-bold">{t.replayTitle}</div>
+                <div
+                  className={`text-xs mt-0.5 leading-snug ${
+                    isLight ? 'text-slate-600' : 'text-slate-400'
+                  }`}
+                >
+                  {allowReplay ? t.replayOnDesc : t.replayOffDesc}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onToggleAllowReplay}
+              className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${
+                allowReplay
+                  ? 'bg-cyan-500'
+                  : isLight
+                  ? 'bg-slate-300'
+                  : 'bg-slate-700'
+              }`}
+              aria-label={t.replayTitle}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                  allowReplay ? 'translate-x-6' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* 4. Show "Try It Yourself" Tips (Global — OFF by default) */}
+          <div className={rowClass}>
+            <div className="flex items-start gap-3 min-w-0">
+              <Lightbulb
+                size={18}
+                className={`mt-0.5 shrink-0 ${
+                  showTryItYourself
+                    ? isLight
+                      ? 'text-amber-600'
+                      : 'text-amber-400'
+                    : 'text-slate-400'
+                }`}
+              />
+              <div className="min-w-0">
+                <div className="text-sm font-bold">{t.showTryItTitle}</div>
+                <div
+                  className={`text-xs mt-0.5 leading-snug ${
+                    isLight ? 'text-slate-600' : 'text-slate-400'
+                  }`}
+                >
+                  {t.showTryItDesc}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onToggleShowTryItYourself}
+              className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${
+                showTryItYourself
+                  ? 'bg-amber-500'
+                  : isLight
+                  ? 'bg-slate-300'
+                  : 'bg-slate-700'
+              }`}
+              aria-label={t.showTryItTitle}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                  showTryItYourself ? 'translate-x-6' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* 5. Controls Hardware (Camera Only / + ESP32) */}
+          <div className={rowClass}>
+            <div className="flex items-center gap-3 min-w-0">
+              {hardwareMode === 'camera_esp32' ? (
+                <Cpu
+                  size={18}
+                  className={isLight ? 'text-amber-600 shrink-0' : 'text-amber-400 shrink-0'}
+                />
+              ) : (
+                <Camera
+                  size={18}
+                  className={isLight ? 'text-sky-600 shrink-0' : 'text-sky-400 shrink-0'}
+                />
+              )}
+              <div className="text-sm font-bold">{t.hardwareLabel}</div>
+            </div>
+            <div className={pillGroupClass}>
+              <button
+                type="button"
+                onClick={() => onChangeHardwareMode('camera_only')}
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full transition-colors ${
+                  hardwareMode === 'camera_only'
+                    ? 'bg-sky-500 text-slate-950 shadow'
+                    : isLight
+                    ? 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Camera size={12} />
+                <span>{t.cameraOnly}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeHardwareMode('camera_esp32')}
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full transition-colors ${
+                  hardwareMode === 'camera_esp32'
+                    ? 'bg-amber-500 text-slate-950 shadow'
+                    : isLight
+                    ? 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Cpu size={12} />
+                <span>{t.plusEsp32}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 6. Game Background (AR Cam / Classic) */}
+          <div className={rowClass}>
+            <div className="flex items-center gap-3 min-w-0">
+              <Sparkles
+                size={18}
+                className={isLight ? 'text-emerald-600 shrink-0' : 'text-emerald-400 shrink-0'}
+              />
+              <div className="text-sm font-bold">{t.cameraBgLabel}</div>
+            </div>
+            <div className={pillGroupClass}>
+              <button
+                type="button"
+                onClick={() => onToggleArBg(true)}
+                className={`px-3 py-1.5 rounded-full transition-colors ${
+                  arBgEnabled
+                    ? 'bg-emerald-500 text-slate-950 shadow'
+                    : isLight
+                    ? 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {t.arCameraLabel}
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleArBg(false)}
+                className={`px-3 py-1.5 rounded-full transition-colors ${
+                  !arBgEnabled
+                    ? 'bg-indigo-500 text-white shadow'
+                    : isLight
+                    ? 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {t.classicBgLabel}
+              </button>
+            </div>
+          </div>
+
+          {/* 7. Reset Journey (when session exists) */}
+          {canReset && onResetGame && (
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onResetGame();
+                }}
+                className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl border text-sm font-bold transition-colors ${
+                  isLight
+                    ? 'bg-rose-50 hover:bg-rose-100 border-rose-300 text-rose-700'
+                    : 'bg-rose-950/50 hover:bg-rose-950 border-rose-500/40 text-rose-300'
+                }`}
+              >
+                <RotateCcw size={15} />
+                <span>{t.resetBtn}</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div
+          className={`px-6 py-3.5 border-t flex justify-end ${
+            isLight
+              ? 'bg-slate-50/90 border-slate-200'
+              : 'bg-slate-950/60 border-slate-800'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-6 py-2 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow transition-colors"
+          >
+            {t.closeBtn}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SettingsModal;

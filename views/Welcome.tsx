@@ -3,18 +3,15 @@ import Snowfall from '../components/Snowfall';
 import Button from '../components/Button';
 import { LanguageCode, PlayMode, ThemeMode } from '../types';
 import { UI_STRINGS } from '../utils/i18n';
-import { Globe2, Trophy, Users, Sparkles, RefreshCw, Lock, Sun, Moon } from 'lucide-react';
+import { Globe2, Trophy, Settings } from 'lucide-react';
 
 interface WelcomeProps {
   theme: ThemeMode;
   lang: LanguageCode;
   playMode: PlayMode;
-  allowReplay: boolean;
   hasSavedSession: boolean;
-  onToggleTheme: () => void;
-  onChangeLang: (lang: LanguageCode) => void;
   onSelectMode: (mode: PlayMode) => void;
-  onToggleAllowReplay: () => void;
+  onOpenSettings: () => void;
   onStart: () => void;
 }
 
@@ -22,12 +19,9 @@ const Welcome: React.FC<WelcomeProps> = ({
   theme,
   lang,
   playMode,
-  allowReplay,
   hasSavedSession,
-  onToggleTheme,
-  onChangeLang,
   onSelectMode,
-  onToggleAllowReplay,
+  onOpenSettings,
   onStart,
 }) => {
   const isLight = theme === 'light';
@@ -43,48 +37,19 @@ const Welcome: React.FC<WelcomeProps> = ({
     >
       {!isLight && <Snowfall />}
 
-      {/* Top-Right Language & Theme Switchers */}
-      <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
-        <div
-          className={`flex items-center p-0.5 rounded-full border shadow-lg text-xs font-bold ${
-            isLight
-              ? 'bg-white/90 border-slate-300'
-              : 'bg-slate-900/90 border-slate-700'
-          }`}
-        >
-          {(['en', 'ru'] as const).map((code) => (
-            <button
-              key={code}
-              type="button"
-              onClick={() => onChangeLang(code)}
-              className={`px-3 py-1.5 rounded-full uppercase transition-all ${
-                lang === code
-                  ? 'bg-amber-500 text-slate-950 shadow'
-                  : isLight
-                  ? 'text-slate-600 hover:text-slate-900'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              {code.toUpperCase()}
-            </button>
-          ))}
-        </div>
-
+      {/* Top-Right Settings Menu Button */}
+      <div className="absolute top-4 right-4 z-30">
         <button
           type="button"
-          onClick={onToggleTheme}
+          onClick={onOpenSettings}
           className={`flex items-center gap-2 px-4 py-2 rounded-full border text-xs font-bold shadow-lg transition-all ${
             isLight
               ? 'bg-white/90 hover:bg-white border-slate-300 text-slate-800'
               : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-amber-300'
           }`}
         >
-          {isLight ? (
-            <Moon size={15} className="text-indigo-600" />
-          ) : (
-            <Sun size={15} className="text-amber-400" />
-          )}
-          <span>{isLight ? t.darkMode : t.lightMode}</span>
+          <Settings size={15} />
+          <span>{t.settingsBtn}</span>
         </button>
       </div>
 
@@ -222,52 +187,6 @@ const Welcome: React.FC<WelcomeProps> = ({
             </p>
           </button>
           */}
-        </div>
-
-        {/* Allow Replay Completed Countries Toggle */}
-        <div
-          className={`flex items-center justify-between gap-3 border rounded-2xl px-4 py-3 mb-6 text-left ${
-            isLight
-              ? 'bg-slate-50 border-slate-200'
-              : 'bg-slate-950/70 border-slate-800'
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            {allowReplay ? (
-              <RefreshCw
-                size={18}
-                className={isLight ? 'text-cyan-600 shrink-0' : 'text-cyan-400 shrink-0'}
-              />
-            ) : (
-              <Lock
-                size={18}
-                className={isLight ? 'text-amber-600 shrink-0' : 'text-amber-400 shrink-0'}
-              />
-            )}
-            <div>
-              <div className={`text-sm font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                {t.replayTitle}
-              </div>
-              <div className={`text-xs ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                {allowReplay ? t.replayOnDesc : t.replayOffDesc}
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onToggleAllowReplay}
-            className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${
-              allowReplay ? 'bg-cyan-500' : isLight ? 'bg-slate-300' : 'bg-slate-700'
-            }`}
-            aria-label={t.replayTitle}
-          >
-            <span
-              className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                allowReplay ? 'translate-x-6' : 'translate-x-0'
-              }`}
-            />
-          </button>
         </div>
 
         <Button onClick={onStart} className="text-xl px-10 py-4 w-full sm:w-auto">

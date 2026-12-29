@@ -16,10 +16,8 @@ import {
   Globe2,
   Trophy,
   Users,
-  RotateCcw,
   Lock,
   CheckCircle2,
-  RefreshCw,
   Compass,
   ZoomIn,
   ZoomOut,
@@ -32,10 +30,11 @@ import {
   ChevronRight,
   ArrowLeft,
   BookOpen,
-  Sun,
-  Moon,
   Camera,
   Cpu,
+  Lightbulb,
+  MapPin,
+  Settings,
 } from 'lucide-react';
 import Button from '../components/Button';
 import CountryFlag from '../components/CountryFlag';
@@ -47,16 +46,17 @@ interface WorldGlobeProps {
   lang: LanguageCode;
   playMode: PlayMode;
   allowReplay: boolean;
+  showTryItYourself: boolean;
+  hardwareMode: InputHardwareMode;
+  arBgEnabled: boolean;
   completedCountryIds: string[];
   completedTraditionIds: string[];
   players: PlayerProfile[];
-  onToggleTheme: () => void;
-  onChangeLang: (lang: LanguageCode) => void;
   onChangeMode: (mode: PlayMode) => void;
   onToggleAllowReplay: () => void;
+  onOpenSettings: () => void;
   onOpenLeaderboard: () => void;
   onEditRoster: () => void;
-  onResetGame: () => void;
   onCompleteTradition: (
     country: CountryTradition,
     tradition: TraditionItem,
@@ -138,16 +138,17 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   lang,
   playMode,
   allowReplay,
+  showTryItYourself,
+  hardwareMode,
+  arBgEnabled,
   completedCountryIds,
   completedTraditionIds,
   players,
-  onToggleTheme,
-  onChangeLang,
   onChangeMode,
   onToggleAllowReplay,
+  onOpenSettings,
   onOpenLeaderboard,
   onEditRoster,
-  onResetGame,
   onCompleteTradition,
 }) => {
   const isLight = theme === 'light';
@@ -184,24 +185,6 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
     country: CountryTradition;
     tradition: TraditionItem;
   } | null>(null);
-  const [hardwareMode, setHardwareMode] = useState<InputHardwareMode>(() => {
-    try {
-      return localStorage.getItem('nyj_hardware_mode_v1') === 'camera_esp32'
-        ? 'camera_esp32'
-        : 'camera_only';
-    } catch {
-      return 'camera_only';
-    }
-  });
-
-  const handleChangeHardwareMode = (mode: InputHardwareMode) => {
-    setHardwareMode(mode);
-    try {
-      localStorage.setItem('nyj_hardware_mode_v1', mode);
-    } catch {
-      // ignore
-    }
-  };
 
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [regionFilter, setRegionFilter] = useState<string>('ALL');
@@ -907,9 +890,9 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           </div>
         </div>
 
-        {/* Mode Switcher + Replay Toggle + Language + Theme Toggle + Actions */}
+        {/* Actions + Unified Settings Menu */}
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-          {/* Play Mode Toggle (Competitive · Team Co-op 2-3 · Info / Fun) */}
+          {/* Play Mode Pill (Competitive active for now) */}
           <div
             className={`flex items-center backdrop-blur-md p-1 rounded-full border shadow-lg text-xs ${
               isLight
@@ -931,110 +914,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
               <Trophy size={13} />
               <span>{t.modeCompetitiveShort}</span>
             </button>
-            {/* Temporarily commented out — Team Co-op & Info / Fun modes
-            <button
-              onClick={() => onChangeMode('team_coop')}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full font-bold transition-all ${
-                playMode === 'team_coop'
-                  ? 'bg-sky-500 text-slate-950 shadow'
-                  : isLight
-                  ? 'text-slate-600 hover:text-slate-900'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-              title={t.modeTeamDesc}
-            >
-              <Users size={13} />
-              <span>{t.modeTeamShort}</span>
-            </button>
-            <button
-              onClick={() => onChangeMode('collaborative')}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full font-bold transition-all ${
-                playMode === 'collaborative'
-                  ? 'bg-emerald-500 text-slate-950 shadow'
-                  : isLight
-                  ? 'text-slate-600 hover:text-slate-900'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-              title={t.modeInfoDesc}
-            >
-              <Sparkles size={13} />
-              <span>{t.modeInfoShort}</span>
-            </button>
-            */}
           </div>
-
-          {/* Allow Replay Completed Toggle */}
-          <button
-            onClick={onToggleAllowReplay}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-full border backdrop-blur-md text-xs font-bold transition-all shadow-lg ${
-              allowReplay
-                ? isLight
-                  ? 'bg-cyan-50 border-cyan-500 text-cyan-800'
-                  : 'bg-cyan-950/90 border-cyan-400/70 text-cyan-200'
-                : isLight
-                ? 'bg-white/90 border-slate-300 text-slate-700 hover:border-slate-400'
-                : 'bg-slate-950/85 border-slate-700 text-slate-300 hover:border-slate-500'
-            }`}
-          >
-            {allowReplay ? (
-              <RefreshCw size={13} className={isLight ? 'text-cyan-600' : 'text-cyan-400'} />
-            ) : (
-              <Lock size={13} className={isLight ? 'text-amber-600' : 'text-amber-400'} />
-            )}
-            <span>
-              {t.replayBadge}: {allowReplay ? t.on : t.off}
-            </span>
-          </button>
-
-          {/* Language Toggle (EN / RU) */}
-          <div
-            className={`flex items-center p-0.5 rounded-full border backdrop-blur-md shadow-lg text-xs font-bold ${
-              isLight ? 'bg-white/90 border-slate-300' : 'bg-slate-900/90 border-slate-700'
-            }`}
-          >
-            <button
-              onClick={() => onChangeLang('en')}
-              className={`px-2.5 py-1 rounded-full transition-colors ${
-                lang === 'en'
-                  ? 'bg-amber-500 text-slate-950'
-                  : isLight
-                  ? 'text-slate-600 hover:text-slate-900'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              EN
-            </button>
-            <button
-              onClick={() => onChangeLang('ru')}
-              className={`px-2.5 py-1 rounded-full transition-colors ${
-                lang === 'ru'
-                  ? 'bg-amber-500 text-slate-950'
-                  : isLight
-                  ? 'text-slate-600 hover:text-slate-900'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              RU
-            </button>
-          </div>
-
-          {/* Light / Dark Mode Toggle */}
-          <button
-            onClick={onToggleTheme}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-full border backdrop-blur-md text-xs font-bold transition-all shadow-lg ${
-              isLight
-                ? 'bg-white/90 hover:bg-white border-slate-300 text-slate-800'
-                : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-amber-300'
-            }`}
-            title={isLight ? t.darkMode : t.lightMode}
-          >
-            {isLight ? (
-              <Moon size={14} className="text-indigo-600" />
-            ) : (
-              <Sun size={14} className="text-amber-400" />
-            )}
-            <span className="hidden sm:inline">{isLight ? t.darkShort : t.lightShort}</span>
-          </button>
 
           {/* Edit Teams / Travelers Roster */}
           <button
@@ -1078,18 +958,18 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             </span>
           </button>
 
-          {/* Reset Game */}
+          {/* Unified Settings Menu */}
           <button
-            onClick={onResetGame}
-            className={`flex items-center gap-1 px-3 py-2 rounded-full border shadow-lg text-xs font-bold transition-all ${
+            onClick={onOpenSettings}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full border backdrop-blur-md text-xs font-bold transition-all shadow-lg ${
               isLight
-                ? 'bg-white/90 hover:bg-rose-50 border-slate-300 hover:border-rose-400 text-slate-700 hover:text-rose-700'
-                : 'bg-slate-900/90 hover:bg-rose-950 border-slate-700 hover:border-rose-500/60 text-slate-300 hover:text-rose-200'
+                ? 'bg-white/90 hover:bg-white border-slate-300 text-slate-800'
+                : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-amber-300'
             }`}
-            title={t.resetBtn}
+            title={t.settingsTitle}
           >
-            <RotateCcw size={13} />
-            <span className="hidden sm:inline">{t.resetBtn}</span>
+            <Settings size={14} />
+            <span className="hidden sm:inline">{t.settingsBtn}</span>
           </button>
         </div>
       </div>
@@ -1399,46 +1279,17 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <div
-                className={`flex items-center p-0.5 rounded-full border text-xs font-bold ${
-                  isLight ? 'bg-slate-100 border-slate-300' : 'bg-slate-800/90 border-slate-600'
-                }`}
-              >
-                <button
-                  onClick={() => onChangeLang('en')}
-                  className={`px-2.5 py-1.5 rounded-full transition-colors ${
-                    lang === 'en'
-                      ? 'bg-amber-500 text-slate-950'
-                      : isLight
-                      ? 'text-slate-600 hover:text-slate-900'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  EN
-                </button>
-                <button
-                  onClick={() => onChangeLang('ru')}
-                  className={`px-2.5 py-1.5 rounded-full transition-colors ${
-                    lang === 'ru'
-                      ? 'bg-amber-500 text-slate-950'
-                      : isLight
-                      ? 'text-slate-600 hover:text-slate-900'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  RU
-                </button>
-              </div>
               <button
-                onClick={onToggleTheme}
-                className={`p-2.5 rounded-full border transition-colors ${
+                onClick={onOpenSettings}
+                className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-full border transition-colors text-xs font-bold ${
                   isLight
-                    ? 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700'
+                    ? 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800'
                     : 'bg-slate-800/90 hover:bg-slate-700 border-slate-600 text-amber-300'
                 }`}
-                title={isLight ? t.darkMode : t.lightMode}
+                title={t.settingsTitle}
               >
-                {isLight ? <Moon size={18} className="text-indigo-600" /> : <Sun size={18} />}
+                <Settings size={16} />
+                <span className="hidden sm:inline">{t.settingsBtn}</span>
               </button>
               <button
                 onClick={closeCountryModal}
@@ -1524,7 +1375,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             {/* STEP 1: WORDS ABOUT THE COUNTRY & CHOOSE SEPARATE TRADITION */}
             {modalStep === 'COUNTRY' && (
               <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* Left Column: Rich Story About the Country */}
+                {/* Left Column: Full Detailed Story About the Country (+ Regional Festivals & Optional Try It Yourself) */}
                 <div className="lg:col-span-7 space-y-5">
                   <div
                     className={`border rounded-3xl p-6 md:p-8 shadow-xl ${
@@ -1534,7 +1385,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     }`}
                   >
                     <h3
-                      className={`text-xs md:text-sm uppercase tracking-widest font-bold mb-3 flex items-center gap-2 ${
+                      className={`text-xs md:text-sm uppercase tracking-widest font-bold mb-4 flex items-center gap-2 ${
                         isLight ? 'text-sky-700' : 'text-sky-400'
                       }`}
                     >
@@ -1543,14 +1394,103 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                         {t.howPeopleCelebrate} {selectedCountry.name}
                       </span>
                     </h3>
-                    <p
-                      className={`text-base md:text-xl leading-relaxed ${
+                    <div
+                      className={`space-y-4 text-base md:text-lg leading-relaxed ${
                         isLight ? 'text-slate-800' : 'text-slate-100'
                       }`}
                     >
-                      {selectedCountry.aboutCountry}
-                    </p>
+                      {selectedCountry.aboutCountry
+                        .split(/\n\n+/)
+                        .filter((para) => para.trim().length > 0)
+                        .map((para, idx) => (
+                          <p key={idx}>{para}</p>
+                        ))}
+                    </div>
                   </div>
+
+                  {/* Regional Festivals Grid (e.g., India's 10 Regional New Year Festivals) */}
+                  {selectedCountry.regionalFestivals &&
+                    selectedCountry.regionalFestivals.length > 0 && (
+                      <div
+                        className={`border rounded-3xl p-5 md:p-6 shadow-xl ${
+                          isLight
+                            ? 'bg-white border-indigo-200'
+                            : 'bg-slate-900/80 border-indigo-500/25'
+                        }`}
+                      >
+                        <h4
+                          className={`text-xs md:text-sm uppercase tracking-widest font-bold mb-3.5 flex items-center gap-2 ${
+                            isLight ? 'text-indigo-700' : 'text-indigo-300'
+                          }`}
+                        >
+                          <MapPin size={16} />
+                          <span>{t.regionalFestivalsTitle}</span>
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {selectedCountry.regionalFestivals.map((rf, i) => (
+                            <div
+                              key={i}
+                              className={`p-3.5 rounded-2xl border ${
+                                isLight
+                                  ? 'bg-indigo-50/50 border-indigo-200/80'
+                                  : 'bg-slate-950/70 border-slate-800'
+                              }`}
+                            >
+                              <div className="flex flex-wrap items-baseline justify-between gap-1 mb-1">
+                                <span
+                                  className={`font-bold text-sm ${
+                                    isLight ? 'text-slate-900' : 'text-amber-300'
+                                  }`}
+                                >
+                                  {rf.name}
+                                </span>
+                                <span
+                                  className={`text-[11px] font-mono ${
+                                    isLight ? 'text-indigo-700' : 'text-sky-300'
+                                  }`}
+                                >
+                                  {rf.region}
+                                </span>
+                              </div>
+                              <p
+                                className={`text-xs leading-relaxed ${
+                                  isLight ? 'text-slate-700' : 'text-slate-300'
+                                }`}
+                              >
+                                {rf.details}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                  {/* Try It Yourself Card — Globally disabled by default; shown ONLY when toggled ON in Settings */}
+                  {showTryItYourself && selectedCountry.tryItYourself && (
+                    <div
+                      className={`border rounded-3xl p-5 md:p-6 shadow-xl ${
+                        isLight
+                          ? 'bg-amber-50/90 border-amber-300'
+                          : 'bg-amber-950/25 border-amber-500/35'
+                      }`}
+                    >
+                      <h4
+                        className={`text-xs md:text-sm uppercase tracking-widest font-bold mb-2 flex items-center gap-2 ${
+                          isLight ? 'text-amber-800' : 'text-amber-400'
+                        }`}
+                      >
+                        <Lightbulb size={16} />
+                        <span>{t.realLifeTip}</span>
+                      </h4>
+                      <p
+                        className={`text-sm md:text-base leading-relaxed ${
+                          isLight ? 'text-amber-950' : 'text-amber-100'
+                        }`}
+                      >
+                        {selectedCountry.tryItYourself}
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 {/* Right Column: Separate Traditions Picker */}
@@ -1674,43 +1614,27 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                       </div>
                     </div>
 
-                    {/* Solo Camera-Only vs Optional +ESP32 Mode Switcher (changes rules & gameplay!) */}
-                    <div
-                      className={`flex items-center p-1 rounded-2xl border text-xs md:text-sm shadow-md ${
-                        isLight
-                          ? 'bg-slate-100 border-slate-300'
-                          : 'bg-slate-950/90 border-slate-700'
+                    {/* Active Control Hardware Indicator (configurable in Settings menu) */}
+                    <button
+                      type="button"
+                      onClick={onOpenSettings}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-full border text-xs md:text-sm font-bold shadow-sm transition-colors ${
+                        hardwareMode === 'camera_esp32'
+                          ? isLight
+                            ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-800'
+                            : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/50 text-amber-300'
+                          : isLight
+                          ? 'bg-sky-50 hover:bg-sky-100 border-sky-200 text-sky-800'
+                          : 'bg-sky-500/15 hover:bg-sky-500/25 border-sky-400/40 text-sky-300'
                       }`}
+                      title={t.settingsTitle}
                     >
-                      <button
-                        type="button"
-                        onClick={() => handleChangeHardwareMode('camera_only')}
-                        className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold transition-all ${
-                          hardwareMode === 'camera_only'
-                            ? 'bg-sky-500 text-slate-950 shadow'
-                            : isLight
-                            ? 'text-slate-600 hover:text-slate-950'
-                            : 'text-slate-300 hover:text-white'
-                        }`}
-                      >
-                        <Camera size={15} />
-                        <span>{t.cameraOnly}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleChangeHardwareMode('camera_esp32')}
-                        className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold transition-all ${
-                          hardwareMode === 'camera_esp32'
-                            ? 'bg-amber-500 text-slate-950 shadow'
-                            : isLight
-                            ? 'text-slate-600 hover:text-slate-950'
-                            : 'text-slate-300 hover:text-white'
-                        }`}
-                      >
-                        <Cpu size={15} />
-                        <span>{t.plusEsp32}</span>
-                      </button>
-                    </div>
+                      {hardwareMode === 'camera_esp32' ? <Cpu size={15} /> : <Camera size={15} />}
+                      <span>
+                        {hardwareMode === 'camera_esp32' ? t.plusEsp32 : t.cameraOnly}
+                      </span>
+                      <Settings size={13} className="opacity-70" />
+                    </button>
                   </div>
 
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -1874,7 +1798,8 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           players={players}
           playMode={playMode}
           hardwareMode={hardwareMode}
-          onChangeHardwareMode={handleChangeHardwareMode}
+          arBgEnabled={arBgEnabled}
+          onOpenSettings={onOpenSettings}
           theme={theme}
           lang={lang}
           onFinish={handleSessionFinished}
