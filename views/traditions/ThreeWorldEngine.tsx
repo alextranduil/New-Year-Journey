@@ -23,7 +23,6 @@ import {
   ThreeSparkSystem,
   animateLiveMouthRig,
   create3DPropMesh,
-  createCountryLandmark3D,
   createLiveMouthRig,
   createPuppetRig,
   createScreenUnprojector,
@@ -212,14 +211,7 @@ const ThreeWorldEngine: React.FC<ThreeWorldEngineProps> = ({
     const sparks = new ThreeSparkSystem(scene);
     const screenToWorld = createScreenUnprojector(camera, 0.5);
 
-    // 1. Authentic 3D Country Landmark (Docked cleanly Left-Lower so Center Face stays 100% open!)
-    const landmark = createCountryLandmark3D(country.id, tradition.id);
-    landmark.group.position.set(-3.35, -2.3, -0.7);
-    landmark.group.rotation.y = 0.32;
-    landmark.group.scale.setScalar(0.82);
-    scene.add(landmark.group);
-
-    // 2. Live 3D Hand Cursors (up to 2 hands!)
+    // 1. Live 3D Hand Cursors (up to 2 hands!)
     const handCursors = [0, 1].map((idx) => {
       const g = new THREE.Group();
       const ring = new THREE.Mesh(
@@ -583,11 +575,6 @@ const ThreeWorldEngine: React.FC<ThreeWorldEngineProps> = ({
       }
 
       const inp = detectedInputRef.current;
-
-      // Animate Landmark spinner (e.g. Dutch Windmill blades!)
-      if (landmark.spinner) {
-        landmark.spinner.rotation.z -= dt * 1.4;
-      }
 
       // 1. Track Up to 2 Hands in 3D World Space (Camera Hands -> Pose Wrists -> Mouse Fallback)
       const trackedHands: { world: THREE.Vector3; sx: number; sy: number; fist: boolean }[] = [];
