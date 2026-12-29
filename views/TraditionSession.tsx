@@ -26,6 +26,16 @@ import { CANVAS_TRADITION_THEMES } from './traditions/traditionConfigs';
 import RealCutEatingTradition from './traditions/RealCutEatingTradition';
 import ThreeWorldEngine from './traditions/ThreeWorldEngine';
 import { BESPOKE_EUROPE_TRADITIONS } from './traditions/europe';
+import { BESPOKE_AMERICAS_TRADITIONS } from './traditions/americas';
+import { BESPOKE_ASIA_TRADITIONS } from './traditions/asia';
+import { BESPOKE_WORLD_TRADITIONS } from './traditions/world';
+
+const ALL_BESPOKE_TRADITIONS = {
+  ...BESPOKE_EUROPE_TRADITIONS,
+  ...BESPOKE_AMERICAS_TRADITIONS,
+  ...BESPOKE_ASIA_TRADITIONS,
+  ...BESPOKE_WORLD_TRADITIONS,
+};
 import CountryFlag from '../components/CountryFlag';
 import Button from '../components/Button';
 import {
@@ -75,7 +85,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
 }) => {
   const isLight = theme === 'light';
   const t = UI_STRINGS[lang];
-  const BespokeComponent = BESPOKE_EUROPE_TRADITIONS[tradition.id];
+  const BespokeComponent = ALL_BESPOKE_TRADITIONS[tradition.id];
   const isTurnEating =
     tradition.mechanic === 'vasilopita_coin_bread' ||
     tradition.mechanic === 'turn_mouth_surprise';
