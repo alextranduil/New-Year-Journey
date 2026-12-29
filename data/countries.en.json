@@ -21,10 +21,17 @@
         "collaborativeRule": "No points or penalties—pace the 12 chimes together as a group and make a shared wish for each month of the year.",
         "blessingTemplate": "🍇 All 12 midnight grapes eaten on beat—wishing {player} and the whole group 12 sweet, prosperous months ahead!",
         "esp32Description": "Wait past the 4 warning chimes, then chew each grape on camera AND tap ESP32 BOOT in rhythm with each of the 12 Puerta del Sol bells!",
-        "esp32CompetitiveRule": "ESP32 Rhythm Sync! Every grape timed with ESP32 BOOT awards a +25 Relic Chime Bonus—watch out, tapping during the 4 warning chimes counts as a false start!"
+        "esp32CompetitiveRule": "ESP32 Rhythm Sync! Every grape timed with ESP32 BOOT awards a +25 Relic Chime Bonus—watch out, tapping during the 4 warning chimes counts as a false start!",
+        "descriptionKids": "Just like in Madrid's Puerta del Sol! Watch the 3D clock tower ball drop past the 4 warning chimes—your 3D plaza character copies your moves. When the 12 midnight bells begin, grab each grape from the silver bowl with your hand and bring it to your live 3D mouth to chew on beat!",
+        "esp32DescriptionKids": "Wait patiently past the 4 warning chimes! When the 12 main midnight bells ring, chew each grape on camera AND tap ESP32 BOOT right on each bell stroke!",
+        "competitiveRuleKids": "Speed & Rhythm Challenge: Eat all 12 grapes right on the midnight bells with zero early false starts—the fastest, sharpest rhythm wins top leaderboard points!",
+        "esp32CompetitiveRuleKids": "ESP32 Bell Sync Bonus: Every grape timed with ESP32 BOOT scores +25 extra Relic points—just don't tap during the 4 warning chimes or it counts as a false start!",
+        "collaborativeRuleKids": "No points or stress—count the 12 midnight bells together and make one wish for each month of the new year!"
       }
     ],
-    "tryItYourself": "Portion 12 small, seedless, peeled grapes (fresh or canned) into a cup for each person ahead of time. Follow the Puerta del Sol broadcast—or pace 12 beats roughly one to three seconds apart, lasting about half a minute—waiting past the four warning chimes so you do not false-start, and make a quiet wish for each month as you eat."
+    "tryItYourself": "Portion 12 small, seedless, peeled grapes (fresh or canned) into a cup for each person ahead of time. Follow the Puerta del Sol broadcast—or pace 12 beats roughly one to three seconds apart, lasting about half a minute—waiting past the four warning chimes so you do not false-start, and make a quiet wish for each month as you eat.",
+    "aboutCountryKids": "In Spain, New Year's Eve is called Nochevieja ('Old Night'), and it turns midnight into a hilarious 36-second speed challenge! Everyone gathers around TVs or stands in Madrid's famous Puerta del Sol square watching the historic clock tower. First, a golden ball drops and four warning chimes ring (called cuartos—don't get tricked and start eating early!). Then come the twelve main midnight bell strokes (campanadas). The challenge: swallow twelve grapes—one grape per chime, about every 3 seconds—to claim good luck for all twelve months of the coming year!\n\nFun fact: For years people said grape farmers in Alicante invented the tradition in 1909 to sell extra grapes. Actually, Madrid newspapers already wrote about it in 1895–1897! Back then, everyday Madrid locals gathered at Puerta del Sol to playfully poke fun at wealthy elites who copied French champagne-and-grape parties—and later, clever farmers helped spread the trend across all of Spain. Today, many teens and young adults add a funny twist: eating all 12 grapes sitting underneath the dining table to bring love in the new year (while nearby Portugal does the exact same countdown with 12 raisins).",
+    "tryItYourselfKids": "Count out 12 small, seedless (even peeled!) grapes into a cup before midnight so you don't scramble during the countdown. Watch out for the 4 warning chimes first, then eat one grape every 2–3 seconds and make a silent wish for each month of the year!"
   },
   {
     "id": "scotland",
@@ -48,7 +55,12 @@
         "collaborativeRule": "Every traveler steps across the threshold bearing a symbolic gift to bless the home together—no timer, pure warmth.",
         "blessingTemplate": "🔥 Warm hearth, full table, and good cheer—{player} brought Hogmanay luck across the threshold!",
         "esp32Description": "Strike each Hogmanay gift pose in the full-body scanner while holding the ESP32 Relic—slam BOOT as soon as the scan ring turns green to snap-lock the pose!",
-        "esp32CompetitiveRule": "ESP32 Sync Snap! Locking poses with ESP32 BOOT cuts wait time in half and awards a +35 Relic Sync Bonus per pose!"
+        "esp32CompetitiveRule": "ESP32 Sync Snap! Locking poses with ESP32 BOOT cuts wait time in half and awards a +35 Relic Sync Bonus per pose!",
+        "descriptionKids": "You are the lucky First-Footer! Step back so the camera sees your full body, then copy each Hogmanay pose to deliver symbolic gifts—coal, shortbread, salt, and a silver coin!",
+        "esp32DescriptionKids": "Match each Hogmanay gift pose in the full-body camera scanner while holding the ESP32—press BOOT as soon as the ring turns green to snap-lock the pose!",
+        "competitiveRuleKids": "Pose Speed Run: Lock all 5 First-Footing gift poses in the scanner as fast as you can to score top Hogmanay points!",
+        "esp32CompetitiveRuleKids": "ESP32 Fast Lock: Slamming BOOT once the scan turns green cuts wait time in half and adds +35 bonus points per pose!",
+        "collaborativeRuleKids": "Take turns stepping across the doorway with symbolic Hogmanay gifts to bless the whole room—no timer!"
       },
       {
         "id": "scotland_redding_sweep",
@@ -60,10 +72,17 @@
         "collaborativeRule": "Work together with big sweeping arm motions to clear out last year's gloom and make room for a fresh start.",
         "blessingTemplate": "✨ The house is swept spotless and the old year has departed—welcome a bright new January!",
         "esp32Description": "Sweep ash clouds with your free hand on camera while slamming ESP32 BOOT to unleash a blazing Stonehaven Fireball Pulse that clears nearby clouds!",
-        "esp32CompetitiveRule": "ESP32 Fireball Pulse! Press BOOT (2.5s recharge) to vaporize the nearest ash cloud for +25 Fireball Bonus points on top of hand sweeps!"
+        "esp32CompetitiveRule": "ESP32 Fireball Pulse! Press BOOT (2.5s recharge) to vaporize the nearest ash cloud for +25 Fireball Bonus points on top of hand sweeps!",
+        "descriptionKids": "Time for 'redding the house'! Sweep both hands wide across the screen to clear out old-year ash clouds and light up glowing Stonehaven fireballs!",
+        "esp32DescriptionKids": "Sweep away ash clouds with one hand on camera while pressing ESP32 BOOT to launch a blazing Stonehaven Fireball Pulse that zaps nearby clouds!",
+        "competitiveRuleKids": "Speed Clean Challenge: Clear all 12 ash clouds and fireballs before time runs out for top points plus a speed bonus!",
+        "esp32CompetitiveRuleKids": "ESP32 Fireball Blast: Tap BOOT every 2.5 seconds to vaporize the closest ash cloud for +25 extra Fireball points!",
+        "collaborativeRuleKids": "Make big sweeping motions together to clear out last year's gloom and welcome a bright January!"
       }
     ],
-    "tryItYourself": "Deep-clean your home before December 31, crack open a back door just before midnight, and assemble a modern first-footing basket—shortbread, fruitcake, warming tea or whisky, salt, and a piece of charcoal or a candle—for the first friend you visit (or step outside just before midnight and re-enter first with your basket). To adapt saining, walk clockwise through each room with juniper incense and ventilate afterward."
+    "tryItYourself": "Deep-clean your home before December 31, crack open a back door just before midnight, and assemble a modern first-footing basket—shortbread, fruitcake, warming tea or whisky, salt, and a piece of charcoal or a candle—for the first friend you visit (or step outside just before midnight and re-enter first with your basket). To adapt saining, walk clockwise through each room with juniper incense and ventilate afterward.",
+    "aboutCountryKids": "Scotland calls New Year's Eve Hogmanay, and for centuries it was an even bigger celebration than Christmas! Why? In 1640, Scotland's Parliament banned Christmas celebrations, and for hundreds of years December 25 was just an ordinary workday—so Scots poured all their winter partying into Hogmanay instead. Before midnight, families do 'redding the house' (deep-cleaning everything and sweeping out old fireplace ashes so last year's mess doesn't follow them into January). In the Scottish Highlands, people even practiced 'saining'—sprinkling river water and waving smoky juniper branches through every room to protect the home.\n\nRight before midnight, families crack open the back door to let the old year walk out, cross arms to sing 'Auld Lang Syne' (written by Scottish poet Robert Burns in 1788), and wait for the 'First-Footer'—the very first person to step through the front door after midnight. Tradition says a tall, dark-haired visitor brings the best luck (a popular myth blames blonde Viking raiders, though historians say that story was invented much later!). A good First-Footer never arrives empty-handed: they bring coal for warmth, shortbread or black bun fruitcake for plenty of food, salt for flavor, or a silver coin for wealth. In coastal Stonehaven, locals even swing flaming wire-cage fireballs through the streets before tossing them into the sea—and brave swimmers jump into freezing water on January 1 for the 'Loony Dook'!",
+    "tryItYourselfKids": "Tidy your room before December 31, crack open a door right at midnight to let the old year out, and put together a fun First-Footing gift basket—shortbread cookies, a shiny coin, a pinch of salt, and a candle or piece of charcoal—for the first person who walks in!"
   },
   {
     "id": "denmark",
@@ -87,7 +106,12 @@
         "collaborativeRule": "Count down 3-2-1 together and leap into the New Year as a group—everyone lands in January with laughter!",
         "blessingTemplate": "🎉 You leaped straight past bad spirits into January—Godt Nytår to {player} and the whole crew!",
         "esp32Description": "Hold the ESP32 Relic as you stand in the camera scanner—leap into the air AND slam ESP32 BOOT right at 00:00 for a supercharged midnight spring!",
-        "esp32CompetitiveRule": "ESP32 Boost Leap! Triggering ESP32 BOOT right on 00:00 awards +30 Relic Leap points per jump for a huge leaderboard lead!"
+        "esp32CompetitiveRule": "ESP32 Boost Leap! Triggering ESP32 BOOT right on 00:00 awards +30 Relic Leap points per jump for a huge leaderboard lead!",
+        "descriptionKids": "Get ready to leap into January! Stand in full-body view—every time the midnight countdown hits 00:00, JUMP off the floor (or shoot both arms straight up) to spring past bad luck!",
+        "esp32DescriptionKids": "Hold the ESP32 as you stand in front of the camera—jump into the air AND slam ESP32 BOOT right at 00:00 for a turbo midnight leap!",
+        "competitiveRuleKids": "Midnight Leap Timing: Nail all 5 jumps right on 00:00 to score top Danish New Year points!",
+        "esp32CompetitiveRuleKids": "ESP32 Super Spring: Pressing BOOT right at 00:00 adds +30 bonus leap points on every jump!",
+        "collaborativeRuleKids": "Count 3-2-1 together and jump into the new year as a group—pure fun, no timer!"
       },
       {
         "id": "denmark_lucky_plates",
@@ -99,10 +123,17 @@
         "collaborativeRule": "Team up freely to shatter a joyful mountain of virtual plates celebrating friendship—zero mess to sweep up!",
         "blessingTemplate": "🍽️ A mountain of lucky porcelain shards—may your New Year overflow with loyal friends!",
         "esp32Description": "Swat plates with your free hand on camera while pressing ESP32 BOOT to trigger a Mega Crockery Smash shockwave that shatters plates instantly!",
-        "esp32CompetitiveRule": "ESP32 Mega Smash! Every plate shattered with the ESP32 shockwave (2.5s recharge) scores +25 bonus points and accelerates your clear time!"
+        "esp32CompetitiveRule": "ESP32 Mega Smash! Every plate shattered with the ESP32 shockwave (2.5s recharge) scores +25 bonus points and accelerates your clear time!",
+        "descriptionKids": "In Denmark, broken plates on a doorstep mean loyal friends! Use both hands on camera to swat and shatter flying virtual porcelain plates—zero real mess to sweep up!",
+        "esp32DescriptionKids": "Smash flying plates with one hand on camera and tap ESP32 BOOT to fire a Mega Crockery Shockwave that shatters plates instantly!",
+        "competitiveRuleKids": "Doorstep Smash Race: Shatter all 14 lucky plates as fast as possible for top speed & friendship points!",
+        "esp32CompetitiveRuleKids": "ESP32 Shockwave Smash: Trigger BOOT every 2.5s to blast a plate for +25 extra points and a faster clear!",
+        "collaborativeRuleKids": "Team up to smash a giant virtual mountain of lucky friendship plates together!"
       }
     ],
-    "tryItYourself": "Stand safely on a sturdy chair in flat shoes as the countdown hits zero and leap into January together. Skip smashing glass on neighbors' doorsteps—unless pre-arranged with thick gloves and a broom—and instead serve an almond Kransekage wreath with sparkling wine."
+    "tryItYourself": "Stand safely on a sturdy chair in flat shoes as the countdown hits zero and leap into January together. Skip smashing glass on neighbors' doorsteps—unless pre-arranged with thick gloves and a broom—and instead serve an almond Kransekage wreath with sparkling wine.",
+    "aboutCountryKids": "Danish New Year's Eve (Nytårsaften) mixes royal traditions with two awesome physical customs! At 6:00 PM sharp, families gather to watch the Danish monarch's live TV speech from Amalienborg Palace, then sit down for a feast ending with Kransekage—a tall, cone-shaped tower made of stacked marzipan (almond paste) rings.\n\nThen comes the coolest midnight move in Europe: 'Hoppe ind i det nye år'—literally jumping into the New Year! Right as the clock strikes 12, everyone stands on a chair or sofa and leaps onto the floor together to spring right past bad spirits into January. There's also a famous folk tradition where friends collect chipped old plates all year and smash them against each other's front doorsteps on New Year's Eve. Finding a huge pile of broken dishes outside your door on January 1 actually means you have lots of loyal friends!",
+    "tryItYourselfKids": "Wait until the final 3-2-1 countdown, stand safely on a sturdy chair (in sneakers or bare feet—no slippery socks!), and leap together into January. Skip smashing real dishes unless you want a giant cleanup, and bake almond ring cookies instead!"
   },
   {
     "id": "germany_austria",
@@ -126,7 +157,12 @@
         "collaborativeRule": "No points—just laugh together as players bite through the tray to see who gets the hilarious mustard surprise and who wins the Lucky Pig!",
         "blessingTemplate": "🐷 Schwein gehabt! {player} found the Golden Lucky Pig—a year full of humor and good fortune!",
         "esp32Description": "Use ESP32 T1/T2 to browse the Berliner tray, press BOOT to pick your doughnut, then chew on camera while tapping BOOT for a Relic Speed Chomp!",
-        "esp32CompetitiveRule": "ESP32 Speed Chomp! Pick fast with T1/T2 + BOOT and boost your chewing speed with BOOT taps—fastest finisher + Lucky Pig finder tops the board!"
+        "esp32CompetitiveRule": "ESP32 Speed Chomp! Pick fast with T1/T2 + BOOT and boost your chewing speed with BOOT taps—fastest finisher + Lucky Pig finder tops the board!",
+        "descriptionKids": "Grab the 3D Tongs with your hand, pick a sugar-dusted Berliner doughnut from the tray, and bring it to your mouth on camera to chew—watch out for the sneaky mustard prank while hunting for the Golden Lucky Pig!",
+        "esp32DescriptionKids": "Browse the doughnut tray with ESP32 T1/T2, lock your pick with BOOT, then chew on camera while tapping BOOT for faster bites!",
+        "competitiveRuleKids": "Speed + Jackpot: Eat your doughnut as fast as you can for speed points—dodge the spicy mustard prank and find the Golden Lucky Pig for +100 bonus points!",
+        "esp32CompetitiveRuleKids": "ESP32 Fast Chomp: Pick fast with T1/T2 + BOOT and boost chewing with BOOT taps to beat everyone's time plus chase the +100 Lucky Pig!",
+        "collaborativeRuleKids": "No points—just laugh together as everyone bites through the tray to see who hits the mustard prank and who wins the Lucky Pig!"
       },
       {
         "id": "germany_wax_shadows",
@@ -138,10 +174,17 @@
         "collaborativeRule": "Pour melted wax together and read playful shadow fortunes for everyone in the room.",
         "blessingTemplate": "🕯️ The wax shadow revealed a bright omen for {player}—Guten Rutsch ins neue Jahr!",
         "esp32Description": "Aim the glowing candle spoon with your hand on camera and tap ESP32 BOOT with your other hand to instantly pour wax and reveal each shadow omen!",
-        "esp32CompetitiveRule": "ESP32 Precision Pour! No hover wait needed—aim + instant ESP32 BOOT pours award +28 Relic Divination points each!"
+        "esp32CompetitiveRule": "ESP32 Precision Pour! No hover wait needed—aim + instant ESP32 BOOT pours award +28 Relic Divination points each!",
+        "descriptionKids": "Predict the future with Wachsgießen! Aim your hand over each glowing wax-spoon target and hold steady (or make a fist ✊) to pour wax into cold water and reveal your shadow omen!",
+        "esp32DescriptionKids": "Aim the glowing spoon with one hand on camera and tap ESP32 BOOT with the other to instantly pour molten wax and reveal each shadow omen!",
+        "competitiveRuleKids": "Fortune Speed Run: Reveal all 6 Silvester shadow omens as quickly as you can for top leaderboard points!",
+        "esp32CompetitiveRuleKids": "ESP32 Precision Pour: Skip the hover wait—aim and tap BOOT to score +28 bonus divination points per omen!",
+        "collaborativeRuleKids": "Pour virtual wax together and read playful New Year fortunes for everyone in the room!"
       }
     ],
-    "tryItYourself": "Host a safe Wachsgießen fortune-telling game by melting candle stubs in an old metal spoon over a tealight, pouring the wax into cold water with a drop of dish soap (reducing surface tension so shapes form more distinctly), and reading the cast shadows against a lamp. Pair it with jam doughnuts and a screening of Dinner for One."
+    "tryItYourself": "Host a safe Wachsgießen fortune-telling game by melting candle stubs in an old metal spoon over a tealight, pouring the wax into cold water with a drop of dish soap (reducing surface tension so shapes form more distinctly), and reading the cast shadows against a lamp. Pair it with jam doughnuts and a screening of Dinner for One.",
+    "aboutCountryKids": "In Germany and Austria, December 31 is called Silvester (named after Saint Sylvester), and it's packed with comedy, lucky charms, and playful pranks! Almost every household watches a hilarious 1963 British black-and-white comedy sketch called 'Dinner for One'—it's barely known in Britain, yet it's a massive New Year TV tradition in Germany! Friends trade tiny lucky charms called Glücksbringer: miniature chimney sweeps, four-leaf clovers, and marzipan lucky pigs (Glücksschwein—because the German phrase 'Schwein haben', literally 'to have a pig', means 'to be super lucky!'). People also eat jam-filled Berliner doughnuts—and bakers sometimes sneak hot yellow mustard into one doughnut as a surprise prank!\n\nFor centuries, families predicted their future with Bleigießen—melting lead in a spoon over a candle and dropping it into cold water to read the weird shapes it made. Fun science fact: because lead is toxic to the brain, the European Union banned lead kits in 2018! Today everyone safely does Wachsgießen using melted candle wax instead—and folk superstition warns never to hang wet laundry on New Year's Eve, or you might accidentally 'hang out' your good luck.",
+    "tryItYourselfKids": "Try safe Wachsgießen (with an adult!): melt a small piece of candle wax in an old metal spoon, pour it into a bowl of cold water, shine a flashlight on the hardened wax shape, and guess what its shadow predicts for your year. Bonus points if you eat jam doughnuts while watching 'Dinner for One'!"
   },
   {
     "id": "italy",
@@ -165,10 +208,17 @@
         "collaborativeRule": "Scoop 12 cozy spoonfuls together at your own pace and raise a celebratory group toast!",
         "blessingTemplate": "🥂 Buon Anno! Twelve golden spoonfuls shared—may wealth and warmth grow all year for {player}!",
         "esp32Description": "Align your head under falling coin-lentils on camera and hold or tap ESP32 BOOT alongside opening your mouth for a golden ladle scoop!",
-        "esp32CompetitiveRule": "ESP32 Golden Ladle! Catching lentils with ESP32 BOOT active boosts every scoop with crisp timing for faster 12/12 completion!"
+        "esp32CompetitiveRule": "ESP32 Golden Ladle! Catching lentils with ESP32 BOOT active boosts every scoop with crisp timing for faster 12/12 completion!",
+        "descriptionKids": "Lentils look like tiny gold coins! Slide your head Left and Right in front of the camera and open your mouth wide 😮 to catch 12 falling golden lentil spoonfuls!",
+        "esp32DescriptionKids": "Line up your head under the falling golden lentils on camera and tap or hold ESP32 BOOT as you open your mouth for a golden ladle scoop!",
+        "competitiveRuleKids": "Coin-Lentil Catch: Scoop all 12 falling golden lentils before time runs out for top wealth points plus a speed bonus!",
+        "esp32CompetitiveRuleKids": "ESP32 Golden Ladle: Using ESP32 BOOT sharpens your catch timing so you can finish 12/12 even faster!",
+        "collaborativeRuleKids": "Catch 12 cozy spoonfuls together at your own pace and shout 'Buon Anno!' to celebrate!"
       }
     ],
-    "tryItYourself": "Cook a hearty pot of savory lentils with sausage (or herbs for a meatless version), wear something red, and toast the turn of the year with Italian spumante or prosecco."
+    "tryItYourself": "Cook a hearty pot of savory lentils with sausage (or herbs for a meatless version), wear something red, and toast the turn of the year with Italian spumante or prosecco.",
+    "aboutCountryKids": "Italian New Year's Eve (La Festa di San Silvestro) is all about delicious symbolic food and waving goodbye to the old year. At midnight, families eat steaming bowls of lentils paired with spiced pork sausage (cotechino or zampone). Why lentils? Because their flat, round shape looks just like tiny coins—so eating twelve spoonfuls at midnight symbolizes your wealth growing all year long! Many Italians also wear bright red on New Year's Eve to invite luck and love.\n\nIn the historic city of Bologna, crowds pack the main square for Il Rogo del Vecchione ('The Burning of the Old Man'), where artists build a giant puppet representing the old year and set it ablaze at midnight to burn away bad luck. Fun history note: Parts of southern Italy used to be famous for tossing old pots and broken furniture straight out of apartment windows at midnight! Almost everyone stopped doing that for obvious safety reasons—today it's all about food, fireworks, and (in Naples) eating 12 lucky grapes.",
+    "tryItYourselfKids": "Try eating twelve spoonfuls of hearty lentil soup (even a veggie version works!) right around midnight, wear something red for good luck, and raise a glass of sparkling grape juice or cider!"
   },
   {
     "id": "greece",
@@ -192,7 +242,12 @@
         "collaborativeRule": "No timer, no points! Take turns choosing and eating slices together until someone discovers the lucky coin and receives the New Year fortune.",
         "blessingTemplate": "🪙 {player} found the lucky Vasilopita coin (flouri)—special luck, health, and joy all year long!",
         "esp32Description": "Spin through the Vasilopita slices with ESP32 T1/T2, slice yours with BOOT, then chew on camera while tapping BOOT for an extra-fast Relic Chomp!",
-        "esp32CompetitiveRule": "ESP32 Fast Cut & Chomp! Use ESP32 T1/T2 + BOOT to claim your slice instantly and race for top speed points plus the +100 Flouri Coin Jackpot!"
+        "esp32CompetitiveRule": "ESP32 Fast Cut & Chomp! Use ESP32 T1/T2 + BOOT to claim your slice instantly and race for top speed points plus the +100 Flouri Coin Jackpot!",
+        "descriptionKids": "Slice the real Vasilopita cake! Grab the Cake Knife with your hand, make two cuts anywhere on the cake to carve your own custom wedge, then grab your slice and hold it at your live mouth on camera to chomp—maybe the hidden gold coin is inside!",
+        "esp32DescriptionKids": "Pick your slice with ESP32 T1/T2 + BOOT (or cut on camera), then chew at your mouth while tapping BOOT for extra-fast bites!",
+        "competitiveRuleKids": "Speed + Coin Jackpot: Cut and eat your slice as fast as possible for speed points—and whoever finds the hidden flouri gold coin wins a +100 Jackpot Bonus!",
+        "esp32CompetitiveRuleKids": "ESP32 Fast Cut & Chomp: Use T1/T2 + BOOT to claim and chomp faster than everyone else while hunting for the +100 Flouri Coin!",
+        "collaborativeRuleKids": "No timer, no score—take turns cutting and eating slices together until someone discovers the lucky gold coin!"
       },
       {
         "id": "greece_podariko_pomegranate",
@@ -204,10 +259,17 @@
         "collaborativeRule": "Step inside right foot first together and scatter ruby pomegranate seeds of abundance across the room.",
         "blessingTemplate": "❤️ Me to dexi! Ruby pomegranate seeds scattered everywhere—abundant blessings for the whole household!",
         "esp32Description": "Aim over each glowing pomegranate with one hand on camera and slam ESP32 BOOT with the other to smash it instantly into a burst of ruby seeds!",
-        "esp32CompetitiveRule": "ESP32 Power Smash! Instant aim + BOOT smashes skip the hover wait and score +28 Ruby Blessing points per smash!"
+        "esp32CompetitiveRule": "ESP32 Power Smash! Instant aim + BOOT smashes skip the hover wait and score +28 Ruby Blessing points per smash!",
+        "descriptionKids": "Time for Podariko! Aim your hand over each glowing pomegranate on the doorstep and close your fist ✊ (or hover-lock) to smash it open and scatter ruby lucky seeds!",
+        "esp32DescriptionKids": "Aim over each pomegranate with one hand on camera and slam ESP32 BOOT with the other to smash it instantly into ruby seeds!",
+        "competitiveRuleKids": "Doorstep Smash Rush: Burst all 8 glowing pomegranates fastest with your camera hand aim for top Protochronia points!",
+        "esp32CompetitiveRuleKids": "ESP32 Power Smash: Instant aim + BOOT smashes skip the hover wait and score +28 Ruby Seed points per smash!",
+        "collaborativeRuleKids": "Step inside right foot first together and scatter ruby pomegranate blessings across the room!"
       }
     ],
-    "tryItYourself": "Bake a round orange cake with a sanitized, foil-wrapped coin inside, stencil the new year's digits on top with powdered sugar, and cut slices from eldest to youngest. Place a pomegranate inside a sealed plastic bag before smashing it on your doorstep to preserve the scattering-seed symbol without staining your entryway, and step inside right foot first."
+    "tryItYourself": "Bake a round orange cake with a sanitized, foil-wrapped coin inside, stencil the new year's digits on top with powdered sugar, and cut slices from eldest to youngest. Place a pomegranate inside a sealed plastic bag before smashing it on your doorstep to preserve the scattering-seed symbol without staining your entryway, and step inside right foot first.",
+    "aboutCountryKids": "In Greece, January 1 isn't just New Year's Day (Protochronia)—it's also the feast day of Saint Basil (Agios Vasilis), the Greek figure who brings children's gifts instead of Santa on December 25! On December 31 morning, kids walk through neighborhoods playing metal triangles and singing New Year carols (kalanda). Right at midnight, families turn off all the lights, step outside, and perform Podariko: one 'lucky' person (often a kid!) walks back inside right foot first—shouting 'Me to dexi!' ('With the right foot!')—and smashes a pomegranate on the doorstep so its ruby-red seeds burst everywhere, symbolizing good fortune.\n\nThen comes the main event: slicing the Vasilopita, a fragrant orange sweet bread or cake with a foil-wrapped lucky coin (flouri) baked inside! Why a hidden coin? An old legend says Saint Basil tricked a greedy tax collector into returning stolen gold by hiding the treasures inside loaves of bread so every family got theirs back. Slices are cut in a strict order—first for Christ, Saint Basil, the house, and the poor, then everyone in the family from oldest to youngest—and whoever bites into the hidden coin gets special luck all year! Some island families also hang a wild sea squill onion above the door because it keeps sprouting green shoots even without soil.",
+    "tryItYourselfKids": "Bake a round orange cake with a clean, foil-wrapped coin hidden inside (warn everyone before biting!) and sprinkle powdered sugar on top with the new year's numbers. Want to try Podariko without staining your porch? Put a pomegranate inside a sealed zip-top bag before smashing it on the doorstep, then walk inside right foot first!"
   },
   {
     "id": "ukraine",
@@ -231,10 +293,17 @@
         "collaborativeRule": "Scatter golden grain together across the doorway while wishing everyone 'Z Novym rokom!'",
         "blessingTemplate": "🌾 Siiu, viiu, posivaiu! Golden grain covers the floor—peace, health, and abundance to {player} and all!",
         "esp32Description": "Sow golden grain with your free hand on camera and tap ESP32 BOOT to scatter a Golden Harvest Pulse that blesses the nearest tile automatically!",
-        "esp32CompetitiveRule": "ESP32 Golden Harvest Pulse! Pressing BOOT (2.5s recharge) sows extra tiles for +25 Relic Harvest points per burst!"
+        "esp32CompetitiveRule": "ESP32 Golden Harvest Pulse! Pressing BOOT (2.5s recharge) sows extra tiles for +25 Relic Harvest points per burst!",
+        "descriptionKids": "It's sunrise on January 1—time for Zasivannia! Sweep both hands wide across the camera view to scatter shimmering golden wheat, rye, and oat grains across every glowing spot!",
+        "esp32DescriptionKids": "Scatter golden grain with one hand on camera and tap ESP32 BOOT to launch a Golden Harvest Pulse that automatically blesses the nearest tile!",
+        "competitiveRuleKids": "Sunrise Sowing Sprint: Sow all 15 golden grain blessings before sunrise ends for top Zasivannia points and a speed bonus!",
+        "esp32CompetitiveRuleKids": "ESP32 Harvest Burst: Tap BOOT every 2.5 seconds to sow extra tiles for +25 bonus points per burst!",
+        "collaborativeRuleKids": "Scatter golden grain across the doorway together while cheering 'Z Novym rokom!'"
       }
     ],
-    "tryItYourself": "Prepare a bowl of shchedra kutia (cooked wheat berries mixed with honey, poppy seeds, walnuts, and a little butter), reach out to resolve a lingering misunderstanding before midnight, and on January 1 morning scatter a small pinch of wheat or oats across your doorway while speaking a blessing for peace and plenty."
+    "tryItYourself": "Prepare a bowl of shchedra kutia (cooked wheat berries mixed with honey, poppy seeds, walnuts, and a little butter), reach out to resolve a lingering misunderstanding before midnight, and on January 1 morning scatter a small pinch of wheat or oats across your doorway while speaking a blessing for peace and plenty.",
+    "aboutCountryKids": "Ukraine's traditional folk New Year cycle—Shchedryi Vechir ('Generous Evening' / Malanka) and St. Basil's Day—is officially recognized as Ukrainian National Intangible Cultural Heritage! Since 2023, when Ukraine's Orthodox and Greek Catholic churches switched to the Revised Julian calendar, most families celebrate it right on December 31 and January 1 (while some communities also keep the historic 'Old New Year' on January 13–14). Unlike Christmas Eve's meatless meal, Shchedryi Vechir features a huge, rich feast centered on shchedra kutia—a sweet dish of boiled wheat berries (symbolizing life), honey (health and sweetness), and poppy seeds (prosperity), alongside varenyky dumplings and crepes. Before midnight, people make sure to apologize and patch up any arguments with friends or neighbors.\n\nIn the evening, singers go door-to-door performing shchedrivky—joyful New Year wish-songs (including the famous melody that inspired 'Carol of the Bells'!)—while costumed carnival troupes act out Malanka folk comedy skits with characters dressed as a Goat, a Bear, and a comic bride. Then at sunrise on January 1 comes Zasivannia ('sowing'): boys and young men visit homes first and scatter real wheat, rye, and oat grains across the floor while chanting a rhyming blessing—'Siiu, viiu, posivaiu, z Novym rokom vas vitaiu!' ('I sow, I winnow, I scatter—Happy New Year to you!').",
+    "tryItYourselfKids": "Cook a sweet bowl of kutia (wheat berries or pearl barley mixed with honey, walnuts, and poppy seeds), make peace with anyone you argued with before midnight, and on January 1 morning toss a tiny pinch of oats or wheat near your doorway while speaking a wish for peace!"
   },
   {
     "id": "romania",
@@ -258,10 +327,17 @@
         "collaborativeRule": "Dance and drum together in sync to chase away winter gloom and cheer 'La mulți ani!'",
         "blessingTemplate": "🐻 La mulți ani! The Bear Dance drove away every winter shadow—strength and joy to {player}!",
         "esp32Description": "Dance in front of the camera while holding the ESP32 Relic—strike ESP32 BOOT right as each golden drum ring hits the center!",
-        "esp32CompetitiveRule": "ESP32 Heavy Drum Strike! Every rhythm beat struck with ESP32 BOOT triggers a +30 Bear Drum Precision Bonus!"
+        "esp32CompetitiveRule": "ESP32 Heavy Drum Strike! Every rhythm beat struck with ESP32 BOOT triggers a +30 Bear Drum Precision Bonus!",
+        "descriptionKids": "Lead the thunderous Romanian Bear Dance! Raise both hands high (or clap) at the exact moment each golden drum ring closes onto the center beat!",
+        "esp32DescriptionKids": "Dance on camera while holding the ESP32—strike ESP32 BOOT right as each golden drum ring hits the center target!",
+        "competitiveRuleKids": "Bear Drum Rhythm: Nail all 12 booming beats right inside the golden ring for carnival combo points and a fast finish!",
+        "esp32CompetitiveRuleKids": "ESP32 Heavy Drum: Every beat hit with ESP32 BOOT earns a +30 Bear Drum Precision Bonus!",
+        "collaborativeRuleKids": "Stomp, dance, and drum together in sync to scare away winter gloom and shout 'La mulți ani!'"
       }
     ],
-    "tryItYourself": "Force a fruit-tree twig to bloom indoors or craft a paper-flower Sorcova wand with children to playfully tap family members on January 1 morning while wishing them health and longevity."
+    "tryItYourself": "Force a fruit-tree twig to bloom indoors or craft a paper-flower Sorcova wand with children to playfully tap family members on January 1 morning while wishing them health and longevity.",
+    "aboutCountryKids": "Romanian New Year turns winter streets into a loud, thrilling ancient festival meant to chase away bad winter spirits! Between December 27 and 31 in towns like Comănești, performers stage Jocul Ursului—the Bear Dance—a tradition dating back thousands of years to ancient Dacian tribes who saw the bear as a symbol of strength and renewal. Dancers wear massive bear-fur costumes decorated with bright red wool tassels and stomp in rhythm to booming 30-kilogram drums and whistles!\n\nOn December 31, carolers perform Plugușorul (a rhyming harvest blessing), and on January 1 morning kids walk around holding a Sorcova—a decorated wand covered in bright paper flowers (originally a real apple branch placed in water weeks earlier so it would bloom in winter!). Kids playfully tap adults on the shoulder with the Sorcova while chanting wishes for a strong, healthy year—and get rewarded with candy or coins as everyone cheers 'La mulți ani!' ('Many years!').",
+    "tryItYourselfKids": "Make your own colorful paper-flower Sorcova wand using a stick and bright tissue paper, then gently tap your family's shoulders on January 1 morning while wishing them health, courage, and 'La mulți ani!'"
   },
   {
     "id": "estonia",
@@ -285,10 +361,17 @@
         "collaborativeRule": "Take turns enjoying 7 lucky bites together and carefully leave the final gratitude plate intact.",
         "blessingTemplate": "🕯️ Seven lucky bites enjoyed and the gratitude plate honored—the strength of seven people for {player}!",
         "esp32Description": "Eat your 7 festive bites with the camera mouth scan or crisp ESP32 BOOT taps—then hold completely off the button on the Ancestor Plate!",
-        "esp32CompetitiveRule": "ESP32 Feast Precision! Tap ESP32 BOOT cleanly for fast 7/7 bites and zero mistakes on the reserved Ancestor Plate!"
+        "esp32CompetitiveRule": "ESP32 Feast Precision! Tap ESP32 BOOT cleanly for fast 7/7 bites and zero mistakes on the reserved Ancestor Plate!",
+        "descriptionKids": "Open and close your mouth in front of the camera to eat 7 lucky bites for New Year strength—then STOP with your mouth tightly closed when the final Ancestor Plate appears!",
+        "esp32DescriptionKids": "Eat 7 lucky bites using the mouth camera scan or crisp ESP32 BOOT taps—then keep your finger completely off BOOT when the Ancestor Plate appears!",
+        "competitiveRuleKids": "Feast Discipline: Finish all 7 lucky bites quickly without touching the reserved Ancestor Plate to score top Estonian points!",
+        "esp32CompetitiveRuleKids": "ESP32 Precision Feast: Clean BOOT taps give rapid 7/7 bites—just freeze completely on the final Ancestor Plate!",
+        "collaborativeRuleKids": "Enjoy 7 lucky bites together and honor tradition by leaving the final gratitude plate untouched!"
       }
     ],
-    "tryItYourself": "Pace 7 or 9 small tasting bites across New Year's Eve rather than one heavy meal, leave a symbolic dish on the table overnight in gratitude for ancestors, and cast candle wax in cold water to read playful predictions."
+    "tryItYourself": "Pace 7 or 9 small tasting bites across New Year's Eve rather than one heavy meal, leave a symbolic dish on the table overnight in gratitude for ancestors, and cast candle wax in cold water to read playful predictions.",
+    "aboutCountryKids": "Imagine a New Year's Eve rule that tells you to eat SEVEN, NINE, or even TWELVE times in one day! In Estonia, those are considered lucky numbers—eating that many times on December 31 is believed to fill your pantry all year and give you the strength of 7, 9, or 12 people. Here's the important catch: you don't have to clean your plate! In fact, Estonian tradition says you MUST leave some food on the table overnight as a respectful welcome for visiting ancestral spirits.\n\nJust like their neighbors across the sea in Finland, Estonians also love fortune-telling by pouring melted tin (or today, safe candle wax) into icy water and reading the silhouettes: a ring or heart means romance, a ship predicts exciting travel, and a pig promises abundance!",
+    "tryItYourselfKids": "Instead of one giant dinner, try pacing 7 tiny tasting bites (a berry, a cracker, a piece of cheese, a cookie...) across New Year's Eve—and intentionally save one small gratitude snack on a plate!"
   },
   {
     "id": "netherlands",
@@ -312,10 +395,17 @@
         "collaborativeRule": "Brave the virtual North Sea plunge together and celebrate with a warm shower of oliebollen!",
         "blessingTemplate": "🌊 Gelukkig Nieuwjaar! Fresh as the North Sea and sweet as oliebollen for {player}!",
         "esp32Description": "Sidestep Left/Right on camera to grab oliebollen AND tap ESP32 BOOT to activate a 1.5s Warm Orange Shield that melts incoming ice chunks into bonus points!",
-        "esp32CompetitiveRule": "ESP32 Warmth Shield! Activate BOOT right before an ice chunk hits to melt it for +20 Bonus points instead of taking a penalty!"
+        "esp32CompetitiveRule": "ESP32 Warmth Shield! Activate BOOT right before an ice chunk hits to melt it for +20 Bonus points instead of taking a penalty!",
+        "descriptionKids": "Welcome to the icy North Sea! Sidestep Left and Right in front of the camera to dodge floating ice chunks while grabbing warm powdered oliebollen doughnuts!",
+        "esp32DescriptionKids": "Dodge Left and Right on camera to catch oliebollen AND tap ESP32 BOOT to pop a 1.5-second Warm Orange Shield that melts incoming ice into bonus points!",
+        "competitiveRuleKids": "Polar Dash: Dodge every ice chunk and catch 10 warm oliebollen as fast as you can for top Dutch New Year points!",
+        "esp32CompetitiveRuleKids": "ESP32 Orange Shield: Activate BOOT right before hitting an ice chunk to melt it for +20 bonus points instead of losing momentum!",
+        "collaborativeRuleKids": "Brave the virtual North Sea plunge together and celebrate with a warm shower of oliebollen!"
       }
     ],
-    "tryItYourself": "Fry homemade oliebollen dusted generously with powdered sugar, write a funny five-minute 'year-in-review' monologue inspired by the Oudejaarsconference, and take an invigorating cold plunge or cold shower on January 1 morning."
+    "tryItYourself": "Fry homemade oliebollen dusted generously with powdered sugar, write a funny five-minute 'year-in-review' monologue inspired by the Oudejaarsconference, and take an invigorating cold plunge or cold shower on January 1 morning.",
+    "aboutCountryKids": "Dutch New Year's Eve—Oud en Nieuw ('Old and New')—combines hot fried doughnuts, stand-up comedy, and one of the coldest swims on Earth! Families snack on piping-hot oliebollen (crispy deep-fried dough balls packed with raisins or apple and buried in powdered sugar—a recipe documented in Dutch cookbooks since 1667!) while listening to the Top 2000 song countdown and watching the Oudejaarsconference, a hilarious televised comedy show roasting everything that happened during the year.\n\nIn rural northern villages, locals celebrate Carbidschieten (officially listed as Dutch heritage!) by popping plastic soccer balls out of giant metal milk cans with booming bangs. Fun current-events fact: Starting in August 2026, the Netherlands banned private consumer fireworks nationwide to keep streets safer, shifting to big city shows and sparklers. Then on January 1, thousands of people put on bright orange beanies and sprint straight into the freezing North Sea for the Nieuwjaarsduik (New Year's Dive) to wake up fresh for the new year!",
+    "tryItYourselfKids": "Dust warm doughnut holes with powdered sugar like oliebollen, write a funny 2-minute 'year-in-review' comedy speech about your year, and—if you're feeling brave—try a 10-second cold splash on January 1 morning!"
   },
   {
     "id": "japan",
@@ -339,7 +429,12 @@
         "collaborativeRule": "Take turns ringing the calm bronze temple bell together, letting go of last year's stress with every chime.",
         "blessingTemplate": "🔔 Akemashite Omedetō! The temple bell echoes clearly—peace, health, and clarity for {player}!",
         "esp32Description": "Hold the ESP32 Relic like a temple striker—press ESP32 BOOT at the exact moment each golden zen ring kisses the bronze bell!",
-        "esp32CompetitiveRule": "ESP32 Temple Striker! Precision ESP32 BOOT strikes award +30 Zen Bell points per chime!"
+        "esp32CompetitiveRule": "ESP32 Temple Striker! Precision ESP32 BOOT strikes award +30 Zen Bell points per chime!",
+        "descriptionKids": "Ring the giant bronze temple bell! Swing your hand high at the exact instant the golden zen ring closes onto the bell to let go of old-year stress!",
+        "esp32DescriptionKids": "Hold the ESP32 like a wooden bell striker—press ESP32 BOOT right as each golden zen ring kisses the bronze bell!",
+        "competitiveRuleKids": "Zen Timing Challenge: Strike 12 clean temple chimes right on the golden ring as fast as possible for top serene combo points!",
+        "esp32CompetitiveRuleKids": "ESP32 Temple Striker: Crisp ESP32 BOOT hits award +30 Zen Bell bonus points on every chime!",
+        "collaborativeRuleKids": "Take turns ringing the peaceful bronze bell together, letting go of last year's worries with every chime!"
       },
       {
         "id": "japan_omikuji_soba",
@@ -351,10 +446,17 @@
         "collaborativeRule": "Every traveler draws a playful Japanese fortune slip and ties any worries safely onto the shrine rack.",
         "blessingTemplate": "🎋 Daikichi (Great Blessing)! Every worry stayed on the shrine rack—a peaceful year awaits {player}!",
         "esp32Description": "Catch lucky slips with your free hand on camera and tap ESP32 BOOT to fire a Shrine Purification Pulse that grabs the nearest lucky fortune automatically!",
-        "esp32CompetitiveRule": "ESP32 Purification Pulse! Press BOOT (2.5s recharge) to claim a lucky fortune for +25 Daikichi Bonus points while dodging rain slips!"
+        "esp32CompetitiveRule": "ESP32 Purification Pulse! Press BOOT (2.5s recharge) to claim a lucky fortune for +25 Daikichi Bonus points while dodging rain slips!",
+        "descriptionKids": "Visit the New Year shrine! Use both hands on camera to catch lucky 🎋 Daikichi ('Great Blessing') fortune slips and 🍜 Soba bowls while dodging unlucky 🌧️ rain slips!",
+        "esp32DescriptionKids": "Catch lucky slips with one hand on camera and tap ESP32 BOOT to trigger a Shrine Pulse that grabs the nearest lucky fortune automatically!",
+        "competitiveRuleKids": "Shrine Fortune Sweep: Catch 10 lucky fortunes and soba bowls without hitting any rain slips for top Hatsumōde points!",
+        "esp32CompetitiveRuleKids": "ESP32 Shrine Pulse: Tap BOOT every 2.5s to claim a lucky fortune for +25 Daikichi bonus points while dodging rain slips!",
+        "collaborativeRuleKids": "Draw playful Japanese fortunes together and leave every unlucky slip tied safely to the shrine rack!"
       }
     ],
-    "tryItYourself": "Eat hot buckwheat soba noodles on New Year's Eve before midnight, listen to a recording of Joya no Kane temple bells while mentally releasing old anxieties, wake early to watch the January 1 sunrise (Hatsuhinode), and pack a small tiered bento box of foods chosen for personal meanings."
+    "tryItYourself": "Eat hot buckwheat soba noodles on New Year's Eve before midnight, listen to a recording of Joya no Kane temple bells while mentally releasing old anxieties, wake early to watch the January 1 sunrise (Hatsuhinode), and pack a small tiered bento box of foods chosen for personal meanings.",
+    "aboutCountryKids": "Unlike loud countdown parties elsewhere, Japan's New Year (Oshōgatsu, January 1–3) is peaceful, symbolic, and deeply meaningful! Japan switched to the Gregorian (January 1) calendar in 1873, and families decorate doorways with kadomatsu (pine and bamboo) to welcome Toshigami-sama, the New Year spirit. On New Year's Eve (Ōmisoka), families watch a massive red-vs.-white TV singing battle (Kōhaku Uta Gassen) and eat hot toshikoshi soba ('year-crossing' buckwheat noodles): long noodles stand for long life, hardy buckwheat stands for bouncing back from tough times, and because soba breaks cleanly when bitten, it symbolizes cutting off last year's bad luck! Around midnight, Buddhist temples ring giant bronze bells 108 times (Joya no Kane) to clear away 108 human worries and bad habits.\n\nOn January 1, people wake up early for Hatsuhinode (watching the very first sunrise), visit shrines for Hatsumōde, and draw paper fortune slips called omikuji—if you pull bad luck, you tie the slip onto a shrine rack so the bad luck stays behind! Kids also get cash gifts inside decorated otoshidama envelopes. At mealtime, families open Osechi Ryōri—gorgeous stacked lacquer boxes where every single food is a clever pun or symbol: shrimp curved like an elder's back for long life, lotus root with holes so you can 'see clearly' into the future, golden chestnut mash for wealth, and black soybeans for hard work and health!",
+    "tryItYourselfKids": "Eat a warm bowl of buckwheat soba noodles before midnight, listen to a recording of Japan's 108 temple bells while thinking of one bad habit you want to leave behind, and wake up early to catch the first sunrise of the year!"
   },
   {
     "id": "philippines",
@@ -378,10 +480,17 @@
         "collaborativeRule": "Fill the 12-fruit prosperity basket together and jump into midnight shouting 'Manigong Bagong Taon!'",
         "blessingTemplate": "🍊 Twelve round fruits gathered and a sky-high midnight jump—prosperity all 12 months for {player}!",
         "esp32Description": "Grab round fruits with your free hand on camera while pressing ESP32 BOOT to jingle a Lucky Coin Magnet that pulls in the nearest round fruit!",
-        "esp32CompetitiveRule": "ESP32 Coin Magnet! Trigger BOOT (2.5s recharge) to snag a round fruit safely for +25 Prosperity Bonus points!"
+        "esp32CompetitiveRule": "ESP32 Coin Magnet! Trigger BOOT (2.5s recharge) to snag a round fruit safely for +25 Prosperity Bonus points!",
+        "descriptionKids": "Fill the Media Noche table! Use both hands on camera to grab 12 round coin-shaped fruits for good luck—and watch out for spiky pineapples!",
+        "esp32DescriptionKids": "Grab round fruits with one hand on camera while pressing ESP32 BOOT to trigger a Lucky Coin Magnet that pulls in the nearest round fruit!",
+        "competitiveRuleKids": "Media Noche Fruit Rush: Collect all 12 lucky round fruits fastest without touching thorny fruits for maximum prosperity points!",
+        "esp32CompetitiveRuleKids": "ESP32 Coin Magnet: Tap BOOT every 2.5s to snag a round fruit safely for +25 Prosperity Bonus points!",
+        "collaborativeRuleKids": "Gather all 12 round fruits together and jump into midnight cheering 'Manigong Bagong Taon!'"
       }
     ],
-    "tryItYourself": "Display 12 kinds of round fruits in a centerpiece bowl, wear polka dots, serve noodles and a sticky rice dessert, jingle coins in your pocket at midnight, and briefly open your front door and windows to welcome fresh energy."
+    "tryItYourself": "Display 12 kinds of round fruits in a centerpiece bowl, wear polka dots, serve noodles and a sticky rice dessert, jingle coins in your pocket at midnight, and briefly open your front door and windows to welcome fresh energy.",
+    "aboutCountryKids": "In the Philippines, New Year's Eve is celebrated with a huge midnight feast called Media Noche—blending centuries of Chinese good-luck symbolism and Spanish twelve-month customs! The star of the table is a colorful bowl of 12 (or 13) different ROUND fruits—like oranges, grapes, apples, melons, and pomelos—because round shapes look like coins, bringing prosperity for every month of the year. Spiky fruits like pineapples or durian stay off the table because thorns symbolize bumpy obstacles! People also wear polka-dot clothes (more round coins!), jingle real coins in their pockets, and fill every rice bin and water pitcher to the top so the house never runs empty.\n\nDinner features long pancit noodles (for long life) and sweet sticky rice cakes like biko so family closeness and luck 'stick together'—while many families skip chicken because chickens scratch backward for food (which sounds like scarcity, or luck flying away!). Right at midnight, kids jump as high as they can believing it will help them grow taller in the new year, everyone makes loud noise to scare off bad spirits, and families briefly open every door, window, and light switch to invite fresh good fortune inside!",
+    "tryItYourselfKids": "Set out a centerpiece of 12 round fruits (even mini ones like grapes, cherries, and clementines count!), wear polka dots, jingle coins in your pocket at midnight, and jump as high as you can when the clock strikes twelve!"
   },
   {
     "id": "brazil",
@@ -405,10 +514,17 @@
         "collaborativeRule": "Jump all 7 waves together at a relaxed pace, shouting out a shared wish on each wave!",
         "blessingTemplate": "🌊 Feliz Ano Novo! Seven waves leaped facing the ocean—may all seven wishes come true for {player}!",
         "esp32Description": "Hold the ESP32 Relic as you jump over each Copacabana wave on camera—tap ESP32 BOOT right at the wave crest for a golden wish surge!",
-        "esp32CompetitiveRule": "ESP32 Wave Crest Surge! Tapping BOOT over each wave scores +30 Iemanjá Wish points per leap!"
+        "esp32CompetitiveRule": "ESP32 Wave Crest Surge! Tapping BOOT over each wave scores +30 Iemanjá Wish points per leap!",
+        "descriptionKids": "Step onto Copacabana Beach! Face the camera and JUMP (or throw both arms sky-high) over 7 incoming ocean waves—making a New Year wish on every single wave!",
+        "esp32DescriptionKids": "Hold the ESP32 as you leap over each Copacabana wave on camera—tap ESP32 BOOT right at the top of the wave for a golden wish boost!",
+        "competitiveRuleKids": "Seven-Wave Leap: Jump cleanly over all 7 waves on camera for top wish points plus a fast-finish bonus!",
+        "esp32CompetitiveRuleKids": "ESP32 Wave Surge: Tapping BOOT at each wave crest scores +30 Iemanjá Wish points per jump!",
+        "collaborativeRuleKids": "Jump all 7 waves together and shout out a shared New Year wish on every wave!"
       }
     ],
-    "tryItYourself": "Wear white, serve lentils with pork or fish instead of poultry, wrap seven cleaned pomegranate seeds in paper to keep in your wallet, and—if you are far from the ocean—take seven joyful hops or dance steps in place while speaking seven clear hopes for the year."
+    "tryItYourself": "Wear white, serve lentils with pork or fish instead of poultry, wrap seven cleaned pomegranate seeds in paper to keep in your wallet, and—if you are far from the ocean—take seven joyful hops or dance steps in place while speaking seven clear hopes for the year.",
+    "aboutCountryKids": "While the Northern Hemisphere is freezing in winter coats, Brazil's New Year's Eve (Réveillon) happens in the middle of sunny summer! Millions of people dress head-to-toe in white—symbolizing peace and fresh renewal—and pack iconic beaches like Rio de Janeiro's Copacabana. The celebration blends European food traditions with Afro-Brazilian Candomblé and Umbanda traditions honoring Iemanjá, the revered spirit of the ocean, by floating flowers out onto the waves.\n\nAt midnight, people wade into the warm surf for one of the world's most famous customs: jumping over seven ocean waves—making one New Year wish on every single wave! There's one strict rule: when you finish jumping, you must walk backward onto the sand without ever turning your back to the sea. At dinner, Brazilians eat lentils and pork or fish (animals that move forward!), avoiding chicken or turkey because birds scratch backward. Many people even tuck seven clean pomegranate seeds into their wallet all year to keep good fortune flowing.",
+    "tryItYourselfKids": "Wear white for peace, wrap seven dry pomegranate seeds in paper as a lucky wallet charm, and—even if you're miles from the ocean—take seven big joyful jumps at midnight while naming seven hopes for the year!"
   },
   {
     "id": "colombia",
@@ -432,10 +548,17 @@
         "collaborativeRule": "Take turns jogging the magic suitcase around the block so everyone in the room gets a year full of travel!",
         "blessingTemplate": "🧳 Suitcase packed and blessed—get ready for unforgettable travels this year, {player}!",
         "esp32Description": "Sidestep Left/Right on camera AND press ESP32 BOOT to trigger a 1.5s Express Travel Shield that turns street cones into bonus travel miles!",
-        "esp32CompetitiveRule": "ESP32 Express Shield! Bust through cones while your BOOT shield is active for +20 Bonus Miles instead of losing momentum!"
+        "esp32CompetitiveRule": "ESP32 Express Shield! Bust through cones while your BOOT shield is active for +20 Bonus Miles instead of losing momentum!",
+        "descriptionKids": "Grab la maleta and race around the block! Sidestep Left and Right in front of the camera to dodge street cones and collect glowing passport stamps for a year of epic travel!",
+        "esp32DescriptionKids": "Sidestep Left and Right on camera AND tap ESP32 BOOT to trigger a 1.5-second Express Shield that turns street cones into bonus travel miles!",
+        "competitiveRuleKids": "Midnight Jetsetter Lap: Dodge cones and grab 10 travel stamps as fast as possible for top Colombia points!",
+        "esp32CompetitiveRuleKids": "ESP32 Express Shield: Smash straight through cones while your BOOT shield is active for +20 Bonus Miles instead of slowing down!",
+        "collaborativeRuleKids": "Take turns jogging the magic suitcase around the block so everyone gets a year full of adventures!"
       }
     ],
-    "tryItYourself": "Pick the cábala matching your goal—yellow or red underwear, a folded bill in your shoe, or a midnight lap around the block pulling an empty carry-on suitcase."
+    "tryItYourself": "Pick the cábala matching your goal—yellow or red underwear, a folded bill in your shoe, or a midnight lap around the block pulling an empty carry-on suitcase.",
+    "aboutCountryKids": "In Colombia, New Year's Eve (Año Nuevo) is powered by clever, wish-specific mini-rituals called cábalas—each one targeting a different goal for the coming year! Want money and success? Tuck a folded bill or a handful of uncooked lentils into your pocket or shoe, or wear bright yellow. Hoping for love? Wear red. Hoping for adventure? Wear green! Many families also eat 12 grapes at midnight and sweep their floors toward the front door while splashing water outside to push last year's bad vibes out.\n\nThe funniest and most famous Colombian cábala is la maleta (the suitcase): if you dream of traveling in the new year, you grab an empty rolling suitcase right after midnight and sprint all the way around your neighborhood block! Legend says the farther you run, the farther your real trips will take you. Many neighborhoods also burn a stuffed Año Viejo puppet to say a dramatic goodbye to the old year.",
+    "tryItYourselfKids": "Pick the cábala that fits your biggest goal this year—keep a few dry lentils in your pocket for luck, wear yellow or green, or grab an empty backpack or suitcase at midnight and jog a quick lap around your room or block!"
   },
   {
     "id": "ecuador",
@@ -459,10 +582,17 @@
         "collaborativeRule": "Release last year's worries together in a bright burst of golden sparks—fresh energy ahead!",
         "blessingTemplate": "🔥 ¡Feliz Año Nuevo! Last year's worries turned to golden stardust for {player}!",
         "esp32Description": "Aim at floating worry clouds with one hand on camera and fire ESP32 BOOT with your other hand to ignite instant golden spark bursts!",
-        "esp32CompetitiveRule": "ESP32 Instant Spark! Aim + BOOT bursts skip the dwell timer and earn +28 Renewal Bonus points per cloud!"
+        "esp32CompetitiveRule": "ESP32 Instant Spark! Aim + BOOT bursts skip the dwell timer and earn +28 Renewal Bonus points per cloud!",
+        "descriptionKids": "Clear away last year's frustrations! Aim your hand at each floating Old-Year worry cloud on camera and close your fist ✊ (or hover-lock) to burst it into bright golden sparks!",
+        "esp32DescriptionKids": "Aim at floating worry clouds with one hand on camera and fire ESP32 BOOT with the other to blast them into instant golden sparks!",
+        "competitiveRuleKids": "Midnight Spark Sprint: Burst all 10 worry clouds as quickly as possible with your camera aim for top Año Viejo points!",
+        "esp32CompetitiveRuleKids": "ESP32 Instant Spark: Aim + BOOT skips the hover timer and awards +28 Renewal Bonus points per cloud!",
+        "collaborativeRuleKids": "Turn last year's worries into bright golden stardust together—fresh energy ahead!"
       }
     ],
-    "tryItYourself": "Write down memories or habits you want to leave behind on a slip of paper and safely burn it in a fireplace or fireproof metal bowl outdoors, or compose a playful rhyming 'last will' bidding farewell to the outgoing year."
+    "tryItYourself": "Write down memories or habits you want to leave behind on a slip of paper and safely burn it in a fireplace or fireproof metal bowl outdoors, or compose a playful rhyming 'last will' bidding farewell to the outgoing year.",
+    "aboutCountryKids": "Ecuador puts on one of the most creative and theatrical New Year's Eve shows in the world: building and burning giant Año Viejo ('Old Year') puppets called monigotes! Families and artists spend weeks crafting life-size—and sometimes building-sized!—effigies out of papier-mâché, cardboard, old clothes, and newspapers. They often look like funny cartoon characters, movie heroes, or silly caricatures of the past year's biggest frustrations. Before midnight, someone reads a hilarious rhyming testamento ('last will') joking about everything that happened during the year, while costumed street performers called viudas ('widows') humorously ask passersby for spare coins to fund the old year's 'funeral!'\n\nAt midnight, the monigotes are lit in safe street bonfires to burn away last year's stress and make room for a fresh start—often right alongside favorite Latin American cábalas like eating 12 grapes, wearing yellow for luck, and dashing around the block with an empty suitcase.",
+    "tryItYourselfKids": "Write a funny rhyming 'goodbye speech' to last year—listing the silly fails you're happy to leave behind—or jot old worries on a scrap of paper, tear it up into confetti, and toss it in the recycling bin to symbolize a fresh start!"
   },
   {
     "id": "mexico",
@@ -486,10 +616,17 @@
         "collaborativeRule": "Team up to sweep away stale energy and hang the lucky borreguito charm for a joyful year!",
         "blessingTemplate": "🐑 The lucky wool lamb hangs above your door—abundance, love, and adventure to {player}!",
         "esp32Description": "Catch luck ribbons with your free hand on camera and press ESP32 BOOT to trigger a Golden Lamb Charm Pulse that claims the nearest ribbon!",
-        "esp32CompetitiveRule": "ESP32 Borreguito Pulse! Every charm pulled by BOOT (2.5s recharge) awards +25 Luck Bonus points!"
+        "esp32CompetitiveRule": "ESP32 Borreguito Pulse! Every charm pulled by BOOT (2.5s recharge) awards +25 Luck Bonus points!",
+        "descriptionKids": "Decorate your doorway for good luck! Sweep both hands across the camera view to gather colorful luck ribbons (money, love, adventure) and hang the fluffy borreguito lamb!",
+        "esp32DescriptionKids": "Catch luck ribbons with one hand on camera and tap ESP32 BOOT to trigger a Golden Lamb Pulse that pulls in the nearest ribbon!",
+        "competitiveRuleKids": "Midnight Cábala Sweep: Gather all 12 luck charms and ribbons fastest for top Mexican New Year points!",
+        "esp32CompetitiveRuleKids": "ESP32 Borreguito Pulse: Tap BOOT every 2.5s to claim a ribbon for +25 Luck Bonus points!",
+        "collaborativeRuleKids": "Sweep away stale energy together and hang the lucky wool lamb charm for an awesome year!"
       }
     ],
-    "tryItYourself": "Hang a small wool lamb charm near your front door for good fortune, sweep old energy out before midnight, and pick a cábala matching your New Year goal—yellow or red accents, lentils in your pocket, or a midnight suitcase stroll."
+    "tryItYourself": "Hang a small wool lamb charm near your front door for good fortune, sweep old energy out before midnight, and pick a cábala matching your New Year goal—yellow or red accents, lentils in your pocket, or a midnight suitcase stroll.",
+    "aboutCountryKids": "Mexican Año Nuevo (New Year's Eve) combines big family dinners with colorful folk rituals called cábalas designed to tune your luck for the year ahead. At midnight, everyone races to eat twelve grapes (one for each month), wears color-coded new clothes or accents—yellow for money, red for love, green for adventure—and sweeps the house straight out the front door to push away stale old-year energy.\n\nOne uniquely Mexican favorite is the borreguito de la abundancia—a cute little woolly toy lamb hung right above the front door! In Spanish, the word for wool (lana) is also everyday slang for money, so hanging a fluffy lamb by the entrance is a playful visual pun inviting prosperity into the home—and of course, travel fans still dash around the block pulling empty suitcases!",
+    "tryItYourselfKids": "Craft or hang a tiny cotton-ball or yarn sheep charm near your room door as your own borreguito de la abundancia, sweep away old clutter before midnight, and pick a lucky color to wear for your New Year goal!"
   },
   {
     "id": "haiti",
@@ -513,10 +650,17 @@
         "collaborativeRule": "Cook the golden freedom soup together and share warm bowls with the whole community!",
         "blessingTemplate": "🎃 Bon Ane! Warm bowls of golden Soup Joumou shared in freedom, unity, and generosity!",
         "esp32Description": "Point at ingredients with one hand on camera and press ESP32 BOOT with the other to scoop and ladle them straight into the Soup Joumou cauldron!",
-        "esp32CompetitiveRule": "ESP32 Master Ladle! Instant aim + BOOT scoops earn +28 Freedom Soup points each with zero hover delay!"
+        "esp32CompetitiveRule": "ESP32 Master Ladle! Instant aim + BOOT scoops earn +28 Freedom Soup points each with zero hover delay!",
+        "descriptionKids": "Cook Haiti's famous Freedom Soup! Aim your hand over fresh squash, carrots, cabbage, and lime on camera and close your fist ✊ (or hover-lock) to toss them into the Soup Joumou cauldron!",
+        "esp32DescriptionKids": "Aim at each fresh ingredient with one hand on camera and tap ESP32 BOOT with the other to ladle it straight into the Soup Joumou pot!",
+        "competitiveRuleKids": "Freedom Feast Race: Add all 10 fresh ingredients as quickly as possible with camera aim for top January 1st points!",
+        "esp32CompetitiveRuleKids": "ESP32 Master Ladle: Aim + instant BOOT scoops skip the hover wait and earn +28 Freedom Soup points each!",
+        "collaborativeRuleKids": "Simmer the golden Soup Joumou together and celebrate freedom, courage, and generosity!"
       }
     ],
-    "tryItYourself": "Simmer a big pot of Soup Joumou on January 1 using kabocha or butternut squash, hearty stock (beef or vegetable), carrots, potatoes, cabbage, garlic, lime, and vermicelli or macaroni, and share warm bowls with neighbors to honor its living message of liberty and community."
+    "tryItYourself": "Simmer a big pot of Soup Joumou on January 1 using kabocha or butternut squash, hearty stock (beef or vegetable), carrots, potatoes, cabbage, garlic, lime, and vermicelli or macaroni, and share warm bowls with neighbors to honor its living message of liberty and community.",
+    "aboutCountryKids": "In Haiti, January 1 is the most powerful holiday of the entire year—even bigger than Christmas—because January 1, 1804 was the day Haiti won its freedom from French colonial slavery and became the world's first independent Black republic! (January 2 continues as Ancestry Day.) At the heart of the celebration is cooking and sharing a golden pumpkin stew called Soup Joumou, officially honored by UNESCO as World Intangible Cultural Heritage in 2021.\n\nHere's the unforgettable history behind that bowl of soup: during slavery, enslaved Haitians grew the rich joumou (turban squash) on plantations, yet French rulers strictly forbade them from ever tasting it—only enslavers were allowed to eat it. The moment Haitians won their freedom in 1804, they cooked Soup Joumou as their very first meal as free citizens! Today, families wake up early on January 1 to simmer squash, beef, root veggies, plantains, cabbage, lime, and pasta—and share warm bowls generously with neighbors and friends to celebrate liberty.",
+    "tryItYourselfKids": "Help cook a big pot of golden squash soup (using kabocha or butternut squash, carrots, potatoes, lime, and pasta) on January 1, and share a bowl with a friend or neighbor while remembering its incredible story of freedom!"
   },
   {
     "id": "united_states",
@@ -540,10 +684,17 @@
         "collaborativeRule": "Share bowls of Hoppin' John together until someone discovers the lucky coin—celebrating freedom and gratitude!",
         "blessingTemplate": "🪙 {player} found the lucky coin in the Hoppin' John pot—prosperity and gratitude all year!",
         "esp32Description": "Use ESP32 T1/T2 to browse the lucky bowls, press BOOT to claim yours, then chew on camera while tapping BOOT for a Relic Speed Chomp!",
-        "esp32CompetitiveRule": "ESP32 Speed Scoop! Pick fast with T1/T2 + BOOT and boost chewing speed with BOOT taps—race for speed points + the +100 Lucky Penny Jackpot!"
+        "esp32CompetitiveRule": "ESP32 Speed Scoop! Pick fast with T1/T2 + BOOT and boost chewing speed with BOOT taps—race for speed points + the +100 Lucky Penny Jackpot!",
+        "descriptionKids": "Scoop up a lucky bowl of Hoppin' John! Grab the Wooden Ladle with your hand on camera, claim a bowl from the pot, and bring it to your mouth to chomp—someone's bowl hides the Lucky Penny!",
+        "esp32DescriptionKids": "Browse the lucky bowls with ESP32 T1/T2, scoop yours with BOOT, then chew on camera while tapping BOOT for extra-fast bites!",
+        "competitiveRuleKids": "Speed + Lucky Penny: Finish your bowl as fast as possible for speed points—and whoever uncovers the hidden Lucky Penny wins a +100 Prosperity Jackpot!",
+        "esp32CompetitiveRuleKids": "ESP32 Fast Scoop: Pick fast with T1/T2 + BOOT and boost chewing with BOOT taps to race for top speed points plus the +100 Lucky Penny!",
+        "collaborativeRuleKids": "Share bowls of Hoppin' John together with no timer until someone finds the lucky penny!"
       }
     ],
-    "tryItYourself": "Attend a Watch Night service or hold a quiet midnight reflection on freedom and gratitude on December 31, then cook Hoppin' John, collard greens, and skillet cornbread on January 1—saving a serving for Skippin' Jenny on January 2."
+    "tryItYourself": "Attend a Watch Night service or hold a quiet midnight reflection on freedom and gratitude on December 31, then cook Hoppin' John, collard greens, and skillet cornbread on January 1—saving a serving for Skippin' Jenny on January 2.",
+    "aboutCountryKids": "Everyone knows the giant sparkling ball drop in New York's Times Square—but two of America's deepest New Year traditions have amazing historical roots! First is Watch Night ('Freedom's Eve'), which began on December 31, 1862. That night, enslaved and free Black Americans stayed awake in churches praying and waiting for midnight—the exact second the Emancipation Proclamation took effect on January 1, 1863! Today, many churches still hold Watch Night gatherings reflecting on freedom, gratitude, and hope.\n\nSecond is the classic Southern New Year's meal centered on Hoppin' John—a hearty dish of black-eyed peas (originally brought from West Africa), rice, and pork—where every item on the plate is a clever symbol: the swelling peas represent coins, cooked collard greens look like folded dollar bills, golden cornbread stands for gold, and pork symbolizes moving forward because pigs root ahead instead of scratching backward! Some families slip a clean penny into the pot for extra luck, leave three peas behind for luck, fortune, and romance, and eat leftovers on January 2 (nicknamed 'Skippin' Jenny') to show smart saving.",
+    "tryItYourselfKids": "Cook a lucky Hoppin' John plate with black-eyed peas, greens, and golden cornbread on January 1—and pause for a quiet moment before midnight to think about freedom and what you're most grateful for!"
   },
   {
     "id": "south_africa",
@@ -567,10 +718,17 @@
         "collaborativeRule": "March, twirl, and clap together with zero pressure—'Dis onse dag!'",
         "blessingTemplate": "🥁 Dis onse dag! The Kaapse Klopse rhythm fills the room with resilience and joy for {player}!",
         "esp32Description": "Tag floating parasols with your free hand on camera and slam ESP32 BOOT to drop a Ghoema Drum Pulse that clears the nearest carnival note!",
-        "esp32CompetitiveRule": "ESP32 Ghoema Pulse! Trigger BOOT (2.5s recharge) for +25 Carnival Beat points per pulse!"
+        "esp32CompetitiveRule": "ESP32 Ghoema Pulse! Trigger BOOT (2.5s recharge) for +25 Carnival Beat points per pulse!",
+        "descriptionKids": "Join Cape Town's Kaapse Klopse parade! Use both hands on camera to tag floating colorful parasols, ghoema drums, and brass carnival notes!",
+        "esp32DescriptionKids": "Tag spinning parasols with one hand on camera and slam ESP32 BOOT to drop a Ghoema Drum Pulse that clears the nearest carnival note!",
+        "competitiveRuleKids": "Parade Rhythm Rush: Tag all 14 carnival icons as fast as you can for top Cape Town Klopse points!",
+        "esp32CompetitiveRuleKids": "ESP32 Ghoema Beat: Tap BOOT every 2.5s to score +25 Carnival Beat bonus points per pulse!",
+        "collaborativeRuleKids": "March, wave, and clap together with zero stress—'Dis onse dag!'"
       }
     ],
-    "tryItYourself": "Designate January 2 as a joyful 'Second New Year' devoted to music, bright attire, and celebrating community resilience—or, if traveling to Cape Town, join the crowds cheering along the Klopse route."
+    "tryItYourself": "Designate January 2 as a joyful 'Second New Year' devoted to music, bright attire, and celebrating community resilience—or, if traveling to Cape Town, join the crowds cheering along the Klopse route.",
+    "aboutCountryKids": "In Cape Town, South Africa, the biggest party happens on January 2—called Tweede Nuwe Jaar ('Second New Year')! Its joyful music has a powerful story of resilience behind it. During the 1800s under colonial slavery, Dutch settlers celebrated January 1 lavishly and gave enslaved people—brought from East Africa, Madagascar, Indonesia, Malaysia, and India—only ONE single day off all year: January 2. Enslaved communities turned that day into a burst of pride, bright clothes, ghoema drums, and song.\n\nEven after slavery ended in 1834, carnival troupes called Kaapse Klopse kept the January 2 march alive—surviving even Apartheid-era street bans from 1977 to 1989! Today, up to 13,000 performers in dazzling satin suits carrying colorful spinning parasols, banjos, trumpets, and ghoema drums parade through Cape Town shouting the famous motto: 'Dis onse dag!' ('It is our day!').",
+    "tryItYourselfKids": "Turn January 2 into your own mini 'Second New Year'—put on your brightest outfit, play upbeat percussion or dance music, and celebrate what makes your family or community strong!"
   },
   {
     "id": "australia",
@@ -594,10 +752,17 @@
         "collaborativeRule": "Paint the summer Sydney night sky together with synchronized colorful fireworks!",
         "blessingTemplate": "🎆 Happy New Year from Sydney Harbour! The summer sky glows bright for {player}!",
         "esp32Description": "Aim inside each sky ring over Sydney Harbour with one hand on camera and press ESP32 BOOT with the other to detonate fireworks on command!",
-        "esp32CompetitiveRule": "ESP32 Detonator! Aim + instant BOOT launches skip the dwell timer and score +28 Grand Finale points per burst!"
+        "esp32CompetitiveRule": "ESP32 Detonator! Aim + instant BOOT launches skip the dwell timer and score +28 Grand Finale points per burst!",
+        "descriptionKids": "Light up Sydney Harbour! Point your hand inside each glowing sky ring above the Opera House and close your fist ✊ (or hover-lock) to launch dazzling summer fireworks!",
+        "esp32DescriptionKids": "Aim inside each sky ring with one hand on camera and press ESP32 BOOT with the other to detonate fireworks right on cue!",
+        "competitiveRuleKids": "Harbour Show Sprint: Launch all 12 fireworks fastest with camera aim for top Sydney New Year points!",
+        "esp32CompetitiveRuleKids": "ESP32 Detonator: Aim + instant BOOT launches skip the hover delay and earn +28 Grand Finale points per burst!",
+        "collaborativeRuleKids": "Paint the summer Sydney night sky together with colorful synchronized fireworks!"
       }
     ],
-    "tryItYourself": "Host a two-stage celebration—an outdoor meal and early 9:00 PM family countdown honoring local heritage and nature, followed by midnight for night owls."
+    "tryItYourself": "Host a two-stage celebration—an outdoor meal and early 9:00 PM family countdown honoring local heritage and nature, followed by midnight for night owls.",
+    "aboutCountryKids": "Because Australia sits near the International Date Line AND in the Southern Hemisphere, Australians are among the very first people on Earth to reach midnight—and they do it in warm midsummer sunshine! Families spend December 31 at beaches, parks, and backyard barbecues grilling seafood, sausages, and fresh tropical fruit.\n\nSydney Harbour's world-famous fireworks show also honors Australia's First Nations heritage right in the main event: at 7:30 PM, Aboriginal vessels perform a Smoking Ceremony (burning native plants to cleanse and welcome everyone to the harbor), followed by a Welcome to Country from Gadigal Elders and the 9:00 PM Calling Country Fireworks designed by Aboriginal and Torres Strait Islander artists—before the legendary midnight fireworks erupt off the Sydney Harbour Bridge and Opera House!",
+    "tryItYourselfKids": "Try an Australian two-stage party: celebrate early at 9:00 PM with music, snacks, and an appreciation of nature and local heritage, then stay up for the midnight countdown if you're a night owl!"
   },
   {
     "id": "china",
@@ -621,7 +786,12 @@
         "collaborativeRule": "Share the niányèfàn dumpling feast together with no timer until someone uncovers the lucky coin!",
         "blessingTemplate": "🧧 Xīn Nián Kuài Lè! {player} found the lucky dumpling coin—surplus and fortune all year!",
         "esp32Description": "Browse the bamboo steamer with ESP32 T1/T2, pick your dumpling with BOOT, then chew on camera while tapping BOOT for a Relic Speed Chomp!",
-        "esp32CompetitiveRule": "ESP32 Golden Chopsticks! Claim your dumpling fast with T1/T2 + BOOT and race for speed points plus the +100 Hóngbāo Coin Jackpot!"
+        "esp32CompetitiveRule": "ESP32 Golden Chopsticks! Claim your dumpling fast with T1/T2 + BOOT and race for speed points plus the +100 Hóngbāo Coin Jackpot!",
+        "descriptionKids": "Time for the reunion dumpling feast! Grab the Chopsticks with your hand on camera, pick a steaming Jiǎozi dumpling from the bamboo steamer, and bring it to your mouth to chomp—watch for the hidden Lucky Coin!",
+        "esp32DescriptionKids": "Browse the bamboo steamer with ESP32 T1/T2, pick your dumpling with BOOT, then chew on camera while tapping BOOT for extra-fast bites!",
+        "competitiveRuleKids": "Speed + Red Envelope Jackpot: Chew your dumpling fastest for speed points—and whoever finds the hidden Lucky Coin wins a +100 Hóngbāo Jackpot!",
+        "esp32CompetitiveRuleKids": "ESP32 Golden Chopsticks: Pick fast with T1/T2 + BOOT and race for top speed points plus the +100 Lucky Coin!",
+        "collaborativeRuleKids": "Share the dumpling feast together with no timer until someone uncovers the hidden lucky coin!"
       },
       {
         "id": "china_fu_lantern_dragon",
@@ -633,10 +803,17 @@
         "collaborativeRule": "Guide the golden dragon smoothly through the lantern gates together to welcome spring!",
         "blessingTemplate": "🐉 The Golden Dragon soars—wishing {player} and family energy, reunion, and prosperity!",
         "esp32Description": "Mirror each Golden Dragon pose in the camera scanner while holding the ESP32 Relic—press BOOT once the ring passes 40% to fire a Firecracker Sync Lock!",
-        "esp32CompetitiveRule": "ESP32 Firecracker Lock! Instant BOOT pose locks double your pace and award +35 Dragon Sync points each!"
+        "esp32CompetitiveRule": "ESP32 Firecracker Lock! Instant BOOT pose locks double your pace and award +35 Dragon Sync points each!",
+        "descriptionKids": "Awaken the Golden Dragon! Stand back in the full-body camera scanner and mirror each soaring Dragon Dance pose until the glowing ring locks 100%!",
+        "esp32DescriptionKids": "Copy each Golden Dragon pose in the camera scanner while holding the ESP32—tap BOOT once the ring passes 40% for an instant Firecracker Lock!",
+        "competitiveRuleKids": "Dragon Pose Relay: Lock all 6 Golden Dragon poses as fast as possible for top Spring Festival points!",
+        "esp32CompetitiveRuleKids": "ESP32 Firecracker Lock: Snap-locking poses with BOOT doubles your pace and scores +35 Dragon Sync points each!",
+        "collaborativeRuleKids": "Guide the soaring Golden Dragon through the lantern gates together to welcome spring!"
       }
     ],
-    "tryItYourself": "Finish all cleaning before February 5, 2027, declare February 6 a chore-free rest day, cook a whole fish (leaving a portion for the next day) alongside homemade dumplings with friends, and gift crisp bills inside red envelopes."
+    "tryItYourself": "Finish all cleaning before February 5, 2027, declare February 6 a chore-free rest day, cook a whole fish (leaving a portion for the next day) alongside homemade dumplings with friends, and gift crisp bills inside red envelopes.",
+    "aboutCountryKids": "Chinese New Year—Chūnjié, the Spring Festival—follows the lunisolar calendar (a calendar tracking BOTH the moon's phases and the sun's seasons!), so it lands on the first new moon between January 21 and February 20. In 2027, it begins on February 6, launching the Year of the Fire Goat and lasting 15 festive days until the Lantern Festival! You've probably heard the legend that red banners and firecrackers scare away a mythical monster named Nian—fun linguistics twist: ancient scholars say the character nián actually originally meant 'harvest,' and the monster legend grew popular later!\n\nDays beforehand, families deep-clean their homes and hang red banners with the character Fú (福, 'fortune')—often upside down on indoor doors because the Chinese phrase for 'fortune upside down' sounds identical to 'fortune arrives!' (In Beijing, though, people keep the front door's Fú right-side up so luck walks properly inside.) On New Year's Eve, families gather for the giant reunion dinner (niányèfàn) packed with clever food puns: a whole fish (yú sounds like 'surplus'—so you leave a bite uneaten to have extra every year!), gold-ingot-shaped jiǎozi dumplings (sometimes hiding a lucky coin!), uncut longevity noodles, and crisp cash inside red hóngbāo envelopes for kids. Watch out for Day 1 rules: no sweeping or taking out trash (you might sweep away your luck!), no haircuts, and no unlucky words!",
+    "tryItYourselfKids": "Finish all chores the day BEFORE Lunar New Year so Day 1 is a total rest day! Try folding homemade dumplings with friends or family, eat long noodles without cutting them, and gift a nice note or crisp bill inside a red envelope."
   },
   {
     "id": "south_korea",
@@ -660,10 +837,17 @@
         "collaborativeRule": "Bow in gratitude together and toss Yutnori sticks as a team to finish the festive lap!",
         "blessingTemplate": "🙇 Saehae Bok Mani Badeuseyo! May {player} receive abundant New Year blessings!",
         "esp32Description": "Hold the ESP32 Relic in front of the camera and tap ESP32 BOOT at the exact instant the golden ring aligns to launch each Yutnori stick toss!",
-        "esp32CompetitiveRule": "ESP32 Yutnori Precision! Every stick toss fired with ESP32 BOOT on the golden ring earns +30 Seollal Bonus points!"
+        "esp32CompetitiveRule": "ESP32 Yutnori Precision! Every stick toss fired with ESP32 BOOT on the golden ring earns +30 Seollal Bonus points!",
+        "descriptionKids": "Play traditional Yutnori! Raise both hands high at the exact moment the golden Seollal ring hits the center to toss the 4 wooden Yutnori sticks!",
+        "esp32DescriptionKids": "Hold the ESP32 in front of the camera and press ESP32 BOOT right as each golden ring aligns to launch your Yutnori stick toss!",
+        "competitiveRuleKids": "Yutnori Rhythm Toss: Land 8 sharp stick tosses right inside the golden ring as fast as possible for top Seollal points!",
+        "esp32CompetitiveRuleKids": "ESP32 Precision Toss: Every stick toss fired with BOOT on the golden ring scores +30 Seollal Bonus points!",
+        "collaborativeRuleKids": "Bow in gratitude together and toss Yutnori sticks as a team to finish the festive board!"
       }
     ],
-    "tryItYourself": "Simmer a warm bowl of tteokguk on February 7, 2027, offer an intentional message of gratitude to your parents or elders, and gather family on the floor for a round of Yutnori."
+    "tryItYourself": "Simmer a warm bowl of tteokguk on February 7, 2027, offer an intentional message of gratitude to your parents or elders, and gather family on the floor for a round of Yutnori.",
+    "aboutCountryKids": "Korea's Lunar New Year is called Seollal—and here's a cool geography fact: in 2027, Seollal falls on February 7, one day AFTER China and Vietnam, because the exact moment of the new moon crosses midnight between time zones (Korea is UTC+9)! Seollal is all about honoring family and elders. Many people dress in vibrant traditional outfits called hanbok and set up Charye, a formal ancestral tribute table with 20 to 30 carefully arranged dishes following strict East-to-West placement rules.\n\nNext comes Sebae: younger family members perform a deep, respectful bow to parents and grandparents, who reply with warm advice and gift crisp bills called sebaetdon (New Year's money!). Everyone then eats a hot bowl of Tteokguk—sliced white rice-cake soup whose coin-shaped slices symbolize wealth, a fresh clean slate, and stepping into a new year of age. In the afternoon, families play classic floor games like Yutnori (tossing four wooden sticks instead of dice!), Jegichagi (hacky-sack with a paper-wrapped coin), and flying bamboo kites!",
+    "tryItYourselfKids": "Try making or tasting warm tteokguk rice-cake soup, tell a parent, grandparent, or elder one specific thing you appreciate about them, and try a quick game of Yutnori (you can even use 4 popsicle sticks with one side marked!)."
   },
   {
     "id": "vietnam",
@@ -687,10 +871,17 @@
         "collaborativeRule": "Release the red carp together so the Kitchen Gods carry sweet reports up to Heaven!",
         "blessingTemplate": "🎏 Chúc Mừng Năm Mới! Every red carp soared as a golden dragon—sweet blessings for {player}!",
         "esp32Description": "Guide red carp with your free hand on camera and tap ESP32 BOOT to trigger a Golden Dragon Surge that transforms the nearest carp instantly!",
-        "esp32CompetitiveRule": "ESP32 Dragon Surge! Press BOOT (2.5s recharge) to transform a carp for +25 Golden Dragon Bonus points!"
+        "esp32CompetitiveRule": "ESP32 Dragon Surge! Press BOOT (2.5s recharge) to transform a carp for +25 Golden Dragon Bonus points!",
+        "descriptionKids": "Help the Kitchen Gods reach Heaven! Sweep both hands across the camera view to touch every red carp and transform them into soaring Golden Dragons!",
+        "esp32DescriptionKids": "Touch red carp with one hand on camera and tap ESP32 BOOT to trigger a Golden Dragon Surge that transforms the nearest carp automatically!",
+        "competitiveRuleKids": "Dragon Gate Sprint: Transform all 10 red carp into Golden Dragons as fast as possible for top Tết points!",
+        "esp32CompetitiveRuleKids": "ESP32 Dragon Surge: Tap BOOT every 2.5s to transform a carp for +25 Golden Dragon bonus points!",
+        "collaborativeRuleKids": "Release all the red carp together so the Kitchen Gods deliver a glowing report up to Heaven!"
       }
     ],
-    "tryItYourself": "Arrange a five-fruit centerpiece, bring flowering branches or a small citrus plant indoors, clear small personal debts before New Year's Eve, and dedicate one day to thanking a teacher or mentor."
+    "tryItYourself": "Arrange a five-fruit centerpiece, bring flowering branches or a small citrus plant indoors, clear small personal debts before New Year's Eve, and dedicate one day to thanking a teacher or mentor.",
+    "aboutCountryKids": "Vietnam's Lunar New Year, Tết Nguyên Đán (starting February 6, 2027), is a multi-week celebration built around a famous Vietnamese proverb: 'When drinking water, remember its source.' Festivities actually kick off a full week early on Kitchen Gods' Day (Ông Công Ông Táo): families believe three hearth spirits ride up to Heaven to deliver the household's yearly report—so people release live red carp into rivers and lakes, believing the fish magically transform into dragons to fly the gods skyward!\n\nHomes bloom with pink peach blossoms in northern Vietnam, bright yellow apricot blossoms in the south, and mini kumquat trees loaded with fruit. Altars feature a clever five-fruit tray (Mâm ngũ quả)—in southern Vietnam, custard apple, coconut, papaya, and mango form a wordplay pun meaning 'praying for just enough to spend comfortably!' Families cook square sticky rice cakes (Bánh chưng, shaped like Earth) and cylindrical Bánh tét (representing Sky). Fun rule to remember: never show up uninvited early on Day 1! Because the very first guest (Xông đất) sets the whole year's luck, families carefully invite a lucky friend in advance. Kids receive Lì xì red money envelopes, and visits follow a rhyme: 'Day 1 Dad's side, Day 2 Mom's side, Day 3 Teachers!'",
+    "tryItYourselfKids": "Arrange a bright 5-fruit bowl on your table, clear any small promises or IOUs before New Year's Eve, and take a minute on Day 3 to thank a favorite teacher or coach!"
   },
   {
     "id": "indonesia_bali",
@@ -714,10 +905,17 @@
         "collaborativeRule": "Celebrate the loud eve parade together, then share a peaceful moment of total stillness as a group.",
         "blessingTemplate": "🌺 Rahajeng Nyanggra Rahina Nyepi! Perfect calm achieved—peace and fresh renewal for {player}!",
         "esp32Description": "Wave AND rapidly tap ESP32 BOOT during OGOH-OGOH EVE to supercharge the parade drums—then release BOOT and freeze 100% still on NYEPI SILENCE!",
-        "esp32CompetitiveRule": "ESP32 Parade Drum Boost! Rapid BOOT taps charge your Ogoh-Ogoh gauge faster—just make sure you never tap during Nyepi Silence!"
+        "esp32CompetitiveRule": "ESP32 Parade Drum Boost! Rapid BOOT taps charge your Ogoh-Ogoh gauge faster—just make sure you never tap during Nyepi Silence!",
+        "descriptionKids": "Experience Bali's epic contrast! Dance and wave wildly on camera during OGOH-OGOH EVE to chase off bad energy—then FREEZE 100% statue-still the instant NYEPI SILENCE hits!",
+        "esp32DescriptionKids": "Wave AND rapidly tap ESP32 BOOT during OGOH-OGOH EVE to boost the parade drums—then release BOOT and freeze completely still on NYEPI SILENCE!",
+        "competitiveRuleKids": "Contrast Master: Build huge energy during Ogoh-Ogoh Eve and stay 100% frozen during Nyepi Silence to hit 100% fastest!",
+        "esp32CompetitiveRuleKids": "ESP32 Drum Turbo: Rapid BOOT taps charge your Eve meter way faster—just never press BOOT during Nyepi Silence!",
+        "collaborativeRuleKids": "Dance out the loud Eve parade together, then share a cool, peaceful moment of total stillness!"
       }
     ],
-    "tryItYourself": "Observe a personal Mini-Nyepi—a 12- or 24-hour digital detox at the start of the year with screens off, no work, minimal artificial lighting, simple pre-prepared food, and quiet reflection, closing by reaching out to forgive or reconcile with someone."
+    "tryItYourself": "Observe a personal Mini-Nyepi—a 12- or 24-hour digital detox at the start of the year with screens off, no work, minimal artificial lighting, simple pre-prepared food, and quiet reflection, closing by reaching out to forgive or reconcile with someone.",
+    "aboutCountryKids": "Imagine an entire island—including an international airport!—going 100% silent for 24 hours. That's Nyepi, Bali's Hindu Saka New Year (falling on March 8, 2027), and it's the ultimate contrast of loud energy followed by total calm! On the evening BEFORE Nyepi (Pengerupukan), villages erupt with noise: teens and local artists spend months building colossal papier-mâché monster statues called Ogoh-ogoh (up to 8 meters tall!) representing anger, greed, and bad energy. Crowds parade them through torchlit streets with banging drums before ceremonially burning them to clear away negativity.\n\nThen at 6:00 AM sharp the next morning, Bali flips a giant switch: the airport shuts down, roads empty, lights stay off, mobile internet pauses, and everyone—residents and tourists alike—follows the Four Restraints: no fire or lights, no work, no leaving home, and no entertainment. Why? Partly for peaceful reflection—and partly to trick roaming mischievous spirits into thinking the island is empty so they fly right past! The next morning, everyone reconnects and asks forgiveness for a fresh start.",
+    "tryItYourselfKids": "Try a 'Mini-Nyepi' challenge for a few hours: switch off your phone, TV, and video games, read or sketch quietly, and notice how peaceful the room feels—then reach out to someone you appreciate afterward!"
   },
   {
     "id": "iran",
@@ -741,7 +939,12 @@
         "collaborativeRule": "Take turns leaping over the warm spring bonfires together chanting 'Zardi-ye man az to, sorkhi-ye to az man!'",
         "blessingTemplate": "🔥 Nowruz Mobarak! Winter left behind and bright spring vitality gifted to {player}!",
         "esp32Description": "Hold the ESP32 Relic as you leap over each bonfire on camera—tap ESP32 BOOT mid-jump to ignite a golden spark boost!",
-        "esp32CompetitiveRule": "ESP32 Flame Boost! Triggering BOOT right over each bonfire awards +30 Nowruz Leap points per jump!"
+        "esp32CompetitiveRule": "ESP32 Flame Boost! Triggering BOOT right over each bonfire awards +30 Nowruz Leap points per jump!",
+        "descriptionKids": "It's Chaharshanbe Suri! Stand in the full-body camera scanner and JUMP (or shoot both arms high) over 7 glowing spring bonfires to trade winter gloom for fiery spring energy!",
+        "esp32DescriptionKids": "Hold the ESP32 as you jump over each bonfire on camera—tap ESP32 BOOT mid-leap to ignite a golden spark boost!",
+        "competitiveRuleKids": "Spring Flame Leap: Clear all 7 approaching bonfires cleanly on camera to score top Nowruz points!",
+        "esp32CompetitiveRuleKids": "ESP32 Spark Boost: Pressing BOOT right over each flame scores +30 Nowruz Leap points per jump!",
+        "collaborativeRuleKids": "Take turns leaping over the warm spring bonfires together chanting 'Nowruz Mobarak!'"
       },
       {
         "id": "iran_haft_sin",
@@ -753,10 +956,17 @@
         "collaborativeRule": "Arrange the seven symbols of rebirth, love, health, and sunrise together as a group.",
         "blessingTemplate": "🌱 All seven Haft-Sin blessings shine on your table—rebirth, love, and health to {player}!",
         "esp32Description": "Touch Haft-Sin symbols with your free hand on camera AND tap ESP32 BOOT to place the next glowing sacred symbol with a golden Equinox Pulse!",
-        "esp32CompetitiveRule": "ESP32 Equinox Pulse! Pressing BOOT (2.5s recharge) places the next symbol instantly for +25 Haft-Sin Bonus points!"
+        "esp32CompetitiveRule": "ESP32 Equinox Pulse! Pressing BOOT (2.5s recharge) places the next symbol instantly for +25 Haft-Sin Bonus points!",
+        "descriptionKids": "Build the 7-item Haft-Sin table! Use both hands on camera to touch and place all 7 sacred Persian 'S' symbols—from green sprouts to apples and sumac—onto the glowing equinox table!",
+        "esp32DescriptionKids": "Touch Haft-Sin items with one hand on camera and tap ESP32 BOOT to place the next glowing 'S' symbol with an Equinox Pulse!",
+        "competitiveRuleKids": "Equinox Table Builder: Place all 7 sacred Haft-Sin symbols fastest for top Nowruz points and a speed bonus!",
+        "esp32CompetitiveRuleKids": "ESP32 Equinox Pulse: Tap BOOT every 2.5s to place the next symbol instantly for +25 Haft-Sin bonus points!",
+        "collaborativeRuleKids": "Arrange all seven symbols of rebirth, health, love, and sunrise together as a group!"
       }
     ],
-    "tryItYourself": "Two weeks before March 21, sprout lentils or wheat berries on a damp dish (sabzeh) and arrange a seven-item Haft-Sin display, or jump safely over small candles on the Tuesday evening before the equinox reciting the Persian vitality verse."
+    "tryItYourself": "Two weeks before March 21, sprout lentils or wheat berries on a damp dish (sabzeh) and arrange a seven-item Haft-Sin display, or jump safely over small candles on the Tuesday evening before the equinox reciting the Persian vitality verse.",
+    "aboutCountryKids": "Nowruz (Persian for 'New Day') is over 3,000 years old and celebrated across Iran, Central Asia, and the Caucasus at the EXACT astronomical second of the vernal equinox—the spring moment when day and night are nearly equal (March 20–21, 2027)! The party heats up on the last Tuesday night before spring with Chaharshanbe Suri ('Red Wednesday'): families and teens jump over small outdoor bonfires chanting a cool Persian rhyme—'Zardi-ye man az to, sorkhi-ye to az man!' ('Take my pale winter sickness; give me your bright fiery energy!').\n\nInside every home sits the Haft-Sin table holding seven symbolic items whose Persian names all start with the letter 'S': Sabzeh (green sprouted wheat or lentils for rebirth), Samanu (sweet wheat pudding for strength), Senjed (dried silverberry for love), Serkeh (vinegar for patience), Seeb (apple for health), Seer (garlic for medicine), and Somagh (sumac spice for the color of sunrise). On Day 13 (Sizdah Bedar), everyone goes outdoors for a giant nature picnic and tosses their green sabzeh sprouts into a flowing stream to wash away bad luck!",
+    "tryItYourselfKids": "Two weeks before the first day of spring, grow your own mini sabzeh by sprouting dry lentils on a damp paper towel in a saucer—then arrange 7 fun symbolic objects on a table to welcome spring!"
   },
   {
     "id": "kazakhstan",
@@ -780,10 +990,17 @@
         "collaborativeRule": "Cook the 7-ingredient Nauryz kozhe together and share seven warm bowls of unity!",
         "blessingTemplate": "🥣 Nauryz Qutty Bolsyn! All seven elements of life unite in abundance for {player}!",
         "esp32Description": "Aim at each sacred ingredient with one hand on camera and press ESP32 BOOT with the other to ladle it straight into the Nauryz Kozhe kazan!",
-        "esp32CompetitiveRule": "ESP32 Kazan Ladle! Aim + instant BOOT scoops skip the hover wait and earn +28 Steppe Hospitality points each!"
+        "esp32CompetitiveRule": "ESP32 Kazan Ladle! Aim + instant BOOT scoops skip the hover wait and earn +28 Steppe Hospitality points each!",
+        "descriptionKids": "Brew the lucky 7-ingredient Nauryz Kozhe! Aim your hand over all 7 sacred ingredients (water, meat, salt, fat, grain, ayran, bowl) and close your fist ✊ (or hover-lock) to add them to the kazan!",
+        "esp32DescriptionKids": "Aim at each sacred ingredient with one hand on camera and tap ESP32 BOOT with the other to ladle it straight into the Nauryz Kozhe pot!",
+        "competitiveRuleKids": "Steppe Chef Challenge: Gather all 7 sacred ingredients fastest with camera aim for top Nauryz points!",
+        "esp32CompetitiveRuleKids": "ESP32 Kazan Ladle: Aim + instant BOOT scoops skip the hover wait and earn +28 Steppe Hospitality points each!",
+        "collaborativeRuleKids": "Brew the 7-ingredient soup together and share seven warm bowls of friendship!"
       }
     ],
-    "tryItYourself": "Simmer a seven-ingredient Nauryz kozhe soup uniting grain, broth, herbs, and dairy to share warmly with seven friends or family members."
+    "tryItYourself": "Simmer a seven-ingredient Nauryz kozhe soup uniting grain, broth, herbs, and dairy to share warmly with seven friends or family members.",
+    "aboutCountryKids": "In Kazakhstan, spring's arrival (March 21–23, right at the vernal equinox) brings Nauryz—a vibrant celebration of nature waking up and legendary steppe hospitality! Instead of a Haft-Sin table, Kazakh families cook Nauryz kozhe, a hearty, slightly tangy ceremonial soup built around the sacred number SEVEN. It must contain exactly seven ingredients: water, meat, salt, fat, flour, a grain (like wheat or millet), and milk or fermented ayran—representing the seven essential elements of life.\n\nThe lucky number seven shows up everywhere: families set seven bowls on the table, invite seven guests, and try to visit seven different homes! Meanwhile, city squares transform into festival villages with traditional round felt tents (yurts), giant wooden swings called altybakan, live improvised rap-like poetry battles (aitys), and thrilling horseback sports!",
+    "tryItYourselfKids": "Invent your own 'Lucky 7' comfort soup or snack mix using exactly seven healthy ingredients—and share it with friends or family to celebrate the first day of spring!"
   },
   {
     "id": "uzbekistan",
@@ -807,10 +1024,17 @@
         "collaborativeRule": "Take turns stirring the overnight Sumalak together while making wishes until someone finds the lucky walnut!",
         "blessingTemplate": "🌰 Navruz Muborak! {player} found the lucky Sumalak walnut—your New Year wish is destined to come true!",
         "esp32Description": "Browse the Sumalak bowls with ESP32 T1/T2, claim yours with BOOT, then chew on camera while tapping BOOT for a Relic Speed Chomp!",
-        "esp32CompetitiveRule": "ESP32 Golden Ladle! Pick quickly with T1/T2 + BOOT and race for speed points plus the +100 Lucky Walnut Jackpot!"
+        "esp32CompetitiveRule": "ESP32 Golden Ladle! Pick quickly with T1/T2 + BOOT and race for speed points plus the +100 Lucky Walnut Jackpot!",
+        "descriptionKids": "Scoop from the giant Sumalak cauldron! Grab the Wooden Ladle with your hand on camera, pick a warm bowl, and bring it to your mouth to eat—hunt for the hidden Lucky Walnut!",
+        "esp32DescriptionKids": "Browse the Sumalak bowls with ESP32 T1/T2, scoop yours with BOOT, then chew on camera while tapping BOOT for faster bites!",
+        "competitiveRuleKids": "Speed + Walnut Wish Jackpot: Finish your Sumalak bowl fastest for speed points—and whoever finds the hidden Lucky Walnut wins a +100 Wish Jackpot!",
+        "esp32CompetitiveRuleKids": "ESP32 Golden Ladle: Pick fast with T1/T2 + BOOT and race for speed points plus the +100 Lucky Walnut!",
+        "collaborativeRuleKids": "Take turns sharing bowls of overnight Sumalak with no timer until someone uncovers the lucky walnut!"
       }
     ],
-    "tryItYourself": "Gather friends to clean a shared space or plant a sapling (hashar), then take turns stirring a sweet slow-cooked grain pudding overnight while sharing wishes for spring."
+    "tryItYourself": "Gather friends to clean a shared space or plant a sapling (hashar), then take turns stirring a sweet slow-cooked grain pudding overnight while sharing wishes for spring.",
+    "aboutCountryKids": "When spring arrives on March 21 in Uzbekistan and Tajikistan, neighborhoods (mahallas) kick off Navruz with hashar—a community day where neighbors team up to clean streets and plant young trees. Then comes the centerpiece tradition, honored by UNESCO in 2025: cooking Sumalak in massive outdoor iron cauldrons (kazans)!\n\nHere's the cool food-science twist: Sumalak is a rich, caramel-sweet wheat pudding made with ZERO added sugar! How? Cooks sprout wheat grains first—natural enzymes inside the sprouts turn starch into sweet natural sugars during 12 to 20 hours of nonstop overnight stirring! Women and neighbors take turns stirring all night while singing and making wishes. Cooks drop smooth clean pebbles or whole walnuts to the bottom of the cauldron so the pudding doesn't burn—and if you scoop a lucky walnut into your morning bowl, tradition says your New Year wish will come true!",
+    "tryItYourselfKids": "Team up with friends or family for a mini 'hashar'—clean up a park, yard, or shared room together—then make a warm sweet oatmeal or pudding while everyone shares a spring wish!"
   },
   {
     "id": "india",
@@ -834,7 +1058,12 @@
         "collaborativeRule": "Collect all six tastes of life together, honoring both joyful and challenging moments ahead.",
         "blessingTemplate": "🥭 All six flavors blended in harmony—wishing {player} balance, wisdom, and joy!",
         "esp32Description": "Touch flavor orbs with your free hand on camera AND press ESP32 BOOT to blend the next flavor orb with a golden Harmony Pulse!",
-        "esp32CompetitiveRule": "ESP32 Harmony Pulse! Pressing BOOT (2.5s recharge) blends the next flavor orb instantly for +25 Harmony Bonus points!"
+        "esp32CompetitiveRule": "ESP32 Harmony Pulse! Pressing BOOT (2.5s recharge) blends the next flavor orb instantly for +25 Harmony Bonus points!",
+        "descriptionKids": "Blend the 6 flavors of Ugadi Pachadi! Use both hands on camera to tap all 6 glowing taste orbs (sweet, bitter, sour, tangy, spicy, salt) into the brass bowl!",
+        "esp32DescriptionKids": "Touch flavor orbs with one hand on camera AND press ESP32 BOOT to pull in the next flavor with a golden Harmony Pulse!",
+        "competitiveRuleKids": "Flavor Harmony Race: Gather all 6 symbolic flavors as fast as you can for top Ugadi points and a speed bonus!",
+        "esp32CompetitiveRuleKids": "ESP32 Harmony Pulse: Tap BOOT every 2.5s to blend the next flavor orb instantly for +25 Harmony Bonus points!",
+        "collaborativeRuleKids": "Collect all six tastes of life together—celebrating both the sweet wins and the tough challenges ahead!"
       },
       {
         "id": "india_gudi_bhangra",
@@ -846,7 +1075,12 @@
         "collaborativeRule": "Hoist the Gudi banner and dance through the harvest relay together in pure celebration!",
         "blessingTemplate": "🥁 The Gudi banner flies high—victory, harvest abundance, and bright music for {player}!",
         "esp32Description": "Match each Gudi & Bhangra pose in the camera scanner while holding the ESP32 Relic—press BOOT once the scan passes 40% to snap-lock with a dhol beat!",
-        "esp32CompetitiveRule": "ESP32 Dhol Beat Lock! Snap-locking poses with BOOT speeds up your run and scores +35 Festival Sync points each!"
+        "esp32CompetitiveRule": "ESP32 Dhol Beat Lock! Snap-locking poses with BOOT speeds up your run and scores +35 Festival Sync points each!",
+        "descriptionKids": "Hoist the Gudi victory flag and dance Bhangra! Stand in the full-body camera scanner and match all 6 high-energy harvest poses!",
+        "esp32DescriptionKids": "Match each Gudi & Bhangra pose in the camera scanner while holding the ESP32—tap BOOT once the scan passes 40% to snap-lock on a booming dhol beat!",
+        "competitiveRuleKids": "Festival Pose Showcase: Lock all 6 vibrant Gudi & Bhangra poses fastest in the scanner for top points!",
+        "esp32CompetitiveRuleKids": "ESP32 Dhol Beat Lock: Snap-locking poses with BOOT speeds up your run and adds +35 Festival Sync points each!",
+        "collaborativeRuleKids": "Raise the Gudi banner and dance through all 6 harvest poses together in pure celebration!"
       }
     ],
     "tryItYourself": "Create a mindful six-taste tasting spoon inspired by Ugadi Pachadi (something sweet, sour, bitter, tangy, salty, and spicy) to honor the full range of human experience, or arrange a Puthandu/Navreh-inspired morning tray of fresh fruit, flowers, coins, a pen, and a mirror so your first sight on New Year's morning embodies gratitude and learning.",
@@ -855,63 +1089,75 @@
         "name": "Ugadi (Yugadi)",
         "region": "Andhra Pradesh, Telangana, Karnataka",
         "timing": "March–April (Chaitra Shukla Pratipada)",
-        "customs": "Hanging fresh mango leaves; eating Ugadi Pachadi uniting 6 flavors (bitter neem, sweet jaggery, sour tamarind, tangy raw mango, spicy green chili, salt) to embrace every emotion of the year."
+        "customs": "Hanging fresh mango leaves; eating Ugadi Pachadi uniting 6 flavors (bitter neem, sweet jaggery, sour tamarind, tangy raw mango, spicy green chili, salt) to embrace every emotion of the year.",
+        "customsKids": "Hanging fresh mango leaves over doors and tasting Ugadi Pachadi—a famous dish mixing 6 flavors (bitter neem, sweet jaggery, sour tamarind, tangy green mango, spicy chili, and salt) to represent every emotion of life!"
       },
       {
         "name": "Gudi Padwa",
         "region": "Maharashtra & Konkan",
         "timing": "Same lunar day as Ugadi",
-        "customs": "Hoisting the Gudi outside the home—a bamboo pole with bright cloth, flowers or sugar garland, and an inverted metal pot (kalash) for victory and prosperity; eating neem leaves, Puran Poli, and Shrikhand."
+        "customs": "Hoisting the Gudi outside the home—a bamboo pole with bright cloth, flowers or sugar garland, and an inverted metal pot (kalash) for victory and prosperity; eating neem leaves, Puran Poli, and Shrikhand.",
+        "customsKids": "Raising a bright Gudi banner outside the house—a bamboo pole topped with colorful cloth, flower or sugar garlands, and an upside-down shiny pot (kalash) symbolizing victory—plus eating sweet Puran Poli flatbread."
       },
       {
         "name": "Navreh",
         "region": "Kashmiri Pandits",
         "timing": "March–April",
-        "customs": "Viewing a morning thali platter filled with unhusked rice, curd, salt, sugar candy, almonds, silver coins, a pen, flowers, and the new almanac first thing upon waking."
+        "customs": "Viewing a morning thali platter filled with unhusked rice, curd, salt, sugar candy, almonds, silver coins, a pen, flowers, and the new almanac first thing upon waking.",
+        "customsKids": "Waking up to look first at a lucky Navreh thali platter packed with rice, yogurt, almonds, silver coins, flowers, a pen for learning, and the brand-new almanac!"
       },
       {
         "name": "Vishu",
         "region": "Kerala",
         "timing": "Mid-April (around April 14)",
-        "customs": "Viewing an auspicious morning display (Vishukkani) upon waking; elders gifting money (Vishukkaineettam); banana-leaf vegetarian sadya feast blending sweet, sour, salty, and bitter dishes."
+        "customs": "Viewing an auspicious morning display (Vishukkani) upon waking; elders gifting money (Vishukkaineettam); banana-leaf vegetarian sadya feast blending sweet, sour, salty, and bitter dishes.",
+        "customsKids": "Waking up with eyes closed until led to a glowing Vishukkani display of golden flowers, fruits, and coins so your very first sight of the year brings luck—plus kids receive cash gifts from elders!"
       },
       {
         "name": "Puthandu",
         "region": "Tamil Nadu",
         "timing": "Mid-April (April 13–14)",
-        "customs": "Colored rice-powder kolam entrance art; viewing a Chithirai Kani tray of three fruits (mango, banana, jackfruit), betel leaves, jewelry, coins, flowers, and a mirror; eating sweet-sour-bitter Mangai Pachadi."
+        "customs": "Colored rice-powder kolam entrance art; viewing a Chithirai Kani tray of three fruits (mango, banana, jackfruit), betel leaves, jewelry, coins, flowers, and a mirror; eating sweet-sour-bitter Mangai Pachadi.",
+        "customsKids": "Drawing colorful rice-powder kolam patterns outside doors, viewing a lucky tray of fruits, coins, and a mirror, and eating sweet-sour-bitter Mangai Pachadi."
       },
       {
         "name": "Baisakhi (Vaisakhi)",
         "region": "Punjab & Sikh communities",
         "timing": "April 13–14",
-        "customs": "Rabi harvest thanksgiving and commemoration of the 1699 founding of the Sikh Khalsa Panth; gurdwara prayers, communal langar meals, Karah Prasad, and Bhangra / Gidda dances."
+        "customs": "Rabi harvest thanksgiving and commemoration of the 1699 founding of the Sikh Khalsa Panth; gurdwara prayers, communal langar meals, Karah Prasad, and Bhangra / Gidda dances.",
+        "customsKids": "Celebrating the spring harvest AND the 1699 founding of the Sikh Khalsa community—with joyful Bhangra and Gidda dances, gurdwara prayers, and free community langar feasts open to everyone!"
       },
       {
         "name": "Pohela Boishakh",
         "region": "West Bengal & Bengali communities",
         "timing": "Mid-April",
-        "customs": "Buying a new Panjika almanac, Halkhata (merchants opening fresh account books), rangoli decorations, festive meals, and cultural fairs."
+        "customs": "Buying a new Panjika almanac, Halkhata (merchants opening fresh account books), rangoli decorations, festive meals, and cultural fairs.",
+        "customsKids": "Shopkeepers opening brand-new account books (Halkhata), colorful rangoli doorway art, cultural fairs, music, and festive Bengali sweets."
       },
       {
         "name": "Bohag (Rongali) Bihu",
         "region": "Assam",
         "timing": "Mid-April",
-        "customs": "Celebrating spring's arrival with rhythmic dhol drums, Bihu dances, and traditional Muga silk attire."
+        "customs": "Celebrating spring's arrival with rhythmic dhol drums, Bihu dances, and traditional Muga silk attire.",
+        "customsKids": "Welcoming spring with energetic dhol drums, traditional Bihu folk dances, and shimmering golden Muga silk outfits."
       },
       {
         "name": "Pana Sankranti",
         "region": "Odisha",
         "timing": "Mid-April",
-        "customs": "Hanging an earthen pot of sweet spiced pana drink with a small bottom hole over a sacred Tulsi (basil) plant so steady drops mimic the rainy season."
+        "customs": "Hanging an earthen pot of sweet spiced pana drink with a small bottom hole over a sacred Tulsi (basil) plant so steady drops mimic the rainy season.",
+        "customsKids": "Hanging an earthen pot of sweet spiced drink with a tiny pinhole right over a sacred Tulsi plant so gentle drips mimic refreshing monsoon rain!"
       },
       {
         "name": "Bestu Varas",
         "region": "Gujarat",
         "timing": "Day after Diwali (Autumn)",
-        "customs": "Marks the Gujarati harvest New Year immediately following Diwali's Festival of Lights."
+        "customs": "Marks the Gujarati harvest New Year immediately following Diwali's Festival of Lights.",
+        "customsKids": "Gujarat's joyful harvest New Year celebrated right after Diwali, the Festival of Lights!"
       }
-    ]
+    ],
+    "aboutCountryKids": "India is so culturally diverse that it doesn't have just ONE traditional New Year—it has TEN major regional New Year festivals! Most happen in March and April (following either lunisolar or solar spring harvest calendars), and almost all share bright doorway art, new clothes, elder blessings, and a super thoughtful culinary idea: serving foods that mix sweet AND bitter tastes in the same bite!\n\nWhy eat something bitter on a happy holiday? To remind everyone that a real year brings every kind of emotion—joy, surprise, frustration, sadness, and triumph—and that welcoming all of them makes you wiser! Check out the 10 regional festivals below, from South India's 6-flavor Ugadi Pachadi and Maharashtra's tall Gudi victory flags to Punjab's energetic Baisakhi Bhangra dances and Assam's booming Bihu drums.",
+    "tryItYourselfKids": "Try making a mini '6-Flavors Challenge' tasting plate inspired by Ugadi Pachadi—a tiny taste of something sweet, sour, salty, tangy, spicy, and slightly bitter (like dark chocolate or grapefruit!)—and talk about what each flavor reminds you of!"
   },
   {
     "id": "thailand",
@@ -935,10 +1181,17 @@
         "collaborativeRule": "Pour cool jasmine water blessings together and build a peaceful temple sand pagoda as a team.",
         "blessingTemplate": "💦 Sawasdee Pee Mai! Cool jasmine blessings and zero quarrels for {player} all year!",
         "esp32Description": "Aim at blossoms and sand pagodas with one hand on camera and fire ESP32 BOOT with the other for instant jasmine-water blessing splashes!",
-        "esp32CompetitiveRule": "ESP32 Jasmine Splasher! Aim + instant BOOT splashes skip the hover delay and award +28 Songkran Blessing points each!"
+        "esp32CompetitiveRule": "ESP32 Jasmine Splasher! Aim + instant BOOT splashes skip the hover delay and award +28 Songkran Blessing points each!",
+        "descriptionKids": "Splash cool Songkran blessings! Aim your hand over floating jasmine blossoms and temple sand pagodas on camera and close your fist ✊ (or hover-lock) to splash water blessings!",
+        "esp32DescriptionKids": "Aim at blossoms and sand pagodas with one hand on camera and fire ESP32 BOOT with the other for instant jasmine-water splashes!",
+        "competitiveRuleKids": "Songkran Splash Race: Bless all 10 floating targets fastest with camera aim for top Thai New Year points!",
+        "esp32CompetitiveRuleKids": "ESP32 Jasmine Splasher: Aim + instant BOOT splashes skip the hover wait and earn +28 Songkran Blessing points each!",
+        "collaborativeRuleKids": "Pour cool jasmine blessings together and build a peaceful temple sand pagoda as a team!"
       }
     ],
-    "tryItYourself": "Scent a small pitcher of cool water with jasmine petals or rosewater, gently pour it over a parent's or grandparent's hands while expressing gratitude and asking their blessing, and treat New Year's Eve as a strict zero-quarreling day."
+    "tryItYourself": "Scent a small pitcher of cool water with jasmine petals or rosewater, gently pour it over a parent's or grandparent's hands while expressing gratitude and asking their blessing, and treat New Year's Eve as a strict zero-quarreling day.",
+    "aboutCountryKids": "Thailand's traditional New Year, Songkran (April 13–15 every year—right in Thailand's hottest season!), is famous worldwide for epic, city-wide street water fights—and it's even recognized by UNESCO! Even though Thailand moved its official government New Year to January 1 in 1941, Songkran (meaning 'astrological passage') remains the country's biggest cultural reset.\n\nBeneath the giant water blasters, Songkran has three super meaningful days: Day 1 says goodbye to the old year; Day 2 (Wan Nao) is a strict zero-arguing day when families visit temples and sculpt decorative sand pagodas (symbolically returning sand grains accidentally carried out on visitors' shoes all year!); and Day 3 launches the new year. The true heart of the water tradition is gentle and respectful: pouring cool, jasmine-scented water over parents' and grandparents' hands (Rod Nam Dam Hua) to say thank you, ask forgiveness, and receive their blessing!",
+    "tryItYourselfKids": "Make a strict 'zero-arguing' pact for one full day like Thailand's Wan Nao—and if it's warm outside, celebrate with a fun backyard water splash (or gently offer a cool scented towel to someone you appreciate!)."
   },
   {
     "id": "islamic_world",
@@ -962,10 +1215,17 @@
         "collaborativeRule": "Move calmly together to light the lanterns of compassion and share one kind intention for the year.",
         "blessingTemplate": "🌙 Kullu 'am wa antum bi-khair! The crescent moon rises—peace, compassion, and light to {player}!",
         "esp32Description": "Trace along the crescent moon with your free hand on camera and tap ESP32 BOOT to kindle each Lantern of Kindness with a warm golden spark!",
-        "esp32CompetitiveRule": "ESP32 Golden Spark! Kindling lanterns with ESP32 BOOT awards +22 Sadaqah Bonus points per lantern!"
+        "esp32CompetitiveRule": "ESP32 Golden Spark! Kindling lanterns with ESP32 BOOT awards +22 Sadaqah Bonus points per lantern!",
+        "descriptionKids": "Spot the rising crescent moon! Move your hand smoothly along the silver crescent arc on camera to light all 8 Lanterns of Kindness (Sadaqah)!",
+        "esp32DescriptionKids": "Trace along the crescent moon with one hand on camera and tap ESP32 BOOT to light each Lantern of Kindness with a warm golden spark!",
+        "competitiveRuleKids": "Crescent Light Run: Illuminate all 8 glowing lanterns smoothly and swiftly along the crescent arc for top points!",
+        "esp32CompetitiveRuleKids": "ESP32 Golden Spark: Kindling lanterns with ESP32 BOOT adds +22 Sadaqah Bonus points per lantern!",
+        "collaborativeRuleKids": "Light the lanterns of compassion together and share one kind goal for the coming year!"
       }
     ],
-    "tryItYourself": "Honor Muharram's reflective spirit by setting aside an evening free of noise for ethical self-examination, making a quiet charitable gift (sadaqah), and asking what principles of compassion or justice will anchor your coming year."
+    "tryItYourself": "Honor Muharram's reflective spirit by setting aside an evening free of noise for ethical self-examination, making a quiet charitable gift (sadaqah), and asking what principles of compassion or justice will anchor your coming year.",
+    "aboutCountryKids": "The Islamic New Year (Ra's as-Sanah al-Hijrīyah) begins on 1 Muharram—and because the Hijri calendar is a PURE lunar calendar (12 moon cycles = ~354 days, about 11 days shorter than a solar year!), Islamic New Year shifts earlier across every season over a 33-year cycle! In 2027, year 1449 AH is expected to begin around June 6–7. The calendar counts from the Hijrah—Prophet Muhammad's historic 622 CE migration from Makkah to Madinah.\n\nBecause Muharram means 'sacred' (one of four peaceful months in which fighting was traditionally forbidden), Muslims don't mark it with loud parties or fireworks. Instead, it's a calm time for reflection, charity (sadaqah), reading the Qur'an, and reconnecting with family. Ten days later comes Ashura (10 Muharram): Sunni Muslims often observe a voluntary fast remembering God parting the Red Sea for Prophet Moses (Musa), while Shia Muslims hold solemn remembrances honoring Imam Hussain's courageous stand against tyranny at Karbala in 680 CE.",
+    "tryItYourselfKids": "Honor Muharram's thoughtful spirit by taking a quiet break from screens to reflect on your goals, do one anonymous act of kindness or charity, and check in with a relative or friend!"
   },
   {
     "id": "new_zealand",
@@ -989,10 +1249,17 @@
         "collaborativeRule": "Reach up together to light each star of Matariki and send your group's hopes to Hiwa-i-te-rangi.",
         "blessingTemplate": "✨ Mānawatia a Matariki! All nine stars shine bright over {player} and whānau!",
         "esp32Description": "Reach for the rising stars with your free hand on camera AND press ESP32 BOOT to ignite the next Matariki star with a Dawn Pulse!",
-        "esp32CompetitiveRule": "ESP32 Dawn Pulse! Pressing BOOT (2.5s recharge) illuminates the next star instantly for +25 Matariki Bonus points!"
+        "esp32CompetitiveRule": "ESP32 Dawn Pulse! Pressing BOOT (2.5s recharge) illuminates the next star instantly for +25 Matariki Bonus points!",
+        "descriptionKids": "Welcome the pre-dawn stars! Reach upward with both hands on camera to touch and illuminate all 9 rising stars of the Matariki cluster before sunrise!",
+        "esp32DescriptionKids": "Reach for the rising stars with one hand on camera AND press ESP32 BOOT to ignite the next Matariki star with a Dawn Pulse!",
+        "competitiveRuleKids": "Pre-Dawn Stargazer: Light up all 9 Matariki stars fastest before sunrise for top Aotearoa points and a speed bonus!",
+        "esp32CompetitiveRuleKids": "ESP32 Dawn Pulse: Tap BOOT every 2.5s to ignite the next star instantly for +25 Matariki Bonus points!",
+        "collaborativeRuleKids": "Reach up together to illuminate all 9 stars and send your group's hopes to Hiwa-i-te-rangi!"
       }
     ],
-    "tryItYourself": "Wake before dawn on a crisp morning to stargaze, speak aloud the names of loved ones who passed away during the year, share a warm communal meal, and write down clear intentions for the year ahead."
+    "tryItYourself": "Wake before dawn on a crisp morning to stargaze, speak aloud the names of loved ones who passed away during the year, share a warm communal meal, and write down clear intentions for the year ahead.",
+    "aboutCountryKids": "In Aotearoa New Zealand, Māori New Year isn't tracked by a wall clock—it's announced by the night sky! Every June or July during Southern Hemisphere midwinter, the sparkling Matariki star cluster (known in astronomy as the Pleiades, or Seven Sisters) rises above the northeastern horizon just before dawn. Since 2022, Matariki has been an official national public holiday (falling on Friday, June 25, 2027)!\n\nMatariki focuses on three big themes: remembering loved ones who passed away during the year, celebrating the present with family (whānau) over huge shared feasts (often cooked in a traditional earth oven called a hāngī), and looking toward the future. Traditional Māori astronomy names nine stars in Matariki—each linked to nature, like rain, wind, forests, and oceans—and the ninth star, Hiwa-i-te-rangi, is the wishing star where people send their biggest dreams for the year ahead!",
+    "tryItYourselfKids": "Step outside on a clear night or crisp morning to look for the Pleiades star cluster (use Orion's Belt as a pointer!), share a warm meal with family, and write down one dream you'd send to the wishing star Hiwa-i-te-rangi."
   },
   {
     "id": "ethiopia",
@@ -1016,10 +1283,17 @@
         "collaborativeRule": "Pick blooming yellow flowers together and light the celebratory Enkutatash bonfire!",
         "blessingTemplate": "🌼 Melkam Addis Amet! Golden Adey Abeba blossoms and sunny skies ahead for {player}!",
         "esp32Description": "Point over blooming golden Adey Abeba flowers with one hand on camera and press ESP32 BOOT with the other to pick wildflowers and spark the eve bonfire!",
-        "esp32CompetitiveRule": "ESP32 Bonfire Spark! Aim + instant BOOT picks skip the hover delay and earn +28 Enkutatash points each!"
+        "esp32CompetitiveRule": "ESP32 Bonfire Spark! Aim + instant BOOT picks skip the hover delay and earn +28 Enkutatash points each!",
+        "descriptionKids": "The rainy season just ended! Aim your hand over blooming yellow Adey Abeba wildflowers and bonfire sparks on camera and close your fist ✊ (or hover-lock) to gather your Enkutatash bouquet!",
+        "esp32DescriptionKids": "Aim over golden Adey Abeba flowers with one hand on camera and tap ESP32 BOOT with the other to pick blossoms and spark the New Year's Eve bonfire!",
+        "competitiveRuleKids": "Highland Bouquet Race: Collect all 10 golden wildflowers and sparks fastest for top Enkutatash points!",
+        "esp32CompetitiveRuleKids": "ESP32 Bonfire Spark: Aim + instant BOOT picks skip the hover delay and award +28 Enkutatash points each!",
+        "collaborativeRuleKids": "Gather golden yellow blossoms together and light the celebratory Enkutatash bonfire!"
       }
     ],
-    "tryItYourself": "Place bright yellow daisies in your home and host an unhurried family coffee ritual to celebrate new beginnings."
+    "tryItYourself": "Place bright yellow daisies in your home and host an unhurried family coffee ritual to celebrate new beginnings.",
+    "aboutCountryKids": "Want to time-travel seven years into the past? Just visit Ethiopia! Ethiopia uses an ancient 13-month solar calendar—twelve 30-day months plus a tiny 13th month of just 5 or 6 days—and counts years about 7–8 years behind the Gregorian calendar, so on September 12, 2027, Ethiopia will officially welcome the year 2020!\n\nEthiopian New Year is called Enkutatash, meaning 'Gift of Jewels'—inspired by a famous legend that when the Queen of Sheba returned home from visiting King Solomon, her people welcomed her back with gifts of sparkling jewels. September also marks the end of Ethiopia's long rainy season, when the sunny highlands burst into carpets of bright yellow Adey Abeba daisies! Families light bonfires on New Year's Eve, young girls go door-to-door singing songs and gifting yellow flower bouquets, and everyone gathers over injera flatbread, spicy doro wat stew, and a traditional Ethiopian coffee ceremony.",
+    "tryItYourselfKids": "Put a bright bunch of yellow daisies on the table to welcome sunny skies, and host a relaxed family tea, hot cocoa, or coffee hangout to celebrate a brand-new start!"
   },
   {
     "id": "egypt_coptic",
@@ -1043,10 +1317,17 @@
         "collaborativeRule": "Harvest and share sweet red dates and guavas together, celebrating courage and purity of heart.",
         "blessingTemplate": "🌴 Kol Sana Wentom Tayebeen! Sweet red dates and steadfast strength for {player}!",
         "esp32Description": "Match each Nile harvest pose in the camera scanner while holding the ESP32 Relic—press BOOT once the scan passes 40% to snap-harvest each basket!",
-        "esp32CompetitiveRule": "ESP32 Harvest Snap! Locking poses with ESP32 BOOT accelerates your run and awards +35 Nile Sync points per pose!"
+        "esp32CompetitiveRule": "ESP32 Harvest Snap! Locking poses with ESP32 BOOT accelerates your run and awards +35 Nile Sync points per pose!",
+        "descriptionKids": "Harvest along the Nile! Stand tall in the full-body camera scanner and match all 6 harvest poses to gather sweet red dates and fresh guavas!",
+        "esp32DescriptionKids": "Copy each Nile harvest pose in the camera scanner while holding the ESP32—tap BOOT once the scan passes 40% to snap-harvest each basket!",
+        "competitiveRuleKids": "Nile Harvest Relay: Lock all 6 harvest poses fastest in the camera scanner for top Nayrouz points!",
+        "esp32CompetitiveRuleKids": "ESP32 Harvest Snap: Locking poses with BOOT speeds up your run and earns +35 Nile Sync points per pose!",
+        "collaborativeRuleKids": "Harvest sweet red dates and guavas together, celebrating courage and a pure heart!"
       }
     ],
-    "tryItYourself": "Share fresh red dates and guavas with family while reflecting on resilience and people whose courage inspires you."
+    "tryItYourself": "Share fresh red dates and guavas with family while reflecting on resilience and people whose courage inspires you.",
+    "aboutCountryKids": "Just like Ethiopia, Egypt's Coptic Orthodox Church still follows the ancient 13-month Alexandrian solar calendar, celebrating Coptic Nayrouz every September 11 (or September 12 right before a leap year, like in 2027)! Its year count is called Anno Martyrum ('Era of the Martyrs'), starting from around 280 CE to honor early Christians who stayed brave during Roman persecution—and its name blends ancient Egyptian prayers for the life-giving Nile River floods (ni-yarouou, 'rivers') with the sound of Persian Nowruz.\n\nOne of the coolest Coptic Nayrouz traditions is eating seasonal red dates and fresh guavas—and every single part of the fruit has a hidden meaning! The bright red skin symbolizes courage and sacrifice, the sweet white inside stands for a pure heart, and the super-hard seed in the middle represents unshakeable determination.",
+    "tryItYourselfKids": "Taste fresh dates or guavas with friends or family, and share a story about someone in history—or in your own life—whose courage and determination inspire you!"
   },
   {
     "id": "israel",
@@ -1070,9 +1351,16 @@
         "collaborativeRule": "Share sweet apples and honey together and sound a joyful shofar fanfare for renewal!",
         "blessingTemplate": "🍎🍯 Shanah Tovah U'Metukah! Wishing {player} a truly good and sweet New Year!",
         "esp32Description": "Hold the ESP32 Relic in front of the camera and press ESP32 BOOT right as each golden shofar ring closes to blast crisp Tekiah horn calls!",
-        "esp32CompetitiveRule": "ESP32 Shofar Blast! Precision ESP32 BOOT calls score +30 Sweet Year Bonus points per ring!"
+        "esp32CompetitiveRule": "ESP32 Shofar Blast! Precision ESP32 BOOT calls score +30 Sweet Year Bonus points per ring!",
+        "descriptionKids": "Sound the echoing shofar horn! Raise your hand high (or open your mouth 😮) at the exact moment each golden ring closes to play the Tekiah calls and celebrate with sweet apples & honey!",
+        "esp32DescriptionKids": "Hold the ESP32 in front of the camera and press ESP32 BOOT right as each golden ring closes to sound crisp Tekiah shofar calls!",
+        "competitiveRuleKids": "Shofar Rhythm Challenge: Nail all 10 golden shofar rings cleanly as fast as possible for top Shanah Tovah points!",
+        "esp32CompetitiveRuleKids": "ESP32 Shofar Blast: Precision ESP32 BOOT calls score +30 Sweet Year Bonus points per ring!",
+        "collaborativeRuleKids": "Share sweet apples and honey together and sound a joyful shofar fanfare for a fresh start!"
       }
     ],
-    "tryItYourself": "Dip crisp sweet apple slices and round raisin bread into golden honey while wishing loved ones 'Shanah Tovah U'Metukah' (a good and sweet new year), and take a quiet walk near flowing water to reflect on fresh beginnings."
+    "tryItYourself": "Dip crisp sweet apple slices and round raisin bread into golden honey while wishing loved ones 'Shanah Tovah U'Metukah' (a good and sweet new year), and take a quiet walk near flowing water to reflect on fresh beginnings.",
+    "aboutCountryKids": "Rosh Hashanah—literally 'Head of the Year'—is the Jewish New Year, following the Hebrew lunisolar calendar on the first two days of the month of Tishrei (October 1–3, 2027, welcoming the Hebrew year 5788!). Rather than a wild countdown party, it's a meaningful two-day holiday focused on fresh starts, making things right with people, and hoping for a sweet year ahead.\n\nThat's why families dip crisp apple slices and round braided challah bread (round to symbolize the endless cycle of the year!) into golden honey, wishing each other 'Shanah Tovah U'Metukah' ('A good and sweet year!'). Tables also feature symbolic foods called simanim, like pomegranates—hoping your good deeds multiply like its hundreds of seeds! In synagogue, everyone listens to 100 echoing blasts of the shofar (an ancient ram's horn) as a spiritual wake-up call, and visits a river or lake for Tashlich—symbolically tossing away last year's mistakes into the water.",
+    "tryItYourselfKids": "Dip crisp apple slices into golden honey while wishing everyone 'Shanah Tovah U'Metukah!', and take a short walk near a creek, lake, or fountain to think about one fresh habit you want to build this year."
   }
 ]

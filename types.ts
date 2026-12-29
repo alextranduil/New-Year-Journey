@@ -99,11 +99,16 @@ export interface TraditionItem {
   title: string;
   icon: string;
   description: string;
+  descriptionKids?: string;
   esp32Description: string;
+  esp32DescriptionKids?: string;
   mechanic: TraditionMechanic;
   competitiveRule: string;
+  competitiveRuleKids?: string;
   esp32CompetitiveRule: string;
+  esp32CompetitiveRuleKids?: string;
   collaborativeRule: string;
+  collaborativeRuleKids?: string;
   blessingTemplate: string;
 }
 
@@ -112,6 +117,7 @@ export interface RegionalFestivalItem {
   region: string;
   timing: string;
   customs: string;
+  customsKids?: string;
 }
 
 export interface CountryTradition {
@@ -125,7 +131,9 @@ export interface CountryTradition {
   lng: number;
   celebrationDate: string;
   aboutCountry: string;
+  aboutCountryKids?: string;
   tryItYourself: string;
+  tryItYourselfKids?: string;
   regionalFestivals?: RegionalFestivalItem[];
   traditions: TraditionItem[];
 }

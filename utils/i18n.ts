@@ -133,6 +133,10 @@ export interface UiStrings {
   settingsTitle: string;
   languageLabel: string;
   themeLabel: string;
+  kidsModeTitle: string;
+  kidsModeOnDesc: string;
+  kidsModeOffDesc: string;
+  kidsModeBadge: string;
   showTryItTitle: string;
   showTryItDesc: string;
   hardwareLabel: string;
@@ -286,6 +290,10 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     settingsTitle: 'Game Settings',
     languageLabel: 'Language',
     themeLabel: 'Appearance',
+    kidsModeTitle: 'Kids & Teens Mode (Ages 11–14)',
+    kidsModeOnDesc: 'ON — Engaging explanations, fun facts & clear term breakdowns.',
+    kidsModeOffDesc: 'OFF — Full encyclopedia-style cultural details.',
+    kidsModeBadge: 'Kids & Teens Guide',
     showTryItTitle: 'Show "Try It Yourself" Tips',
     showTryItDesc: 'Display real-life DIY celebration ideas on each country page.',
     hardwareLabel: 'Controls Hardware',
@@ -436,6 +444,10 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     settingsTitle: 'Настройки игры',
     languageLabel: 'Язык',
     themeLabel: 'Тема оформления',
+    kidsModeTitle: 'Режим для подростков (11–14 лет)',
+    kidsModeOnDesc: 'ВКЛ — Живые истории, интересные факты и понятные объяснения терминов.',
+    kidsModeOffDesc: 'ВЫКЛ — Полные энциклопедические тексты.',
+    kidsModeBadge: 'Гид для подростков',
     showTryItTitle: 'Показывать «Попробуйте сами»',
     showTryItDesc: 'Отображать советы, как повторить традицию в реальной жизни.',
     hardwareLabel: 'Управление (камера / ESP32)',

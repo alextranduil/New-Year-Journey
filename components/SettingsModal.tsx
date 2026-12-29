@@ -6,6 +6,7 @@ import {
 } from '../types';
 import { UI_STRINGS } from '../utils/i18n';
 import {
+  BookOpen,
   Camera,
   Cpu,
   Globe2,
@@ -25,6 +26,7 @@ interface SettingsModalProps {
   onClose: () => void;
   theme: ThemeMode;
   lang: LanguageCode;
+  kidsMode: boolean;
   allowReplay: boolean;
   showTryItYourself: boolean;
   hardwareMode: InputHardwareMode;
@@ -32,6 +34,7 @@ interface SettingsModalProps {
   canReset?: boolean;
   onToggleTheme: () => void;
   onChangeLang: (lang: LanguageCode) => void;
+  onToggleKidsMode: () => void;
   onToggleAllowReplay: () => void;
   onToggleShowTryItYourself: () => void;
   onChangeHardwareMode: (mode: InputHardwareMode) => void;
@@ -44,6 +47,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose,
   theme,
   lang,
+  kidsMode,
   allowReplay,
   showTryItYourself,
   hardwareMode,
@@ -51,6 +55,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   canReset = false,
   onToggleTheme,
   onChangeLang,
+  onToggleKidsMode,
   onToggleAllowReplay,
   onToggleShowTryItYourself,
   onChangeHardwareMode,
@@ -194,7 +199,51 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
-          {/* 3. Allow Replay Completed Countries */}
+          {/* 3. Kids & Teens Mode (Ages 11-14 — ON by default) */}
+          <div className={rowClass}>
+            <div className="flex items-start gap-3 min-w-0">
+              <BookOpen
+                size={18}
+                className={`mt-0.5 shrink-0 ${
+                  kidsMode
+                    ? isLight
+                      ? 'text-emerald-600'
+                      : 'text-emerald-400'
+                    : 'text-slate-400'
+                }`}
+              />
+              <div className="min-w-0">
+                <div className="text-sm font-bold">{t.kidsModeTitle}</div>
+                <div
+                  className={`text-xs mt-0.5 leading-snug ${
+                    isLight ? 'text-slate-600' : 'text-slate-400'
+                  }`}
+                >
+                  {kidsMode ? t.kidsModeOnDesc : t.kidsModeOffDesc}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onToggleKidsMode}
+              className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${
+                kidsMode
+                  ? 'bg-emerald-500'
+                  : isLight
+                  ? 'bg-slate-300'
+                  : 'bg-slate-700'
+              }`}
+              aria-label={t.kidsModeTitle}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                  kidsMode ? 'translate-x-6' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* 4. Allow Replay Completed Countries */}
           <div className={rowClass}>
             <div className="flex items-start gap-3 min-w-0">
               {allowReplay ? (

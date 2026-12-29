@@ -49,6 +49,7 @@ interface TraditionSessionProps {
   tradition: TraditionItem;
   players: PlayerProfile[];
   playMode: PlayMode;
+  kidsMode: boolean;
   hardwareMode: InputHardwareMode;
   arBgEnabled: boolean;
   onOpenSettings: () => void;
@@ -63,6 +64,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
   tradition,
   players,
   playMode,
+  kidsMode,
   hardwareMode,
   arBgEnabled,
   onOpenSettings,
@@ -482,8 +484,10 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
             ) : (
               <p className="text-slate-300 text-sm mb-4 max-w-xl">
                 {hardwareMode === 'camera_esp32'
-                  ? tradition.esp32Description || tradition.description
-                  : tradition.description}
+                  ? (kidsMode && tradition.esp32DescriptionKids) ||
+                    tradition.esp32Description ||
+                    tradition.description
+                  : (kidsMode && tradition.descriptionKids) || tradition.description}
               </p>
             )}
 

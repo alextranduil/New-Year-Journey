@@ -45,6 +45,7 @@ interface WorldGlobeProps {
   theme: ThemeMode;
   lang: LanguageCode;
   playMode: PlayMode;
+  kidsMode: boolean;
   allowReplay: boolean;
   showTryItYourself: boolean;
   hardwareMode: InputHardwareMode;
@@ -137,6 +138,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   theme,
   lang,
   playMode,
+  kidsMode,
   allowReplay,
   showTryItYourself,
   hardwareMode,
@@ -1384,22 +1386,38 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                         : 'bg-slate-900/80 border-sky-500/25'
                     }`}
                   >
-                    <h3
-                      className={`text-xs md:text-sm uppercase tracking-widest font-bold mb-4 flex items-center gap-2 ${
-                        isLight ? 'text-sky-700' : 'text-sky-400'
-                      }`}
-                    >
-                      <BookOpen size={17} />
-                      <span>
-                        {t.howPeopleCelebrate} {selectedCountry.name}
-                      </span>
-                    </h3>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                      <h3
+                        className={`text-xs md:text-sm uppercase tracking-widest font-bold flex items-center gap-2 ${
+                          isLight ? 'text-sky-700' : 'text-sky-400'
+                        }`}
+                      >
+                        <BookOpen size={17} />
+                        <span>
+                          {t.howPeopleCelebrate} {selectedCountry.name}
+                        </span>
+                      </h3>
+                      {kidsMode && (
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                            isLight
+                              ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                              : 'bg-emerald-950/70 border-emerald-500/40 text-emerald-300'
+                          }`}
+                        >
+                          ✨ {t.kidsModeBadge}
+                        </span>
+                      )}
+                    </div>
                     <div
                       className={`space-y-4 text-base md:text-lg leading-relaxed ${
                         isLight ? 'text-slate-800' : 'text-slate-100'
                       }`}
                     >
-                      {selectedCountry.aboutCountry
+                      {(kidsMode && selectedCountry.aboutCountryKids
+                        ? selectedCountry.aboutCountryKids
+                        : selectedCountry.aboutCountry
+                      )
                         .split(/\n\n+/)
                         .filter((para) => para.trim().length > 0)
                         .map((para, idx) => (
@@ -1436,7 +1454,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                                   : 'bg-slate-950/70 border-slate-800'
                               }`}
                             >
-                              <div className="flex flex-wrap items-baseline justify-between gap-1 mb-1">
+                              <div className="flex flex-wrap items-baseline justify-between gap-1 mb-0.5">
                                 <span
                                   className={`font-bold text-sm ${
                                     isLight ? 'text-slate-900' : 'text-amber-300'
@@ -1452,12 +1470,21 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                                   {rf.region}
                                 </span>
                               </div>
+                              {rf.timing && (
+                                <div
+                                  className={`text-[11px] font-mono mb-1.5 ${
+                                    isLight ? 'text-amber-700' : 'text-amber-400/90'
+                                  }`}
+                                >
+                                  {rf.timing}
+                                </div>
+                              )}
                               <p
                                 className={`text-xs leading-relaxed ${
                                   isLight ? 'text-slate-700' : 'text-slate-300'
                                 }`}
                               >
-                                {rf.details}
+                                {kidsMode && rf.customsKids ? rf.customsKids : rf.customs}
                               </p>
                             </div>
                           ))}
@@ -1487,7 +1514,9 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                           isLight ? 'text-amber-950' : 'text-amber-100'
                         }`}
                       >
-                        {selectedCountry.tryItYourself}
+                        {kidsMode && selectedCountry.tryItYourselfKids
+                          ? selectedCountry.tryItYourselfKids
+                          : selectedCountry.tryItYourself}
                       </p>
                     </div>
                   )}
@@ -1677,8 +1706,11 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                         }`}
                       >
                         {hardwareMode === 'camera_esp32'
-                          ? activeTradition.esp32Description || activeTradition.description
-                          : activeTradition.description}
+                          ? (kidsMode && activeTradition.esp32DescriptionKids) ||
+                            activeTradition.esp32Description ||
+                            activeTradition.description
+                          : (kidsMode && activeTradition.descriptionKids) ||
+                            activeTradition.description}
                       </p>
                     </div>
 
@@ -1721,10 +1753,14 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                       </div>
                       <p className="text-base md:text-xl leading-relaxed opacity-95">
                         {playMode === 'collaborative'
-                          ? activeTradition.collaborativeRule
+                          ? (kidsMode && activeTradition.collaborativeRuleKids) ||
+                            activeTradition.collaborativeRule
                           : hardwareMode === 'camera_esp32'
-                          ? activeTradition.esp32CompetitiveRule || activeTradition.competitiveRule
-                          : activeTradition.competitiveRule}
+                          ? (kidsMode && activeTradition.esp32CompetitiveRuleKids) ||
+                            activeTradition.esp32CompetitiveRule ||
+                            activeTradition.competitiveRule
+                          : (kidsMode && activeTradition.competitiveRuleKids) ||
+                            activeTradition.competitiveRule}
                       </p>
                     </div>
                   </div>
@@ -1797,6 +1833,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           tradition={activeSession.tradition}
           players={players}
           playMode={playMode}
+          kidsMode={kidsMode}
           hardwareMode={hardwareMode}
           arBgEnabled={arBgEnabled}
           onOpenSettings={onOpenSettings}

@@ -21,6 +21,7 @@ const WORLD_STATE_KEY = 'nyj_world_state_v2';
 const THEME_STORAGE_KEY = 'nyj_theme_v1';
 const LANG_STORAGE_KEY = 'nyj_lang_v1';
 const SHOW_TRY_IT_KEY = 'nyj_show_try_it_v1';
+const KIDS_MODE_KEY = 'nyj_kids_mode_v1';
 const HARDWARE_MODE_KEY = 'nyj_hardware_mode_v1';
 const AR_BG_STORAGE_KEY = 'nyj_ar_bg_v1';
 
@@ -70,6 +71,15 @@ const loadShowTryIt = (): boolean => {
   }
 };
 
+const loadKidsMode = (): boolean => {
+  try {
+    // Kids & Teens (11–14) mode ON by default
+    return localStorage.getItem(KIDS_MODE_KEY) !== '0';
+  } catch {
+    return true;
+  }
+};
+
 const loadHardwareMode = (): InputHardwareMode => {
   try {
     return localStorage.getItem(HARDWARE_MODE_KEY) === 'camera_esp32'
@@ -93,6 +103,7 @@ const App: React.FC = () => {
 
   const [theme, setTheme] = useState<ThemeMode>(loadSavedTheme);
   const [lang, setLang] = useState<LanguageCode>(loadSavedLang);
+  const [kidsMode, setKidsMode] = useState<boolean>(loadKidsMode);
   const [showTryItYourself, setShowTryItYourself] = useState<boolean>(loadShowTryIt);
   const [hardwareMode, setHardwareMode] = useState<InputHardwareMode>(loadHardwareMode);
   const [arBgEnabled, setArBgEnabled] = useState<boolean>(loadArBgEnabled);
@@ -145,6 +156,15 @@ const App: React.FC = () => {
       // ignore
     }
   }, [lang]);
+
+  // Persist global Kids & Teens Mode
+  useEffect(() => {
+    try {
+      localStorage.setItem(KIDS_MODE_KEY, kidsMode ? '1' : '0');
+    } catch {
+      // ignore
+    }
+  }, [kidsMode]);
 
   // Persist global Try It Yourself visibility
   useEffect(() => {
@@ -291,6 +311,7 @@ const App: React.FC = () => {
           theme={theme}
           lang={lang}
           playMode={playMode}
+          kidsMode={kidsMode}
           allowReplay={allowReplay}
           showTryItYourself={showTryItYourself}
           hardwareMode={hardwareMode}
@@ -321,6 +342,7 @@ const App: React.FC = () => {
         onClose={() => setSettingsOpen(false)}
         theme={theme}
         lang={lang}
+        kidsMode={kidsMode}
         allowReplay={allowReplay}
         showTryItYourself={showTryItYourself}
         hardwareMode={hardwareMode}
@@ -328,6 +350,7 @@ const App: React.FC = () => {
         canReset={players.length > 0 || completedCountryIds.length > 0}
         onToggleTheme={toggleTheme}
         onChangeLang={setLang}
+        onToggleKidsMode={() => setKidsMode((prev) => !prev)}
         onToggleAllowReplay={() => setAllowReplay((prev) => !prev)}
         onToggleShowTryItYourself={() => setShowTryItYourself((prev) => !prev)}
         onChangeHardwareMode={setHardwareMode}
