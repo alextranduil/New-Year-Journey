@@ -1,7 +1,9 @@
 import React from 'react';
 import { BespokeTraditionProps } from './types';
 import SpainPuertaDelSol from './SpainPuertaDelSol';
-import ScotlandHogmanay from './ScotlandHogmanay';
+import ScotlandTidyRoom3D from './ScotlandTidyRoom3D';
+import ScotlandMidnightDoors from './ScotlandMidnightDoors';
+import ScotlandGiftBasket from './ScotlandGiftBasket';
 import DenmarkNytarsaften from './DenmarkNytarsaften';
 import GermanyWachsgiessen from './GermanyWachsgiessen';
 import ItalySanSilvestro from './ItalySanSilvestro';
@@ -13,8 +15,9 @@ import NetherlandsOudEnNieuw from './NetherlandsOudEnNieuw';
 
 export const BESPOKE_EUROPE_TRADITIONS: Record<string, React.FC<BespokeTraditionProps>> = {
   spain_twelve_grapes: SpainPuertaDelSol,
-  scotland_first_footing: ScotlandHogmanay,
-  scotland_redding_sweep: ScotlandHogmanay,
+  scotland_redding_sweep: ScotlandTidyRoom3D,
+  scotland_midnight_door: ScotlandMidnightDoors,
+  scotland_first_footing: ScotlandGiftBasket,
   denmark_chair_jump: DenmarkNytarsaften,
   denmark_lucky_plates: DenmarkNytarsaften,
   germany_wax_shadows: GermanyWachsgiessen,
