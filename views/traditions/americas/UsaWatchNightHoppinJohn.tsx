@@ -1,226 +1,201 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { GestureType } from '../../../types';
 import { BespokeTraditionProps } from '../europe/types';
-import { playChime, playFireworkBoom } from '../../../services/soundService';
-import Button from '../../../components/Button';
+import { playChime, playScoreDing } from '../../../services/soundService';
+import ZoomToEatEngine, { ZoomEatTheme } from '../ZoomToEatEngine';
 
-const PLATE_ITEMS = [
-  { id: 'peas', icon: '🫘', en: 'Black-Eyed Peas (Coins)', ru: 'Черноглазый горох (монеты)' },
-  { id: 'greens', icon: '🥬', en: 'Collard Greens (Folded Bills)', ru: 'Тушёная зелень (купюры)' },
-  { id: 'cornbread', icon: '🌽', en: 'Golden Cornbread (Gold)', ru: 'Кукурузный хлеб (золото)' },
-];
+const HOPPIN_JOHN_THEME: ZoomEatTheme = {
+  dishType: 'platter_items',
+  dishNameEn: "Hoppin' John, Collard Greens & Cornbread",
+  dishNameRu: 'Хоппин Джон, зелень и кукурузный хлеб',
+  pieceLabelEn: "plate of Hoppin' John",
+  pieceLabelRu: 'тарелку Хоппин Джон',
+  pieceEmoji: '🍲',
+  treasureEmoji: '🪙',
+  treasureNameEn: 'Lucky Silver Dime',
+  treasureNameRu: 'Счастливый серебряный дайм',
+  fortuneEn:
+    "🪙 Happy New Year! {player} uncovered the lucky silver dime beneath their Hoppin' John—and Skippin' Jenny is saved safely for January 2!",
+  fortuneRu:
+    '🪙 С Новым годом! {player} нашёл(шла) счастливый серебряный дайм под тарелкой Хоппин Джон — а порция «Скиппин Дженни» уже ждёт 2 января!',
+  bgGradient: 'bg-gradient-to-b from-[#17120c] via-[#2b1f12] to-[#0f0c08]',
+  platterBg: 'radial-gradient(circle, #713f12 0%, #422006 100%)',
+  accentHex: '#facc15',
+  bitesToFinish: 4,
+};
 
-const UsaWatchNightHoppinJohn: React.FC<BespokeTraditionProps> = ({
-  players,
-  playMode,
-  arBgEnabled,
-  lang,
-  onComplete,
-}) => {
+const UsaWatchNightHoppinJohn: React.FC<BespokeTraditionProps> = (props) => {
+  const { allowPointerKeyboard, arBgEnabled, lang, isPaused, detectedInputRef } = props;
   const isRu = lang === 'ru';
-  const activePlayers = players.length > 0 ? players : [{ id: 0, name: isRu ? 'Путешественник 1' : 'Traveler 1', totalScore: 0, locationScores: {} }];
 
-  const [step, setStep] = useState<'WATCH_NIGHT' | 'HOPPIN_JOHN'>('WATCH_NIGHT');
-  const [candlesLit, setCandlesLit] = useState<number[]>([]);
-  const [gratitude, setGratitude] = useState('');
-  const [servedItems, setServedItems] = useState<string[]>([]);
-  const [claimedBowls, setClaimedBowls] = useState<Record<number, number>>({});
-  const [revealed, setRevealed] = useState(false);
+  // Act 1: Reserve one covered serving for "Skippin' Jenny" (Jan 2) before digging in!
+  // Act 2: ZoomToEatEngine for N plates of Hoppin' John (at least 4), hiding 1 lucky silver dime!
+  const [act, setAct] = useState<'SKIPPIN_JENNY' | 'EAT'>('SKIPPIN_JENNY');
+  const [holdingDish, setHoldingDish] = useState(false);
+  const [dishPos, setDishPos] = useState({ x: 30, y: 58 });
+  const [cursorUI, setCursorUI] = useState({ x: 0.5, y: 0.5, grabbing: false, visible: false });
 
-  const bowlCount = Math.max(4, activePlayers.length + 1);
-  const pennyBowl = useMemo(() => Math.floor(Math.random() * bowlCount), [bowlCount]);
+  const holdingRef = useRef(holdingDish);
+  const isPausedRef = useRef(isPaused);
+  const allowPtrRef = useRef(allowPointerKeyboard);
+  const mouseRef = useRef({ x: 0.5, y: 0.5, down: false, active: false });
 
-  const currentChooserIdx = Object.keys(claimedBowls).length;
-  const currentChooser = activePlayers[currentChooserIdx];
-
-  const handleFinish = () => {
-    playFireworkBoom();
-    const winnerEntry = Object.entries(claimedBowls).find(([, b]) => b === pennyBowl);
-    const winner = activePlayers.find((p) => p.id === Number(winnerEntry?.[0]));
-    if (playMode === 'collaborative') {
-      onComplete(
-        undefined,
-        winner
-          ? isRu
-            ? `🕯️🪙 Свечи Ночи бдения зажжены, а ${winner.name} нашёл(шла) счастливый пенни в Hoppin' John — благодарности и достатка!`
-            : `🕯️🪙 Watch Night candles lit, and ${winner.name} found the lucky penny in the Hoppin' John pot—gratitude & prosperity!`
-          : isRu
-          ? `🕯️ Свечи Ночи бдения зажжены и тарелка Hoppin' John разделена — счастливого Нового года!`
-          : `🕯️ Watch Night candles lit and Hoppin' John shared—Happy New Year!`
-      );
-    } else {
-      onComplete(
-        activePlayers.map((p) => ({
-          id: p.id,
-          name: p.name,
-          score: claimedBowls[p.id] === pennyBowl ? 150 : 95,
-        }))
-      );
+  useEffect(() => { holdingRef.current = holdingDish; }, [holdingDish]);
+  useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
+  useEffect(() => {
+    allowPtrRef.current = allowPointerKeyboard;
+    if (!allowPointerKeyboard) {
+      mouseRef.current.active = false;
+      mouseRef.current.down = false;
     }
-  };
+  }, [allowPointerKeyboard]);
+
+  useEffect(() => {
+    if (act !== 'SKIPPIN_JENNY') return;
+    let raf = 0;
+    let smoothX = 0.5;
+    let smoothY = 0.5;
+    let hoverStart = 0;
+    let lastSync = 0;
+
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (isPausedRef.current) return;
+
+      const inp = detectedInputRef.current;
+      const allowPtr = allowPtrRef.current;
+      let rawX = allowPtr ? mouseRef.current.x : smoothX;
+      let rawY = allowPtr ? mouseRef.current.y : smoothY;
+      let grabbing = allowPtr ? mouseRef.current.down : false;
+      let visible = allowPtr ? mouseRef.current.active : false;
+
+      if (inp?.landmarks?.[0]?.[9]) {
+        const lm = inp.landmarks[0];
+        rawX = 1 - lm[9].x;
+        rawY = lm[9].y;
+        const pinch = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
+        grabbing = inp.gestures?.[0] === GestureType.CLOSED_FIST || pinch < 0.08;
+        visible = true;
+      }
+
+      smoothX += (rawX - smoothX) * 0.38;
+      smoothY += (rawY - smoothY) * 0.38;
+      const px = Math.max(16, Math.min(84, smoothX * 100));
+      const py = Math.max(24, Math.min(80, smoothY * 100));
+
+      if (visible) {
+        if (!holdingRef.current) {
+          if (Math.hypot(px - 30, py - 58) < 14) {
+            if (hoverStart === 0) hoverStart = now;
+            if (grabbing || now - hoverStart > 450) {
+              hoverStart = 0;
+              holdingRef.current = true;
+              setHoldingDish(true);
+              playChime(2);
+            }
+          } else {
+            hoverStart = 0;
+          }
+        } else {
+          setDishPos({ x: px, y: py });
+          // Drop into the chilled "Skippin' Jenny (Jan 2)" shelf at (70%, 58%)
+          if (Math.hypot(px - 70, py - 58) < 14) {
+            playScoreDing();
+            playChime(4);
+            setAct('EAT');
+          }
+        }
+      }
+
+      if (now - lastSync > 45) {
+        lastSync = now;
+        setCursorUI({ x: smoothX, y: smoothY, grabbing, visible });
+      }
+    };
+
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [act, detectedInputRef]);
+
+  if (act === 'EAT') {
+    return <ZoomToEatEngine {...props} themeConfig={HOPPIN_JOHN_THEME} />;
+  }
 
   return (
     <div
-      className={`w-full h-full flex flex-col items-center justify-center p-4 pt-20 overflow-y-auto ${
-        arBgEnabled ? 'bg-slate-950/65 backdrop-blur-[2px]' : 'bg-gradient-to-b from-[#0b132b] via-[#1c2541] to-[#0b132b]'
-      } text-white`}
+      className={`relative w-full h-full overflow-hidden select-none text-white ${
+        arBgEnabled ? 'bg-slate-950/45' : 'bg-gradient-to-b from-[#17120c] via-[#2b1f12] to-[#0f0c08]'
+      }`}
+      onPointerMove={(e) => {
+        if (!allowPointerKeyboard) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        mouseRef.current.x = (e.clientX - rect.left) / rect.width;
+        mouseRef.current.y = (e.clientY - rect.top) / rect.height;
+        mouseRef.current.active = true;
+      }}
+      onPointerDown={() => {
+        if (!allowPointerKeyboard) return;
+        mouseRef.current.down = true;
+      }}
+      onPointerUp={() => {
+        if (!allowPointerKeyboard) return;
+        mouseRef.current.down = false;
+      }}
     >
-      <div className="max-w-3xl w-full bg-slate-900/92 border border-amber-400/40 rounded-3xl p-6 md:p-8 shadow-2xl space-y-5">
-        <div className="border-b border-slate-800 pb-3">
-          <div className="text-xs font-mono uppercase tracking-widest text-sky-400">
-            🇺🇸 {isRu ? 'США · Ночь бдения (1862) и Hoppin’ John' : 'United States · Watch Night (1862) & Hoppin’ John'}
+      {/* Top Banner */}
+      <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-2xl text-center">
+        <div className="bg-slate-950/88 backdrop-blur-md border border-amber-400/55 rounded-2xl px-5 py-2.5 shadow-2xl">
+          <div className="text-[11px] font-mono uppercase tracking-widest text-amber-300">
+            🇺🇸 {isRu ? 'США · Традиция «Скиппин Дженни» (Шаг 1 из 2)' : "United States · Save Skippin' Jenny for Jan 2 (Step 1 of 2)"}
           </div>
-          <h2 className="text-2xl md:text-3xl font-christmas gold-text">
-            {step === 'WATCH_NIGHT'
-              ? isRu
-                ? '1. Ночь бдения («Канун Свободы»)'
-                : '1. Watch Night (“Freedom’s Eve”)'
-              : isRu
-              ? '2. Новогодняя тарелка Hoppin’ John и монетка'
-              : '2. Southern Hoppin’ John & Hidden Pot Penny'}
-          </h2>
+          <div className="text-sm sm:text-base font-bold text-white mt-0.5">
+            {isRu
+              ? 'Перед праздничным обедом возьмите накрытую порцию слева рукой (✊ или удерживайте) и поставьте её на полку «2 января» справа!'
+              : "Before the feast, grab the covered serving on the left (✊ or hover) and place it in the “Jan 2 Skippin' Jenny” box on the right!"}
+          </div>
         </div>
-
-        {step === 'WATCH_NIGHT' ? (
-          <div className="space-y-4 text-center">
-            <p className="text-sm text-slate-200 max-w-xl mx-auto leading-relaxed">
-              {isRu
-                ? '31 декабря 1862 года люди бодрствовали при свечах до полуночи, ожидая наступления свободы 1 января 1863 года. Зажгите свечу за каждого участника и запишите одно слово благодарности или надежды:'
-                : 'On December 31, 1862, communities stayed awake by candlelight awaiting midnight—when the Emancipation Proclamation took effect on January 1, 1863. Light a candle for each person and share a word of gratitude:'}
-            </p>
-            <div className="flex flex-wrap justify-center gap-3">
-              {activePlayers.map((p) => {
-                const lit = candlesLit.includes(p.id);
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      if (lit) return;
-                      playChime(2);
-                      setCandlesLit((prev) => [...prev, p.id]);
-                    }}
-                    className={`px-4 py-3 rounded-2xl border transition-all flex items-center gap-2 ${
-                      lit
-                        ? 'bg-amber-500/20 border-amber-400 text-amber-100'
-                        : 'bg-slate-950/80 border-slate-700 text-slate-300 hover:border-amber-400'
-                    }`}
-                  >
-                    <span className="text-2xl">{lit ? '🕯️' : '▫️'}</span>
-                    <span className="font-bold text-sm">{p.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <input
-              type="text"
-              value={gratitude}
-              onChange={(e) => setGratitude(e.target.value)}
-              placeholder={isRu ? 'За что вы благодарны в уходящем году?' : 'One thing you are grateful for from this past year…'}
-              className="max-w-md w-full mx-auto block bg-slate-950 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-amber-400"
-            />
-            {candlesLit.length === activePlayers.length && (
-              <Button
-                onClick={() => {
-                  playChime(3);
-                  setStep('HOPPIN_JOHN');
-                }}
-                className="text-lg px-9 py-3.5"
-              >
-                🌅 {isRu ? 'Полночь! К тарелке Hoppin’ John →' : 'Midnight! Continue to Hoppin’ John →'}
-              </Button>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-2.5">
-              {PLATE_ITEMS.map((item) => {
-                const done = servedItems.includes(item.id);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      if (done) return;
-                      playChime(1);
-                      setServedItems((prev) => [...prev, item.id]);
-                    }}
-                    className={`p-3 rounded-xl border text-center ${
-                      done ? 'bg-emerald-950/60 border-emerald-400 text-emerald-100' : 'bg-slate-950 border-slate-700 text-slate-300'
-                    }`}
-                  >
-                    <div className="text-2xl">{item.icon}</div>
-                    <div className="text-[11px] font-bold mt-1">{isRu ? item.ru : item.en}</div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {servedItems.length === PLATE_ITEMS.length && (
-              <div className="space-y-4 text-center pt-1">
-                <div className="text-sm font-bold text-amber-300">
-                  {currentChooser
-                    ? isRu
-                      ? `${currentChooser.name}, выберите свою миску из кастрюли Hoppin’ John!`
-                      : `${currentChooser.name}, scoop your bowl from the Hoppin’ John pot!`
-                    : isRu
-                    ? 'Все разобрали миски! Проверьте, у кого счастливый пенни (и оставьте 3 горошины на удачу!):'
-                    : 'All bowls served! Reveal who got the hidden penny (and leave 3 lucky peas on the plate!):'}
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {Array.from({ length: bowlCount }, (_, idx) => {
-                    const ownerEntry = Object.entries(claimedBowls).find(([, b]) => b === idx);
-                    const owner = activePlayers.find((p) => p.id === Number(ownerEntry?.[0]));
-                    const isPenny = revealed && idx === pennyBowl;
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        disabled={Boolean(owner) || !currentChooser}
-                        onClick={() => {
-                          if (!currentChooser) return;
-                          playChime(2);
-                          setClaimedBowls((prev) => ({ ...prev, [currentChooser.id]: idx }));
-                        }}
-                        className={`p-4 rounded-2xl border transition-all ${
-                          isPenny
-                            ? 'bg-amber-500/30 border-amber-300 scale-105'
-                            : owner
-                            ? 'bg-slate-800 border-sky-400/60'
-                            : 'bg-slate-950 border-slate-700 hover:border-amber-400'
-                        }`}
-                      >
-                        <div className="text-3xl">{isPenny ? '🪙' : '🥘'}</div>
-                        <div className="text-xs font-bold mt-1">
-                          {owner ? owner.name : isRu ? `Миска #${idx + 1}` : `Bowl #${idx + 1}`}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {!currentChooser && !revealed && (
-                  <Button
-                    onClick={() => {
-                      playFireworkBoom();
-                      setRevealed(true);
-                    }}
-                    className="text-lg px-9 py-3.5"
-                  >
-                    🪙 {isRu ? 'Открыть, у кого счастливый пенни!' : 'Reveal the Hidden Lucky Penny!'}
-                  </Button>
-                )}
-
-                {revealed && (
-                  <Button onClick={handleFinish} className="text-lg px-10 py-3.5">
-                    {isRu ? 'Завершить традицию →' : 'Complete Tradition →'}
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-        )}
       </div>
+
+      {/* Left: Covered Hoppin' John Dish */}
+      <div
+        className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 z-30 flex flex-col items-center transition-transform ${
+          holdingDish ? 'scale-115' : ''
+        }`}
+        style={{ left: `${dishPos.x}%`, top: `${dishPos.y}%` }}
+      >
+        <div className="w-36 h-36 rounded-full bg-gradient-to-b from-amber-500 to-amber-800 border-4 border-amber-200 shadow-2xl flex flex-col items-center justify-center">
+          <span className="text-6xl">🍲</span>
+        </div>
+        <span className="mt-2 px-3 py-0.5 rounded-full bg-slate-950/85 border border-amber-400/50 text-xs font-bold text-amber-200">
+          {isRu ? 'Порция на 2 января' : "Skippin' Jenny Serving"}
+        </span>
+      </div>
+
+      {/* Right: Chilled Jan 2 Shelf */}
+      <div className="absolute left-[70%] top-[58%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+        <div className="w-44 h-44 rounded-3xl bg-sky-950/80 border-4 border-dashed border-sky-300 shadow-[0_0_35px_rgba(56,189,248,0.4)] flex flex-col items-center justify-center text-center p-3">
+          <div className="text-5xl">❄️📅</div>
+          <div className="text-xs font-black text-sky-200 mt-2">
+            {isRu ? 'СКИППИН ДЖЕННИ · 2 ЯНВАРЯ' : "SKIPPIN' JENNY · JAN 2"}
+          </div>
+        </div>
+      </div>
+
+      {/* Live Hand Cursor */}
+      {cursorUI.visible && (
+        <div
+          className="fixed z-40 pointer-events-none -translate-x-1/2 -translate-y-1/2"
+          style={{ left: `${cursorUI.x * 100}%`, top: `${cursorUI.y * 100}%` }}
+        >
+          <div
+            className={`w-12 h-12 rounded-full border-2 flex items-center justify-center text-2xl shadow-lg ${
+              cursorUI.grabbing ? 'bg-amber-400/45 border-amber-300 scale-90' : 'bg-sky-400/25 border-white'
+            }`}
+          >
+            {cursorUI.grabbing ? '✊' : '✋'}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

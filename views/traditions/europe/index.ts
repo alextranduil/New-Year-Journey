@@ -5,6 +5,7 @@ import ScotlandTidyRoom3D from './ScotlandTidyRoom3D';
 import ScotlandMidnightDoors from './ScotlandMidnightDoors';
 import ScotlandGiftBasket from './ScotlandGiftBasket';
 import DenmarkNytarsaften from './DenmarkNytarsaften';
+import GermanyBerliner from './GermanyBerliner';
 import GermanyWachsgiessen from './GermanyWachsgiessen';
 import ItalySanSilvestro from './ItalySanSilvestro';
 import GreeceVasilopita from './GreeceVasilopita';
@@ -21,6 +22,7 @@ export const BESPOKE_EUROPE_TRADITIONS: Record<string, React.FC<BespokeTradition
   scotland_first_footing: ScotlandGiftBasket,
   denmark_chair_jump: DenmarkNytarsaften,
   denmark_lucky_plates: DenmarkNytarsaften,
+  germany_berliner_prank: GermanyBerliner,
   germany_wax_shadows: GermanyWachsgiessen,
   italy_twelve_lentils: ItalySanSilvestro,
   greece_vasilopita: GreeceVasilopita,
