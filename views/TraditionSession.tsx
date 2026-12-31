@@ -66,7 +66,12 @@ interface TraditionSessionProps {
   onOpenSettings: () => void;
   theme: ThemeMode;
   lang: LanguageCode;
-  onFinish: (results?: PlayerResult[], blessingText?: string) => void;
+  onFinish: (
+    results?: PlayerResult[],
+    blessingText?: string,
+    winnerNames?: string[],
+    winnerSummary?: string
+  ) => void;
   onExit: () => void;
 }
 
@@ -438,31 +443,52 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
           </button>
 
           {phase === 'PLAYING' || phase === 'PAUSED' ? (
-            <button
-              type="button"
-              onClick={() => setPhase((p) => (p === 'PLAYING' ? 'PAUSED' : 'PLAYING'))}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-bold text-xs border shadow transition-colors ${
-                phase === 'PAUSED'
-                  ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-emerald-300'
-                  : 'bg-amber-500/90 hover:bg-amber-400 text-slate-950 border-amber-300'
-              }`}
-              title={
-                lang === 'ru'
-                  ? 'Пауза — остановить игру, чтобы сменить игрока перед камерой'
-                  : 'Pause — stop game so another player can step in front of the camera'
-              }
-            >
-              {phase === 'PAUSED' ? <Play size={14} /> : <Pause size={14} />}
-              <span>
-                {phase === 'PAUSED'
-                  ? lang === 'ru'
-                    ? 'Продолжить'
-                    : 'Resume'
-                  : lang === 'ru'
-                  ? 'Пауза'
-                  : 'Pause'}
-              </span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  const names = activePlayers.map((p) => p.name).join(' & ');
+                  const blessing = tradition.blessingTemplate.replace('{player}', names);
+                  playChime(3);
+                  onFinish(undefined, blessing);
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 font-bold text-xs shadow transition-colors"
+                title={
+                  lang === 'ru'
+                    ? 'Завершить традицию сейчас'
+                    : 'End this tradition right now'
+                }
+              >
+                <CheckCircle2 size={14} />
+                <span>{lang === 'ru' ? 'Завершить' : 'End'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPhase((p) => (p === 'PLAYING' ? 'PAUSED' : 'PLAYING'))}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-bold text-xs border shadow transition-colors ${
+                  phase === 'PAUSED'
+                    ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-emerald-300'
+                    : 'bg-amber-500/90 hover:bg-amber-400 text-slate-950 border-amber-300'
+                }`}
+                title={
+                  lang === 'ru'
+                    ? 'Пауза — остановить игру, чтобы сменить игрока перед камерой'
+                    : 'Pause — stop game so another player can step in front of the camera'
+                }
+              >
+                {phase === 'PAUSED' ? <Play size={14} /> : <Pause size={14} />}
+                <span>
+                  {phase === 'PAUSED'
+                    ? lang === 'ru'
+                      ? 'Продолжить'
+                      : 'Resume'
+                    : lang === 'ru'
+                    ? 'Пауза'
+                    : 'Pause'}
+                </span>
+              </button>
+            </>
           ) : null}
 
           <button
@@ -593,7 +619,9 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
                 lang={lang}
                 isPaused={phase === 'PAUSED'}
                 detectedInputRef={detectedRef}
-                onComplete={(results, blessing) => onFinish(results, blessing)}
+                onComplete={(results, blessing, winnerNames, winnerSummary) =>
+                  onFinish(results, blessing, winnerNames, winnerSummary)
+                }
               />
             </div>
             {!arBgEnabled && (

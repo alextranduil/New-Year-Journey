@@ -54,6 +54,7 @@ interface WorldGlobeProps {
   arBgEnabled: boolean;
   completedCountryIds: string[];
   completedTraditionIds: string[];
+  traditionWinnersCount?: number;
   players: PlayerProfile[];
   onChangeMode: (mode: PlayMode) => void;
   onToggleAllowReplay: () => void;
@@ -64,7 +65,9 @@ interface WorldGlobeProps {
     country: CountryTradition,
     tradition: TraditionItem,
     results?: PlayerResult[],
-    blessingText?: string
+    blessingText?: string,
+    winnerNames?: string[],
+    winnerSummary?: string
   ) => void;
 }
 
@@ -148,6 +151,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   arBgEnabled,
   completedCountryIds,
   completedTraditionIds,
+  traditionWinnersCount = 0,
   players,
   onChangeMode,
   onToggleAllowReplay,
@@ -824,7 +828,12 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
     setActiveSession({ country, tradition });
   };
 
-  const handleSessionFinished = (results?: PlayerResult[], blessingText?: string) => {
+  const handleSessionFinished = (
+    results?: PlayerResult[],
+    blessingText?: string,
+    winnerNames?: string[],
+    winnerSummary?: string
+  ) => {
     if (!activeSession) return;
     const { country, tradition } = activeSession;
     setActiveSession(null);
@@ -833,7 +842,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
     const nextUnfinished =
       country.traditions.find((t) => !nextDoneSet.has(t.id)) || null;
 
-    onCompleteTradition(country, tradition, results, blessingText);
+    onCompleteTradition(country, tradition, results, blessingText, winnerNames, winnerSummary);
 
     if (playMode !== 'collaborative') {
       if (nextUnfinished) {
@@ -926,16 +935,17 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             </span>
           </button>
 
-          {/* Leaderboard — Shown in Competitive & Team Co-op Modes */}
-          {playMode !== 'collaborative' && (
-            <button
-              onClick={onOpenLeaderboard}
-              className="flex items-center gap-1.5 bg-amber-600 hover:bg-amber-500 text-white px-3.5 py-2 rounded-full border border-amber-400/80 shadow-lg text-xs font-bold transition-all"
-            >
-              <Trophy size={14} />
-              <span>{t.leaderboardBtn}</span>
-            </button>
-          )}
+          {/* Winners / Champions Board (Tracks who won each Country & Tradition — NO points!) */}
+          <button
+            onClick={onOpenLeaderboard}
+            className="flex items-center gap-1.5 bg-amber-600 hover:bg-amber-500 text-white px-3.5 py-2 rounded-full border border-amber-400/80 shadow-lg text-xs font-bold transition-all"
+          >
+            <Trophy size={14} />
+            <span>
+              {lang === 'ru' ? 'Победители' : 'Winners'}
+              {traditionWinnersCount > 0 ? ` (${traditionWinnersCount})` : ''}
+            </span>
+          </button>
 
           {/* Passport Drawer Toggle */}
           <button

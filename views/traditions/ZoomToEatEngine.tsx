@@ -381,7 +381,10 @@ const ZoomToEatEngine: React.FC<ZoomToEatEngineProps> = ({
       '{player}',
       treasureWinner
     );
-    onComplete(undefined, blessing);
+    const summary = isRu
+      ? `Найдено: ${themeConfig.treasureNameRu}`
+      : `Found: ${themeConfig.treasureNameEn}`;
+    onComplete(undefined, blessing, [treasureWinner], summary);
   };
 
   const [cCrust, cBody, cLight] = themeConfig.cakeColors || ['#c2410c', '#f59e0b', '#fde68a'];

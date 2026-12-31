@@ -12,6 +12,8 @@ interface RubySeed {
   rot: number;
 }
 
+const RIGHT_FOOT_PAD = { x: 64, y: 65, radius: 11 };
+
 const GreecePodariko: React.FC<BespokeTraditionProps> = ({
   players,
   allowPointerKeyboard,
@@ -34,12 +36,20 @@ const GreecePodariko: React.FC<BespokeTraditionProps> = ({
   const [pomPos, setPomPos] = useState({ x: 50, y: 36 });
   const [seeds, setSeeds] = useState<RubySeed[]>([]);
   const [rightFootPct, setRightFootPct] = useState(0);
+  const [readyForStep, setReadyForStep] = useState(false);
   const [cursorUI, setCursorUI] = useState({ x: 0.5, y: 0.5, grabbing: false, visible: false });
 
   const stageRef = useRef(stage);
   const isPausedRef = useRef(isPaused);
   const allowPtrRef = useRef(allowPointerKeyboard);
   const mouseRef = useRef({ x: 0.5, y: 0.5, down: false, active: false });
+
+  // Prevent immediate trigger right after smash!
+  const smashAtMsRef = useRef(0);
+  const handLeftPadAfterSmashRef = useRef(false);
+  const baseRightAnkleYRef = useRef<number | null>(null);
+  const baseRightKneeYRef = useRef<number | null>(null);
+  const baseRightAnkleXRef = useRef<number | null>(null);
 
   useEffect(() => { stageRef.current = stage; }, [stage]);
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
@@ -57,20 +67,27 @@ const GreecePodariko: React.FC<BespokeTraditionProps> = ({
     const count = 28 + Math.floor(Math.random() * 14);
     const burst: RubySeed[] = Array.from({ length: count }, (_, i) => {
       const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
-      const dist = 5 + Math.random() * 24;
+      const dist = 5 + Math.random() * 22;
       return {
         id: i,
         x: Math.max(20, Math.min(80, cx + Math.cos(ang) * dist)),
-        y: Math.max(52, Math.min(84, cy + Math.sin(ang) * dist * 0.55)),
+        y: Math.max(54, Math.min(84, cy + Math.sin(ang) * dist * 0.5)),
         size: 10 + Math.random() * 8,
         rot: Math.random() * 360,
       };
     });
+    smashAtMsRef.current = performance.now();
+    handLeftPadAfterSmashRef.current = false;
+    baseRightAnkleYRef.current = null;
+    baseRightKneeYRef.current = null;
+    baseRightAnkleXRef.current = null;
+    setReadyForStep(false);
+    setRightFootPct(0);
     setSeeds(burst);
     setStage('RIGHT_FOOT');
   };
 
-  // Camera Hand (Grab -> Smash Down onto Stone Doorstep) + Right-Side Step Threshold
+  // Camera Hand (Grab -> Smash Down onto Stone Doorstep) + Intentional Right-Leg Lift / Right Foot Marker Step
   useEffect(() => {
     let raf = 0;
     let smoothX = 0.5;
@@ -133,28 +150,61 @@ const GreecePodariko: React.FC<BespokeTraditionProps> = ({
           triggerSmash(clampedX, 68);
         }
       } else if (stageRef.current === 'RIGHT_FOOT') {
-        // Detect right-side foot/body/hand crossing the glowing "Right Foot First" threshold pad (right half of doorway!)
+        const elapsedSinceSmash = now - smashAtMsRef.current;
         const pose = inp?.poses?.[0];
-        const poseRightCross = Boolean(
-          pose &&
-            ((pose[28] && 1 - pose[28].x > 0.52) ||
-              (pose[12] && 1 - pose[12].x > 0.54) ||
-              (pose[16] && 1 - pose[16].x > 0.56))
-        );
-        const handOverRightPad = visible && px >= 48 && px <= 78 && py >= 46 && py <= 82;
 
-        if (handOverRightPad || poseRightCross) {
-          rightHoldMs += dt * 1000;
-          const pct = Math.min(100, (rightHoldMs / 900) * 100);
-          if (now - lastSync > 40) setRightFootPct(pct);
-          if (pct >= 100) {
-            playChime(4);
-            playFireworkBoom();
-            setStage('DONE');
+        // During the first 1.5s after smashing, let everyone admire the shattered ruby seeds & capture standing pose baseline!
+        if (elapsedSinceSmash < 1500) {
+          if (pose) {
+            if (pose[28] && baseRightAnkleYRef.current === null) {
+              baseRightAnkleYRef.current = pose[28].y;
+              baseRightAnkleXRef.current = 1 - pose[28].x;
+            }
+            if (pose[26] && baseRightKneeYRef.current === null) {
+              baseRightKneeYRef.current = pose[26].y;
+            }
           }
+          rightHoldMs = 0;
         } else {
-          rightHoldMs = Math.max(0, rightHoldMs - dt * 600);
-          if (now - lastSync > 50) setRightFootPct(Math.min(100, (rightHoldMs / 900) * 100));
+          if (!readyForStep) setReadyForStep(true);
+
+          // Check real intentional right-leg lift / step forward using MediaPipe pose knees & ankles (relative to baseline!)
+          let intentionalRightLeg = false;
+          if (pose) {
+            const rAnkle = pose[28];
+            const rKnee = pose[26];
+            if (rAnkle && baseRightAnkleYRef.current !== null && baseRightAnkleXRef.current !== null) {
+              const liftedAnkle = baseRightAnkleYRef.current - rAnkle.y > 0.055;
+              const steppedRight = Math.abs(1 - rAnkle.x - baseRightAnkleXRef.current) > 0.095;
+              if (liftedAnkle || steppedRight) intentionalRightLeg = true;
+            }
+            if (rKnee && baseRightKneeYRef.current !== null) {
+              const liftedKnee = baseRightKneeYRef.current - rKnee.y > 0.055;
+              if (liftedKnee) intentionalRightLeg = true;
+            }
+          }
+
+          // Or deliberate fresh camera-hand reach into the dedicated Right Foot marker (must first be clear of pad once!)
+          const distToPad = Math.hypot(px - RIGHT_FOOT_PAD.x, py - RIGHT_FOOT_PAD.y);
+          if (!visible || distToPad > RIGHT_FOOT_PAD.radius + 4) {
+            handLeftPadAfterSmashRef.current = true;
+          }
+          const intentionalHandReach =
+            visible && handLeftPadAfterSmashRef.current && distToPad < RIGHT_FOOT_PAD.radius;
+
+          if (intentionalRightLeg || intentionalHandReach) {
+            rightHoldMs += dt * 1000;
+            const pct = Math.min(100, (rightHoldMs / 950) * 100);
+            if (now - lastSync > 40) setRightFootPct(pct);
+            if (pct >= 100) {
+              playChime(4);
+              playFireworkBoom();
+              setStage('DONE');
+            }
+          } else {
+            rightHoldMs = Math.max(0, rightHoldMs - dt * 650);
+            if (now - lastSync > 50) setRightFootPct(Math.min(100, (rightHoldMs / 950) * 100));
+          }
         }
       }
 
@@ -166,7 +216,7 @@ const GreecePodariko: React.FC<BespokeTraditionProps> = ({
 
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [detectedInputRef]);
+  }, [detectedInputRef, readyForStep]);
 
   const handleFinish = () => {
     const names = activePlayers.map((p) => p.name).join(' & ');
@@ -215,9 +265,13 @@ const GreecePodariko: React.FC<BespokeTraditionProps> = ({
                 ? '2. Резко опустите руку вниз, чтобы разбить гранат о каменный порог!'
                 : '2. Swing your hand downward onto the stone doorstep to smash it open!')}
             {stage === 'RIGHT_FOOT' &&
-              (isRu
-                ? `3. Рассыпалось ${seeds.length} рубиновых зёрен! Теперь шагните (или протяните правую руку) на светящийся след ПРАВОЙ ноги у входа!`
-                : `3. ${seeds.length} ruby seeds scattered! Now step (or reach right) onto the glowing RIGHT FOOT marker to enter! (${Math.round(rightFootPct)}%)`)}
+              (readyForStep
+                ? isRu
+                  ? `3. Рассыпалось ${seeds.length} рубиновых зёрен! Поднимите ПРАВУЮ ногу для шага (или удержите руку на метке справа)! (${Math.round(rightFootPct)}%)`
+                  : `3. ${seeds.length} ruby seeds burst out! Lift your RIGHT leg to step across (or hold hand on the Right Foot marker)! (${Math.round(rightFootPct)}%)`
+                : isRu
+                ? `💥 Гранат разбит — рассыпалось ${seeds.length} рубиновых зёрен удачи! Готовьтесь к шагу правой ногой...`
+                : `💥 Pomegranate smashed — ${seeds.length} ruby lucky seeds! Get ready to step in with your right foot...`)}
             {stage === 'DONE' &&
               (isRu
                 ? '✨ Με το δεξί! Дом наполнен светом и новогодней удачей!'
@@ -250,6 +304,9 @@ const GreecePodariko: React.FC<BespokeTraditionProps> = ({
               <div className="text-6xl drop-shadow">🏡✨</div>
               <div className="font-christmas text-3xl font-bold mt-2">
                 {isRu ? 'Добро пожаловать!' : 'Kali Chronia!'}
+              </div>
+              <div className="mt-2 px-3 py-1 rounded-full bg-rose-900/85 text-rose-100 text-xs font-bold">
+                ❤️ {isRu ? `${seeds.length} зёрен удачи!` : `${seeds.length} lucky seeds!`}
               </div>
             </div>
           )}
@@ -299,8 +356,8 @@ const GreecePodariko: React.FC<BespokeTraditionProps> = ({
         />
       ))}
 
-      {/* Glowing RIGHT FOOT FIRST Marker (Stage 3) */}
-      {stage === 'RIGHT_FOOT' && (
+      {/* Glowing RIGHT FOOT FIRST Marker (Stage 3 — appears cleanly after the 1.5s post-smash pause) */}
+      {stage === 'RIGHT_FOOT' && readyForStep && (
         <div
           onClick={() => {
             if (!allowPointerKeyboard) return;
@@ -308,9 +365,10 @@ const GreecePodariko: React.FC<BespokeTraditionProps> = ({
             playFireworkBoom();
             setStage('DONE');
           }}
-          className={`absolute left-[60%] top-[64%] -translate-x-1/2 -translate-y-1/2 z-30 w-36 h-36 rounded-full border-4 border-amber-300 bg-amber-500/25 backdrop-blur-sm flex flex-col items-center justify-center text-center shadow-[0_0_35px_rgba(251,191,36,0.8)] ${
+          className={`absolute -translate-x-1/2 -translate-y-1/2 z-30 w-36 h-36 rounded-full border-4 border-amber-300 bg-amber-500/25 backdrop-blur-sm flex flex-col items-center justify-center text-center shadow-[0_0_35px_rgba(251,191,36,0.8)] animate-fade-in-up ${
             allowPointerKeyboard ? 'cursor-pointer' : ''
           }`}
+          style={{ left: `${RIGHT_FOOT_PAD.x}%`, top: `${RIGHT_FOOT_PAD.y}%` }}
         >
           <div className="text-5xl">🦶</div>
           <div className="text-xs font-black text-amber-200 mt-1">
@@ -343,7 +401,7 @@ const GreecePodariko: React.FC<BespokeTraditionProps> = ({
         </div>
       )}
 
-      {/* Celebration Modal */}
+      {/* Celebration Modal (ONLY shown after intentional Right Foot Step!) */}
       {stage === 'DONE' && (
         <div className="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in-up">
           <div className="max-w-md w-full bg-gradient-to-b from-slate-900 to-rose-950/90 border-2 border-amber-400 rounded-3xl p-7 text-center shadow-2xl space-y-4">
@@ -353,8 +411,8 @@ const GreecePodariko: React.FC<BespokeTraditionProps> = ({
             </h3>
             <p className="text-sm text-amber-100 leading-relaxed">
               {isRu
-                ? `На пороге рассыпалось ${seeds.length} рубиновых зёрен граната — чем больше зёрен, тем больше счастья, здоровья и изобилия в Новом году!`
-                : `${seeds.length} ruby pomegranate seeds scattered across the doorstep—bringing a year overflowing with good fortune, health, and abundance!`}
+                ? `На пороге рассыпалось ${seeds.length} рубиновых зёрен граната, и вы вошли в дом с правой ноги — пусть Новый год принесёт счастье, здоровье и изобилие!`
+                : `${seeds.length} ruby pomegranate seeds scattered across the doorstep and you stepped in right foot first—bringing a year of fortune, health, and abundance!`}
             </p>
             <Button onClick={handleFinish} className="w-full text-lg py-3.5">
               {isRu ? 'Завершить традицию →' : 'Complete Tradition →'}

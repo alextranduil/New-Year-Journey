@@ -11,8 +11,6 @@ interface GrainDot {
   rot: number;
 }
 
-const THROWS_GOAL = 5;
-
 const UkraineShchedryi: React.FC<BespokeTraditionProps> = ({
   players,
   allowPointerKeyboard,
@@ -31,18 +29,24 @@ const UkraineShchedryi: React.FC<BespokeTraditionProps> = ({
     [players, isRu]
   );
 
-  const [throwsDone, setThrowsDone] = useState(0);
+  // Exact 1 grain handful per player in the game!
+  const totalTurns = activePlayers.length;
+
+  const [turnIdx, setTurnIdx] = useState(0);
   const [hasGrainInHand, setHasGrainInHand] = useState(false);
   const [grains, setGrains] = useState<GrainDot[]>([]);
+  const [blessedNames, setBlessedNames] = useState<string[]>([]);
   const [cursorUI, setCursorUI] = useState({ x: 0.5, y: 0.5, grabbing: false, visible: false });
 
-  const throwsRef = useRef(throwsDone);
+  const turnIdxRef = useRef(turnIdx);
+  const totalTurnsRef = useRef(totalTurns);
   const hasGrainRef = useRef(hasGrainInHand);
   const isPausedRef = useRef(isPaused);
   const allowPtrRef = useRef(allowPointerKeyboard);
   const mouseRef = useRef({ x: 0.5, y: 0.5, down: false, active: false });
 
-  useEffect(() => { throwsRef.current = throwsDone; }, [throwsDone]);
+  useEffect(() => { turnIdxRef.current = turnIdx; }, [turnIdx]);
+  useEffect(() => { totalTurnsRef.current = totalTurns; }, [totalTurns]);
   useEffect(() => { hasGrainRef.current = hasGrainInHand; }, [hasGrainInHand]);
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
   useEffect(() => {
@@ -53,25 +57,42 @@ const UkraineShchedryi: React.FC<BespokeTraditionProps> = ({
     }
   }, [allowPointerKeyboard]);
 
-  const done = throwsDone >= THROWS_GOAL;
+  const done = turnIdx >= totalTurns;
+  const currentPlayer = activePlayers[Math.min(turnIdx, totalTurns - 1)] || activePlayers[0];
 
   const scatterHandful = (cx: number, cy: number) => {
+    if (turnIdxRef.current >= totalTurnsRef.current) return;
     hasGrainRef.current = false;
     setHasGrainInHand(false);
     playScoreDing();
 
-    const batch: GrainDot[] = Array.from({ length: 14 }, (_, i) => ({
-      id: Date.now() + i,
+    const p = activePlayers[turnIdxRef.current];
+    if (p) setBlessedNames((prev) => [...prev, p.name]);
+
+    const batch: GrainDot[] = Array.from({ length: 16 }, (_, i) => ({
+      id: Date.now() + i + Math.random(),
       x: Math.max(38, Math.min(82, cx + (Math.random() - 0.5) * 26)),
       y: Math.max(54, Math.min(82, cy + (Math.random() - 0.5) * 18)),
       rot: Math.random() * 180,
     }));
     setGrains((prev) => [...prev, ...batch]);
 
-    const next = throwsRef.current + 1;
-    throwsRef.current = next;
-    setThrowsDone(next);
-    if (next >= THROWS_GOAL) {
+    const next = turnIdxRef.current + 1;
+    turnIdxRef.current = next;
+    setTurnIdx(next);
+    if (next >= totalTurnsRef.current) {
+      playFireworkBoom();
+    }
+  };
+
+  const skipCurrentPlayer = () => {
+    if (turnIdxRef.current >= totalTurnsRef.current) return;
+    hasGrainRef.current = false;
+    setHasGrainInHand(false);
+    const next = turnIdxRef.current + 1;
+    turnIdxRef.current = next;
+    setTurnIdx(next);
+    if (next >= totalTurnsRef.current) {
       playFireworkBoom();
     }
   };
@@ -86,7 +107,7 @@ const UkraineShchedryi: React.FC<BespokeTraditionProps> = ({
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      if (isPausedRef.current || throwsRef.current >= THROWS_GOAL) return;
+      if (isPausedRef.current || turnIdxRef.current >= totalTurnsRef.current) return;
 
       const inp = detectedInputRef.current;
       const allowPtr = allowPtrRef.current;
@@ -126,7 +147,7 @@ const UkraineShchedryi: React.FC<BespokeTraditionProps> = ({
             hoverStart = 0;
           }
         } else {
-          // Sweep open hand (or brisk side-to-side motion) across the glowing doorway threshold (42..80%, 42..78%)!
+          // Sweep open hand (or brisk side-to-side motion) across the glowing doorway threshold (44..82%, 40..80%)!
           if (px > 44 && px < 82 && py > 40 && py < 80 && (!grabbing || sweepSpeed > 0.025)) {
             scatterHandful(px, 68);
           }
@@ -144,7 +165,7 @@ const UkraineShchedryi: React.FC<BespokeTraditionProps> = ({
   }, [detectedInputRef]);
 
   const handleFinish = () => {
-    const names = activePlayers.map((p) => p.name).join(' & ');
+    const names = (blessedNames.length > 0 ? blessedNames : activePlayers.map((p) => p.name)).join(' & ');
     onComplete(
       undefined,
       isRu
@@ -175,20 +196,43 @@ const UkraineShchedryi: React.FC<BespokeTraditionProps> = ({
       }}
     >
       {/* Top Banner */}
-      <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-2xl text-center">
+      <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-2xl text-center space-y-1.5">
         <div className="bg-slate-950/88 backdrop-blur-md border border-yellow-400/55 rounded-2xl px-5 py-2.5 shadow-2xl">
           <div className="text-[11px] font-mono uppercase tracking-widest text-yellow-300">
-            🇺🇦 {isRu ? `Украина · Утреннее засевание (${throwsDone}/${THROWS_GOAL})` : `Ukraine · Morning Zasivannia Grain Blessing (${throwsDone}/${THROWS_GOAL})`}
+            🇺🇦{' '}
+            {isRu
+              ? `Украина · Утреннее засевание (${Math.min(turnIdx, totalTurns)}/${totalTurns})`
+              : `Ukraine · Morning Zasivannia (${Math.min(turnIdx, totalTurns)}/${totalTurns})`}
           </div>
           <div className="text-sm sm:text-base font-bold text-white mt-0.5">
-            {hasGrainInHand
-              ? isRu
-                ? 'Широким движением раскройте ладонь ✋ над деревянным порогом справа, чтобы рассыпать золотое зерно!'
-                : 'Sweep your open palm ✋ across the wooden doorway threshold on the right to scatter golden wheat!'
-              : isRu
-              ? 'Зачерпните горсть золотой пшеницы из льняного мешка слева рукой (✊ или удерживайте)!'
-              : 'Scoop a handful of golden wheat from the woven linen sack on the left (✊ fist or hover)!'}
+            {!done &&
+              (hasGrainInHand
+                ? isRu
+                  ? `${currentPlayer.name}: произнесите пожелание вслух и раскройте ладонь ✋ над порогом справа!`
+                  : `${currentPlayer.name}: speak a New Year wish aloud & sweep your open palm ✋ across the doorway!`
+                : isRu
+                ? `Ход ${currentPlayer.name}: зачерпните свою горсть зерна из льняного мешка слева!`
+                : `${currentPlayer.name}'s turn: scoop your handful of golden wheat from the linen sack on the left!`)}
+            {done && (isRu ? '🌾 Сію, вію, посіваю!' : '🌾 Siiusya-rodisya!')}
           </div>
+        </div>
+
+        {/* Per-player handful tracker */}
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
+          {activePlayers.map((p, idx) => (
+            <span
+              key={p.id}
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                idx < turnIdx
+                  ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200'
+                  : idx === turnIdx
+                  ? 'bg-yellow-400/25 border-yellow-300 text-yellow-100 animate-pulse'
+                  : 'bg-slate-900/75 border-slate-700 text-slate-400'
+              }`}
+            >
+              {idx < turnIdx ? '✅' : '🌾'} {p.name}
+            </span>
+          ))}
         </div>
       </div>
 
@@ -197,7 +241,7 @@ const UkraineShchedryi: React.FC<BespokeTraditionProps> = ({
         <div className="w-36 h-40 rounded-3xl bg-gradient-to-b from-amber-700 via-amber-800 to-amber-950 border-4 border-yellow-400/80 shadow-2xl flex flex-col items-center justify-center">
           <div className="text-6xl">🌾</div>
           <div className="text-xs font-black text-yellow-200 mt-1">
-            {isRu ? 'Мешок зерна' : 'Grain Sack'}
+            {isRu ? `Осталось горстей: ${Math.max(0, totalTurns - turnIdx)}` : `Handfuls left: ${Math.max(0, totalTurns - turnIdx)}`}
           </div>
         </div>
       </div>
@@ -219,6 +263,19 @@ const UkraineShchedryi: React.FC<BespokeTraditionProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Skip Player Button */}
+      {!done && (
+        <div className="fixed bottom-4 left-4 z-40">
+          <button
+            type="button"
+            onClick={skipCurrentPlayer}
+            className="px-3.5 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-600 text-xs font-bold text-slate-200 shadow-lg"
+          >
+            ⏭ {isRu ? `Пропустить (${currentPlayer.name})` : `Skip (${currentPlayer.name})`}
+          </button>
+        </div>
+      )}
 
       {/* Shimmering Scattered Golden Grains */}
       {grains.map((g) => (
@@ -261,8 +318,8 @@ const UkraineShchedryi: React.FC<BespokeTraditionProps> = ({
             </h3>
             <p className="text-sm text-amber-100 leading-relaxed">
               {isRu
-                ? 'Порог усыпан золотым зерном пшеницы — пусть весь новый год принесёт мир, согласие и богатый урожай!'
-                : 'Your doorway gleams with scattered golden wheat—blessing the home with peace, health, and a bountiful harvest!'}
+                ? 'Каждый участник посеял свою горсть золотого зерна с добрым пожеланием — пусть весь новый год принесёт мир, согласие и богатый урожай!'
+                : 'Every traveler scattered their own handful of golden wheat with a blessing—may the new year bring peace, health, and a bountiful harvest!'}
             </p>
             <Button onClick={handleFinish} className="w-full text-lg py-3.5">
               {isRu ? 'Завершить традицию →' : 'Complete Tradition →'}

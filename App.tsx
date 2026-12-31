@@ -9,6 +9,7 @@ import {
   PlayerResult,
   ThemeMode,
   TraditionItem,
+  TraditionWinnerRecord,
 } from './types';
 import Welcome from './views/Welcome';
 import WorldGlobe from './views/WorldGlobe';
@@ -32,6 +33,7 @@ interface SavedWorldState {
   allowReplay: boolean;
   completedCountryIds: string[];
   completedTraditionIds: string[];
+  traditionWinners?: TraditionWinnerRecord[];
   players: PlayerProfile[];
 }
 
@@ -130,13 +132,13 @@ const App: React.FC = () => {
   const [completedTraditionIds, setCompletedTraditionIds] = useState<string[]>(
     saved?.completedTraditionIds || []
   );
+  const [traditionWinners, setTraditionWinners] = useState<TraditionWinnerRecord[]>(
+    saved?.traditionWinners || []
+  );
   const [players, setPlayers] = useState<PlayerProfile[]>(saved?.players || []);
 
   const [appState, setAppState] = useState<AppState>(() => {
     if (!saved) return AppState.WELCOME;
-    if (saved.appState === AppState.LEADERBOARD && saved.playMode === 'collaborative') {
-      return AppState.MAP;
-    }
     if (
       (saved.appState === AppState.MAP || saved.appState === AppState.LEADERBOARD) &&
       !saved.players?.length
@@ -225,13 +227,14 @@ const App: React.FC = () => {
         allowReplay,
         completedCountryIds,
         completedTraditionIds,
+        traditionWinners,
         players,
       };
       localStorage.setItem(WORLD_STATE_KEY, JSON.stringify(toSave));
     } catch {
       // ignore
     }
-  }, [appState, playMode, allowReplay, completedCountryIds, completedTraditionIds, players]);
+  }, [appState, playMode, allowReplay, completedCountryIds, completedTraditionIds, traditionWinners, players]);
 
   const handleStart = () => {
     if (players.length > 0) {
@@ -256,7 +259,10 @@ const App: React.FC = () => {
   const handleCompleteTradition = (
     country: CountryTradition,
     tradition: TraditionItem,
-    results?: PlayerResult[]
+    results?: PlayerResult[],
+    _blessingText?: string,
+    winnerNames?: string[],
+    winnerSummary?: string
   ) => {
     setCompletedTraditionIds((prev) => {
       const nextTraditions = prev.includes(tradition.id) ? prev : [...prev, tradition.id];
@@ -270,6 +276,23 @@ const App: React.FC = () => {
       }
       return nextTraditions;
     });
+
+    if (winnerNames && winnerNames.length > 0) {
+      setTraditionWinners((prev) => {
+        const filtered = prev.filter((w) => w.traditionId !== tradition.id);
+        return [
+          ...filtered,
+          {
+            countryId: country.id,
+            countryName: country.name,
+            traditionId: tradition.id,
+            traditionTitle: tradition.title,
+            winners: winnerNames,
+            summary: winnerSummary,
+          },
+        ];
+      });
+    }
 
     if (playMode !== 'collaborative' && results) {
       setPlayers((prevPlayers) =>
@@ -294,6 +317,7 @@ const App: React.FC = () => {
     setPlayers([]);
     setCompletedCountryIds([]);
     setCompletedTraditionIds([]);
+    setTraditionWinners([]);
     setAppState(AppState.WELCOME);
   };
 
@@ -338,6 +362,7 @@ const App: React.FC = () => {
           arBgEnabled={arBgEnabled}
           completedCountryIds={completedCountryIds}
           completedTraditionIds={completedTraditionIds}
+          traditionWinnersCount={traditionWinners.length}
           players={players}
           onChangeMode={handleChangeMode}
           onToggleAllowReplay={() => setAllowReplay((prev) => !prev)}
@@ -348,11 +373,12 @@ const App: React.FC = () => {
         />
       )}
 
-      {appState === AppState.LEADERBOARD && playMode !== 'collaborative' && (
+      {appState === AppState.LEADERBOARD && (
         <Leaderboard
           theme={theme}
           lang={lang}
           players={players}
+          traditionWinners={traditionWinners}
           onClose={() => setAppState(AppState.MAP)}
         />
       )}

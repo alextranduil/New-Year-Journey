@@ -13,10 +13,17 @@ const FLOWERS = [
 ];
 
 const BLESS_TARGETS = [
-  { id: 'health', icon: '❤️', en: 'Health & Strength', ru: 'Здоровье и сила', x: 28, y: 58 },
-  { id: 'joy', icon: '☀️', en: 'Joy & Laughter', ru: 'Радость и смех', x: 50, y: 50 },
-  { id: 'wisdom', icon: '🌟', en: 'Bright Year', ru: 'Светлый год', x: 72, y: 58 },
+  { id: 'health', icon: '❤️', en: 'Health & Strength', ru: 'Здоровье и сила', x: 26, y: 56 },
+  { id: 'joy', icon: '☀️', en: 'Joy & Laughter', ru: 'Радость и смех', x: 50, y: 48 },
+  { id: 'wisdom', icon: '🌟', en: 'Bright Year', ru: 'Светлый год', x: 74, y: 56 },
 ];
+
+interface SparkleBurst {
+  id: number;
+  x: number;
+  y: number;
+  icon: string;
+}
 
 const RomaniaSorcova: React.FC<BespokeTraditionProps> = ({
   players,
@@ -36,26 +43,27 @@ const RomaniaSorcova: React.FC<BespokeTraditionProps> = ({
     [players, isRu]
   );
 
-  // Stage 1: Attach 5 colorful paper flowers onto the winter fruit-tree twig -> Stage 2: Gently wave Sorcova over 3 family blessing medallions!
-  const [stage, setStage] = useState<'CRAFT' | 'BLESS' | 'DONE'>('CRAFT');
+  // Stage 1: Craft the Sorcova wand with 5 flowers -> Stage 2: Open Blessing Mode (NEVER auto-closes! Everyone takes turns wishing blessings until End Tradition is clicked!)
+  const [stage, setStage] = useState<'CRAFT' | 'BLESS_OPEN'>('CRAFT');
   const [attached, setAttached] = useState<string[]>([]);
   const [heldId, setHeldId] = useState<string | null>(null);
   const [heldPos, setHeldPos] = useState({ x: 50, y: 50 });
-  const [blessed, setBlessed] = useState<string[]>([]);
+  const [blessingCount, setBlessingCount] = useState(0);
+  const [sparkles, setSparkles] = useState<SparkleBurst[]>([]);
+  const [activeEmblem, setActiveEmblem] = useState<string | null>(null);
   const [cursorUI, setCursorUI] = useState({ x: 0.5, y: 0.5, grabbing: false, visible: false });
 
   const stageRef = useRef(stage);
   const attachedRef = useRef(attached);
   const heldRef = useRef(heldId);
-  const blessedRef = useRef(blessed);
   const isPausedRef = useRef(isPaused);
   const allowPtrRef = useRef(allowPointerKeyboard);
   const mouseRef = useRef({ x: 0.5, y: 0.5, down: false, active: false });
+  const lastWaveMsRef = useRef(0);
 
   useEffect(() => { stageRef.current = stage; }, [stage]);
   useEffect(() => { attachedRef.current = attached; }, [attached]);
   useEffect(() => { heldRef.current = heldId; }, [heldId]);
-  useEffect(() => { blessedRef.current = blessed; }, [blessed]);
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
   useEffect(() => {
     allowPtrRef.current = allowPointerKeyboard;
@@ -64,6 +72,22 @@ const RomaniaSorcova: React.FC<BespokeTraditionProps> = ({
       mouseRef.current.down = false;
     }
   }, [allowPointerKeyboard]);
+
+  const spawnSparkles = (x: number, y: number, emblemId?: string) => {
+    const icons = ['✨', '🌸', '🌺', '🌼', '💛', '🌟'];
+    const batch: SparkleBurst[] = Array.from({ length: 5 }, (_, i) => ({
+      id: Date.now() + i + Math.random(),
+      x: Math.max(12, Math.min(88, x + (Math.random() - 0.5) * 16)),
+      y: Math.max(22, Math.min(82, y + (Math.random() - 0.5) * 14)),
+      icon: icons[Math.floor(Math.random() * icons.length)],
+    }));
+    setSparkles((prev) => [...prev.slice(-18), ...batch]);
+    setBlessingCount((c) => c + 1);
+    if (emblemId) {
+      setActiveEmblem(emblemId);
+      window.setTimeout(() => setActiveEmblem((cur) => (cur === emblemId ? null : cur)), 650);
+    }
+  };
 
   useEffect(() => {
     let raf = 0;
@@ -75,7 +99,7 @@ const RomaniaSorcova: React.FC<BespokeTraditionProps> = ({
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      if (isPausedRef.current || stageRef.current === 'DONE') return;
+      if (isPausedRef.current) return;
 
       const inp = detectedInputRef.current;
       const allowPtr = allowPtrRef.current;
@@ -127,24 +151,18 @@ const RomaniaSorcova: React.FC<BespokeTraditionProps> = ({
             setHeldId(null);
             playScoreDing();
             if (next.length >= FLOWERS.length) {
-              playChime(4);
-              setStage('BLESS');
+              playFireworkBoom();
+              setStage('BLESS_OPEN');
             }
           }
         }
-      } else if (visible && stageRef.current === 'BLESS') {
-        const hit = BLESS_TARGETS.find(
-          (t) => !blessedRef.current.includes(t.id) && Math.hypot(px - t.x, py - t.y) < 13
-        );
-        if (hit && (verticalWave > 0.012 || grabbing)) {
-          const next = [...blessedRef.current, hit.id];
-          blessedRef.current = next;
-          setBlessed(next);
-          playScoreDing();
-          if (next.length >= BLESS_TARGETS.length) {
-            playFireworkBoom();
-            setStage('DONE');
-          }
+      } else if (visible && stageRef.current === 'BLESS_OPEN') {
+        // Open blessing stage: NEVER auto-finishes! Waving the wand anywhere chimes & bursts petals!
+        if (verticalWave > 0.018 && now - lastWaveMsRef.current > 420) {
+          lastWaveMsRef.current = now;
+          const hitEmblem = BLESS_TARGETS.find((t) => Math.hypot(px - t.x, py - t.y) < 14);
+          playChime(hitEmblem ? 3 : 2);
+          spawnSparkles(px, py, hitEmblem?.id);
         }
       }
 
@@ -196,15 +214,13 @@ const RomaniaSorcova: React.FC<BespokeTraditionProps> = ({
             🇷🇴 {isRu ? 'Румыния · Цветочная веточка Соркова' : 'Romania · Craft & Bless with the Sorcova Wand'}
           </div>
           <div className="text-sm sm:text-base font-bold text-white mt-0.5">
-            {stage === 'CRAFT' &&
-              (isRu
+            {stage === 'CRAFT'
+              ? isRu
                 ? `1. Украсьте зимнюю веточку в центре всеми 5 бумажными цветами и лентами! (${attached.length}/5)`
-                : `1. Attach all 5 colorful paper blossoms & ribbons onto the winter twig in the center! (${attached.length}/5)`)}
-            {stage === 'BLESS' &&
-              (isRu
-                ? `2. Помашите готовой Сорковой вверх-вниз над каждым символом пожелания! (${blessed.length}/3)`
-                : `2. Gently wave your finished Sorcova wand up & down over each blessing emblem! (${blessed.length}/3)`)}
-            {stage === 'DONE' && (isRu ? '💐 Sorcova, vesela!' : '💐 Sorcova, vesela!')}
+                : `1. Attach all 5 colorful paper blossoms & ribbons onto the winter twig in the center! (${attached.length}/5)`
+              : isRu
+              ? '💐 Соркова готова! Передавайте ход друг другу — машите веточкой и желайте близким здоровья и счастья! Когда все пожелают, нажмите «Завершить традицию».'
+              : '💐 Your Sorcova wand is ready! Take turns waving it and speaking blessings aloud to each other — click "End Tradition" whenever everyone is done!'}
           </div>
         </div>
       </div>
@@ -252,27 +268,28 @@ const RomaniaSorcova: React.FC<BespokeTraditionProps> = ({
         </div>
       )}
 
-      {/* STAGE 2: WAVE SORCOVA WAND OVER 3 BLESSING EMBLEMS */}
-      {stage === 'BLESS' && (
+      {/* STAGE 2: OPEN BLESSING STAGE (NEVER AUTO-CLOSES) */}
+      {stage === 'BLESS_OPEN' && (
         <div className="relative w-full h-full">
+          {/* Interactive Re-triggerable Blessing Emblems */}
           {BLESS_TARGETS.map((t) => {
-            const ok = blessed.includes(t.id);
+            const isGlow = activeEmblem === t.id;
             return (
               <div
                 key={t.id}
-                className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center transition-all ${
-                  ok ? 'scale-110' : ''
+                className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center transition-all duration-300 ${
+                  isGlow ? 'scale-120' : ''
                 }`}
                 style={{ left: `${t.x}%`, top: `${t.y}%` }}
               >
                 <div
-                  className={`w-32 h-32 rounded-full border-4 flex items-center justify-center text-5xl shadow-2xl ${
-                    ok
-                      ? 'bg-emerald-900/80 border-emerald-400 shadow-[0_0_30px_rgba(52,211,153,0.7)]'
-                      : 'bg-slate-900/85 border-dashed border-pink-300 animate-pulse'
+                  className={`w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 flex items-center justify-center text-5xl shadow-2xl ${
+                    isGlow
+                      ? 'bg-emerald-900/85 border-amber-300 shadow-[0_0_36px_rgba(251,191,36,0.9)]'
+                      : 'bg-slate-900/80 border-pink-300/70'
                   }`}
                 >
-                  {ok ? '✨' : t.icon}
+                  {t.icon}
                 </div>
                 <span className="mt-2 px-3 py-0.5 rounded-full bg-slate-950/85 border border-pink-400/50 text-xs font-bold text-pink-100">
                   {isRu ? t.ru : t.en}
@@ -280,38 +297,46 @@ const RomaniaSorcova: React.FC<BespokeTraditionProps> = ({
               </div>
             );
           })}
+
+          {/* Floating Blessing Sparkles */}
+          {sparkles.map((s) => (
+            <div
+              key={s.id}
+              className="pointer-events-none absolute z-20 text-3xl animate-ping"
+              style={{ left: `${s.x}%`, top: `${s.y}%` }}
+            >
+              {s.icon}
+            </div>
+          ))}
+
+          {/* Persistent Manual End Tradition Bar */}
+          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-2">
+            <div className="px-4 py-1 rounded-full bg-slate-950/85 border border-pink-400/50 text-xs font-mono text-pink-200">
+              ✨ {isRu ? `Пожеланий подарено: ${blessingCount}` : `Blessings waved: ${blessingCount}`}
+            </div>
+            <Button onClick={handleFinish} className="px-8 py-3 text-base shadow-2xl">
+              🏁 {isRu ? 'Завершить традицию →' : 'End Tradition →'}
+            </Button>
+          </div>
         </div>
       )}
 
-      {/* Live Hand Cursor */}
-      {cursorUI.visible && stage !== 'DONE' && (
+      {/* Live Hand Cursor (blooming Sorcova wand in Stage 2!) */}
+      {cursorUI.visible && (
         <div
           className="fixed z-40 pointer-events-none -translate-x-1/2 -translate-y-1/2"
           style={{ left: `${cursorUI.x * 100}%`, top: `${cursorUI.y * 100}%` }}
         >
-          <div className="w-12 h-12 rounded-full border-2 border-pink-300 bg-pink-400/30 flex items-center justify-center text-2xl shadow-lg">
-            {stage === 'BLESS' ? '💐' : cursorUI.grabbing ? '✊' : '✋'}
-          </div>
-        </div>
-      )}
-
-      {/* Celebration Modal */}
-      {stage === 'DONE' && (
-        <div className="fixed inset-0 z-40 bg-slate-950/82 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in-up">
-          <div className="max-w-md w-full bg-gradient-to-b from-pink-950 to-slate-950 border-2 border-amber-400 rounded-3xl p-7 text-center shadow-2xl space-y-4">
-            <div className="text-6xl">💐✨🇷🇴</div>
-            <h3 className="text-3xl font-christmas gold-text">
-              {isRu ? 'Sorcova, vesela!' : 'Sorcova, Vesela!'}
-            </h3>
-            <p className="text-sm text-pink-100 leading-relaxed">
-              {isRu
-                ? 'Утром 1 января дети в Румынии шутливо касаются близких цветочной Сорковой, желая крепкого здоровья и долголетия!'
-                : 'On January 1 morning in Romania, children playfully tap loved ones with their blooming Sorcova wand, wishing them health and longevity!'}
-            </p>
-            <Button onClick={handleFinish} className="w-full text-lg py-3.5">
-              {isRu ? 'Завершить традицию →' : 'Complete Tradition →'}
-            </Button>
-          </div>
+          {stage === 'BLESS_OPEN' ? (
+            <div className="flex flex-col items-center drop-shadow-[0_0_24px_rgba(244,114,182,0.9)]">
+              <div className="text-5xl leading-none">💐</div>
+              <div className="w-2.5 h-16 rounded-full bg-gradient-to-b from-amber-600 to-amber-900 border border-amber-300/70 -mt-2" />
+            </div>
+          ) : (
+            <div className="w-12 h-12 rounded-full border-2 border-pink-300 bg-pink-400/30 flex items-center justify-center text-2xl shadow-lg">
+              {cursorUI.grabbing ? '✊' : '✋'}
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -3,7 +3,16 @@ import { BespokeTraditionProps } from '../europe/types';
 import { playChime, playFireworkBoom, playScoreDing } from '../../../services/soundService';
 import Button from '../../../components/Button';
 
-const BEATS_GOAL = 8;
+const BEATS_GOAL = 12;
+const LEFT_PAD = { x: 32, y: 58, radius: 16 };
+const RIGHT_PAD = { x: 68, y: 58, radius: 16 };
+
+interface TrackedHandCursor {
+  id: number;
+  x: number;
+  y: number;
+  side: 'LEFT' | 'RIGHT';
+}
 
 const SouthAfricaKlopse: React.FC<BespokeTraditionProps> = ({
   players,
@@ -23,84 +32,151 @@ const SouthAfricaKlopse: React.FC<BespokeTraditionProps> = ({
     [players, isRu]
   );
 
-  const [beats, setBeats] = useState(0);
-  const [nextSide, setNextSide] = useState<'LEFT' | 'RIGHT'>('LEFT');
-  const [drumFlash, setDrumFlash] = useState(false);
-  const [cursorUI, setCursorUI] = useState({ x: 0.5, y: 0.5, visible: false });
+  const [leftBeats, setLeftBeats] = useState(0);
+  const [rightBeats, setRightBeats] = useState(0);
+  const [leftFlash, setLeftFlash] = useState(false);
+  const [rightFlash, setRightFlash] = useState(false);
+  const [handsUI, setHandsUI] = useState<TrackedHandCursor[]>([]);
 
-  const beatsRef = useRef(beats);
-  const sideRef = useRef(nextSide);
-  const lastTapMs = useRef(0);
+  const leftBeatsRef = useRef(0);
+  const rightBeatsRef = useRef(0);
+  const lastLeftTapMs = useRef(0);
+  const lastRightTapMs = useRef(0);
   const isPausedRef = useRef(isPaused);
   const allowPtrRef = useRef(allowPointerKeyboard);
   const mouseRef = useRef({ x: 0.5, y: 0.5, active: false });
 
-  useEffect(() => { beatsRef.current = beats; }, [beats]);
-  useEffect(() => { sideRef.current = nextSide; }, [nextSide]);
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
   useEffect(() => {
     allowPtrRef.current = allowPointerKeyboard;
     if (!allowPointerKeyboard) mouseRef.current.active = false;
   }, [allowPointerKeyboard]);
 
-  const done = beats >= BEATS_GOAL;
+  const totalBeats = leftBeats + rightBeats;
+  const done = totalBeats >= BEATS_GOAL && leftBeats >= 3 && rightBeats >= 3;
 
-  const hitSide = (side: 'LEFT' | 'RIGHT') => {
+  const triggerPad = (side: 'LEFT' | 'RIGHT') => {
     const now = performance.now();
-    if (beatsRef.current >= BEATS_GOAL || side !== sideRef.current || now - lastTapMs.current < 320) return;
-    lastTapMs.current = now;
-    setDrumFlash(true);
-    window.setTimeout(() => setDrumFlash(false), 180);
-    playScoreDing();
-    playChime(side === 'LEFT' ? 1 : 3);
+    const curTotal = leftBeatsRef.current + rightBeatsRef.current;
+    if (curTotal >= BEATS_GOAL && leftBeatsRef.current >= 3 && rightBeatsRef.current >= 3) return;
 
-    const nextB = beatsRef.current + 1;
-    beatsRef.current = nextB;
-    setBeats(nextB);
-    const flip = side === 'LEFT' ? 'RIGHT' : 'LEFT';
-    sideRef.current = flip;
-    setNextSide(flip);
-    if (nextB >= BEATS_GOAL) {
-      window.setTimeout(() => playFireworkBoom(), 300);
+    if (side === 'LEFT') {
+      if (now - lastLeftTapMs.current < 260) return;
+      lastLeftTapMs.current = now;
+      leftBeatsRef.current += 1;
+      setLeftBeats(leftBeatsRef.current);
+      setLeftFlash(true);
+      window.setTimeout(() => setLeftFlash(false), 180);
+      playChime(1);
+    } else {
+      if (now - lastRightTapMs.current < 260) return;
+      lastRightTapMs.current = now;
+      rightBeatsRef.current += 1;
+      setRightBeats(rightBeatsRef.current);
+      setRightFlash(true);
+      window.setTimeout(() => setRightFlash(false), 180);
+      playChime(3);
+    }
+
+    playScoreDing();
+    const nextTotal = leftBeatsRef.current + rightBeatsRef.current;
+    if (nextTotal >= BEATS_GOAL && leftBeatsRef.current >= 3 && rightBeatsRef.current >= 3) {
+      window.setTimeout(() => playFireworkBoom(), 260);
     }
   };
 
+  // True 2-Hand Camera Tracking Loop (Left Hand -> Left Drum, Right Hand -> Right Drum simultaneously!)
   useEffect(() => {
     let raf = 0;
-    let smoothX = 0.5;
-    let smoothY = 0.5;
+    let prevLeftInside = false;
+    let prevRightInside = false;
+    let prevLeftY = 0.5;
+    let prevRightY = 0.5;
     let lastSync = 0;
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      if (isPausedRef.current || beatsRef.current >= BEATS_GOAL) return;
+      const finished =
+        leftBeatsRef.current + rightBeatsRef.current >= BEATS_GOAL &&
+        leftBeatsRef.current >= 3 &&
+        rightBeatsRef.current >= 3;
+      if (isPausedRef.current || finished) return;
 
       const inp = detectedInputRef.current;
       const allowPtr = allowPtrRef.current;
-      let rawX = allowPtr ? mouseRef.current.x : smoothX;
-      let rawY = allowPtr ? mouseRef.current.y : smoothY;
-      let visible = allowPtr ? mouseRef.current.active : false;
 
-      if (inp?.landmarks?.[0]?.[9]) {
-        rawX = 1 - inp.landmarks[0][9].x;
-        rawY = inp.landmarks[0][9].y;
-        visible = true;
+      const detectedHands: TrackedHandCursor[] = [];
+
+      // Read up to 2 live hands from MediaPipe!
+      if (inp?.landmarks && inp.landmarks.length > 0) {
+        const count = Math.min(2, inp.landmarks.length);
+        for (let i = 0; i < count; i++) {
+          const lm = inp.landmarks[i];
+          if (!lm?.[9]) continue;
+          const hx = 1 - lm[9].x;
+          const hy = lm[9].y;
+          detectedHands.push({
+            id: i,
+            x: hx,
+            y: hy,
+            side: hx < 0.5 ? 'LEFT' : 'RIGHT',
+          });
+        }
+      } else if (allowPtr && mouseRef.current.active) {
+        const mx = mouseRef.current.x;
+        const my = mouseRef.current.y;
+        detectedHands.push({
+          id: 0,
+          x: mx,
+          y: my,
+          side: mx < 0.5 ? 'LEFT' : 'RIGHT',
+        });
       }
 
-      smoothX += (rawX - smoothX) * 0.42;
-      smoothY += (rawY - smoothY) * 0.42;
-      const px = smoothX * 100;
-      const py = smoothY * 100;
+      // Check Left Drum Pad & Right Drum Pad independently with both hands!
+      let leftHandInPad: TrackedHandCursor | null = null;
+      let rightHandInPad: TrackedHandCursor | null = null;
 
-      if (visible && py > 34 && py < 82) {
-        if (px < 46) hitSide('LEFT');
-        else if (px > 54) hitSide('RIGHT');
+      for (const h of detectedHands) {
+        const px = h.x * 100;
+        const py = h.y * 100;
+        if (Math.hypot(px - LEFT_PAD.x, py - LEFT_PAD.y) < LEFT_PAD.radius) {
+          leftHandInPad = h;
+        }
+        if (Math.hypot(px - RIGHT_PAD.x, py - RIGHT_PAD.y) < RIGHT_PAD.radius) {
+          rightHandInPad = h;
+        }
       }
-      if (inp?.relic?.bootTap) hitSide(sideRef.current);
 
-      if (now - lastSync > 45) {
+      if (leftHandInPad) {
+        const downTap = leftHandInPad.y - prevLeftY > 0.018;
+        if (!prevLeftInside || downTap) {
+          triggerPad('LEFT');
+        }
+        prevLeftY = leftHandInPad.y;
+        prevLeftInside = true;
+      } else {
+        prevLeftInside = false;
+      }
+
+      if (rightHandInPad) {
+        const downTap = rightHandInPad.y - prevRightY > 0.018;
+        if (!prevRightInside || downTap) {
+          triggerPad('RIGHT');
+        }
+        prevRightY = rightHandInPad.y;
+        prevRightInside = true;
+      } else {
+        prevRightInside = false;
+      }
+
+      if (inp?.relic?.bootTap) {
+        triggerPad(leftBeatsRef.current <= rightBeatsRef.current ? 'LEFT' : 'RIGHT');
+      }
+
+      if (now - lastSync > 40) {
         lastSync = now;
-        setCursorUI({ x: smoothX, y: smoothY, visible });
+        setHandsUI(detectedHands);
       }
     };
 
@@ -113,14 +189,14 @@ const SouthAfricaKlopse: React.FC<BespokeTraditionProps> = ({
     onComplete(
       undefined,
       isRu
-        ? `🥁🇿🇦 Весёлый карнавальный ритм барабана Гоема открыл Второй Новый год для ${names}!`
-        : `🥁🇿🇦 Joyful Ghoema drum rhythms led the Tweede Nuwe Jaar parade down Cape Town for ${names}!`
+        ? `🥁🇿🇦 Весёлый двухручный карнавальный ритм барабана Гоема открыл Второй Новый год для ${names}!`
+        : `🥁🇿🇦 Joyful two-handed Ghoema drum rhythms led the Tweede Nuwe Jaar parade down Cape Town for ${names}!`
     );
   };
 
   return (
     <div
-      className={`relative w-full h-full flex flex-col items-center justify-center overflow-hidden select-none text-white ${
+      className={`relative w-full h-full overflow-hidden select-none text-white ${
         arBgEnabled ? 'bg-slate-950/45' : 'bg-gradient-to-b from-[#17260d] via-[#2b3b12] to-[#0f1708]'
       }`}
       onPointerMove={(e) => {
@@ -131,63 +207,103 @@ const SouthAfricaKlopse: React.FC<BespokeTraditionProps> = ({
         mouseRef.current.active = true;
       }}
     >
-      <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-2xl text-center">
+      {/* Top Banner */}
+      <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-2xl text-center space-y-1.5">
         <div className="bg-slate-950/88 backdrop-blur-md border border-amber-400/55 rounded-2xl px-5 py-2.5 shadow-2xl">
-          <div className="text-[11px] font-mono uppercase tracking-widest text-amber-300">
-            🇿🇦 {isRu ? `ЮАР · Карнавальный барабан Гоема (${beats}/${BEATS_GOAL})` : `South Africa · Ghoema Parade Drum (${beats}/${BEATS_GOAL})`}
+          <div className="flex items-center justify-center gap-3 text-[11px] font-mono uppercase tracking-widest text-amber-300">
+            <span>🇿🇦 {isRu ? `ЮАР · Барабан Гоема (${totalBeats}/${BEATS_GOAL})` : `South Africa · Two-Hand Ghoema Drum (${totalBeats}/${BEATS_GOAL})`}</span>
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${handsUI.length >= 2 ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/60' : 'bg-slate-800 text-slate-300'}`}>
+              {handsUI.length >= 2
+                ? isRu
+                  ? '🙌 2 руки в кадре!'
+                  : '🙌 2 Hands Tracked!'
+                : handsUI.length === 1
+                ? isRu
+                  ? '✋ 1 рука в кадре'
+                  : '✋ 1 Hand Tracked'
+                : isRu
+                ? 'Поднимите обе руки!'
+                : 'Raise Both Hands!'}
+            </span>
           </div>
           <div className="text-sm sm:text-base font-bold text-white mt-0.5">
             {isRu
-              ? `Попеременно касайтесь рукой ЛЕВОЙ и ПРАВОЙ стороны барабана Гоема! Сейчас: ${nextSide === 'LEFT' ? '⬅️ ЛЕВО' : 'ПРАВО ➡️'}`
-              : `Alternate tapping the LEFT and RIGHT drum pads with your hand! Next: ${nextSide === 'LEFT' ? '⬅️ LEFT' : 'RIGHT ➡️'}`}
+              ? 'Играйте ОБЕИМИ руками сразу! Левой рукой бейте по ЛЕВОМУ барабану, правой — по ПРАВОМУ (минимум по 3 удара каждой)!'
+              : 'Drum with BOTH hands at once! Left hand hits the LEFT drum, right hand hits the RIGHT drum (at least 3 hits each)!'}
           </div>
         </div>
       </div>
 
-      {/* Twin Left / Right Ghoema Drum Pads */}
-      <div className="flex items-center gap-8 mt-16">
-        <button
-          type="button"
-          onClick={() => allowPointerKeyboard && hitSide('LEFT')}
-          className={`w-40 h-40 rounded-full border-8 flex flex-col items-center justify-center shadow-2xl transition-all ${
-            nextSide === 'LEFT'
-              ? 'bg-amber-400 text-slate-950 border-white scale-110 animate-pulse'
-              : 'bg-amber-950/80 text-amber-200 border-amber-600/60 opacity-65'
-          }`}
-        >
-          <span className="text-5xl">🥁</span>
-          <span className="text-sm font-black mt-1">{isRu ? 'ЛЕВО' : 'LEFT'}</span>
-        </button>
+      {/* Left Ghoema Drum Pad (32%, 58%) */}
+      <button
+        type="button"
+        onClick={() => allowPointerKeyboard && triggerPad('LEFT')}
+        className={`absolute -translate-x-1/2 -translate-y-1/2 w-44 h-44 sm:w-48 sm:h-48 rounded-full border-8 flex flex-col items-center justify-center shadow-2xl transition-all duration-100 ${
+          leftFlash
+            ? 'bg-amber-300 text-slate-950 border-white scale-115 shadow-[0_0_45px_rgba(251,191,36,0.95)]'
+            : 'bg-amber-950/85 text-amber-200 border-amber-400/80 hover:border-amber-300'
+        } ${allowPointerKeyboard ? 'cursor-pointer' : 'pointer-events-none'}`}
+        style={{ left: `${LEFT_PAD.x}%`, top: `${LEFT_PAD.y}%` }}
+      >
+        <span className="text-6xl">🥁</span>
+        <span className="text-sm font-black mt-1">🤚 {isRu ? 'ЛЕВАЯ РУКА' : 'LEFT HAND'}</span>
+        <span className="text-xs font-mono opacity-85 mt-0.5">
+          {leftBeats} {isRu ? 'ударов' : 'beats'}
+        </span>
+      </button>
 
-        <button
-          type="button"
-          onClick={() => allowPointerKeyboard && hitSide('RIGHT')}
-          className={`w-40 h-40 rounded-full border-8 flex flex-col items-center justify-center shadow-2xl transition-all ${
-            nextSide === 'RIGHT'
-              ? 'bg-emerald-400 text-slate-950 border-white scale-110 animate-pulse'
-              : 'bg-emerald-950/80 text-emerald-200 border-emerald-600/60 opacity-65'
-          }`}
-        >
-          <span className="text-5xl">🥁</span>
-          <span className="text-sm font-black mt-1">{isRu ? 'ПРАВО' : 'RIGHT'}</span>
-        </button>
-      </div>
+      {/* Right Ghoema Drum Pad (68%, 58%) */}
+      <button
+        type="button"
+        onClick={() => allowPointerKeyboard && triggerPad('RIGHT')}
+        className={`absolute -translate-x-1/2 -translate-y-1/2 w-44 h-44 sm:w-48 sm:h-48 rounded-full border-8 flex flex-col items-center justify-center shadow-2xl transition-all duration-100 ${
+          rightFlash
+            ? 'bg-emerald-300 text-slate-950 border-white scale-115 shadow-[0_0_45px_rgba(52,211,153,0.95)]'
+            : 'bg-emerald-950/85 text-emerald-200 border-emerald-400/80 hover:border-emerald-300'
+        } ${allowPointerKeyboard ? 'cursor-pointer' : 'pointer-events-none'}`}
+        style={{ left: `${RIGHT_PAD.x}%`, top: `${RIGHT_PAD.y}%` }}
+      >
+        <span className="text-6xl">🥁</span>
+        <span className="text-sm font-black mt-1">{isRu ? 'ПРАВАЯ РУКА' : 'RIGHT HAND'} ✋</span>
+        <span className="text-xs font-mono opacity-85 mt-0.5">
+          {rightBeats} {isRu ? 'ударов' : 'beats'}
+        </span>
+      </button>
 
-      <div className={`mt-6 text-lg font-mono font-black ${drumFlash ? 'text-amber-300 scale-110' : 'text-slate-300'}`}>
-        {beats} / {BEATS_GOAL}
-      </div>
-
-      {cursorUI.visible && !done && (
-        <div
-          className="fixed z-40 pointer-events-none -translate-x-1/2 -translate-y-1/2"
-          style={{ left: `${cursorUI.x * 100}%`, top: `${cursorUI.y * 100}%` }}
-        >
-          <div className="w-12 h-12 rounded-full border-2 border-amber-300 bg-amber-400/30 flex items-center justify-center text-2xl shadow-lg">
-            ✋
-          </div>
+      {/* Total Progress Strip */}
+      <div className="pointer-events-none fixed bottom-8 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2">
+        <div className="w-64 h-3 rounded-full bg-slate-900 border border-amber-400/50 overflow-hidden">
+          <div
+            className="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-150"
+            style={{ width: `${Math.min(100, (totalBeats / BEATS_GOAL) * 100)}%` }}
+          />
         </div>
-      )}
+        <div className="text-sm font-mono font-black text-amber-200">
+          🥁 {totalBeats} / {BEATS_GOAL} ({isRu ? 'Л' : 'L'}:{leftBeats} · {isRu ? 'П' : 'R'}:{rightBeats})
+        </div>
+      </div>
 
+      {/* Render ALL Tracked Hand Cursors Simultaneously (up to 2 Hands!) */}
+      {!done &&
+        handsUI.map((h) => (
+          <div
+            key={h.id}
+            className="fixed z-40 pointer-events-none -translate-x-1/2 -translate-y-1/2"
+            style={{ left: `${h.x * 100}%`, top: `${h.y * 100}%` }}
+          >
+            <div
+              className={`w-13 h-13 rounded-full border-2 flex items-center justify-center text-2xl shadow-xl ${
+                h.side === 'LEFT'
+                  ? 'border-amber-300 bg-amber-400/35'
+                  : 'border-emerald-300 bg-emerald-400/35'
+              }`}
+            >
+              {h.side === 'LEFT' ? '🤚' : '✋'}
+            </div>
+          </div>
+        ))}
+
+      {/* Celebration Modal */}
       {done && (
         <div className="fixed inset-0 z-40 bg-slate-950/82 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in-up">
           <div className="max-w-md w-full bg-gradient-to-b from-emerald-950 to-slate-950 border-2 border-amber-400 rounded-3xl p-7 text-center shadow-2xl space-y-4">
@@ -197,8 +313,8 @@ const SouthAfricaKlopse: React.FC<BespokeTraditionProps> = ({
             </h3>
             <p className="text-sm text-emerald-100 leading-relaxed">
               {isRu
-                ? 'Звонкие барабаны Гоема задают зажигательный ритм знаменитому карнавалу Каапсе Клопсе 2 января!'
-                : 'The joyful Ghoema drum drives the infectious rhythm of Cape Town’s January 2 Kaapse Klopse carnival!'}
+                ? 'Звонкие двухручные ритмы барабана Гоема задают настроение знаменитому карнавалу Каапсе Клопсе 2 января!'
+                : 'Your joyful two-handed Ghoema drum rhythms drive Cape Town’s famous January 2 Kaapse Klopse carnival!'}
             </p>
             <Button onClick={handleFinish} className="w-full text-lg py-3.5">
               {isRu ? 'Завершить традицию →' : 'Complete Tradition →'}

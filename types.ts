@@ -48,6 +48,15 @@ export interface PlayerResult {
   score: number;
 }
 
+export interface TraditionWinnerRecord {
+  countryId: string;
+  countryName: string;
+  traditionId: string;
+  traditionTitle: string;
+  winners: string[];
+  summary?: string;
+}
+
 export interface GameSettings {
   durationSeconds: number;
   goal: number;
