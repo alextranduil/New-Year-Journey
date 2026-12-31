@@ -31,6 +31,7 @@ interface RealCutEatingTraditionProps {
   players: PlayerProfile[];
   playMode: PlayMode;
   hardwareMode: InputHardwareMode;
+  allowPointerKeyboard: boolean;
   arBgEnabled: boolean;
   theme: ThemeMode;
   lang: LanguageCode;
@@ -440,6 +441,7 @@ const RealCutEatingTradition: React.FC<RealCutEatingTraditionProps> = ({
   tradition,
   players,
   playMode,
+  allowPointerKeyboard,
   arBgEnabled,
   theme,
   lang,
@@ -513,6 +515,7 @@ const RealCutEatingTradition: React.FC<RealCutEatingTraditionProps> = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<CutStage>(stage);
   const pausedRef = useRef(isPaused);
+  const allowPointerKeyboardRef = useRef(allowPointerKeyboard);
   const cutWedgesRef = useRef(cutWedges);
   const platterItemsRef = useRef(platterItems);
   const bitesRef = useRef(bitesDone);
@@ -531,6 +534,13 @@ const RealCutEatingTradition: React.FC<RealCutEatingTraditionProps> = ({
 
   useEffect(() => { stageRef.current = stage; }, [stage]);
   useEffect(() => { pausedRef.current = isPaused; }, [isPaused]);
+  useEffect(() => {
+    allowPointerKeyboardRef.current = allowPointerKeyboard;
+    if (!allowPointerKeyboard) {
+      mouseRef.current.active = false;
+      mouseRef.current.down = false;
+    }
+  }, [allowPointerKeyboard]);
   useEffect(() => { cutWedgesRef.current = cutWedges; }, [cutWedges]);
   useEffect(() => { platterItemsRef.current = platterItems; }, [platterItems]);
   useEffect(() => { bitesRef.current = bitesDone; }, [bitesDone]);
@@ -685,10 +695,10 @@ const RealCutEatingTradition: React.FC<RealCutEatingTraditionProps> = ({
     }
   };
 
-  // Spacebar accessibility shortcut
+  // Spacebar accessibility shortcut (ONLY active when Mouse/Touchpad/Keyboard is toggled ON in Settings)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (pausedRef.current || e.code !== 'Space') return;
+      if (!allowPointerKeyboardRef.current || pausedRef.current || e.code !== 'Space') return;
       e.preventDefault();
       if (stageRef.current === 'GRAB_TOOL') {
         playChime(3);
@@ -768,16 +778,19 @@ const RealCutEatingTradition: React.FC<RealCutEatingTraditionProps> = ({
     let lastTime = performance.now();
 
     const onPointerMove = (e: PointerEvent) => {
+      if (!allowPointerKeyboardRef.current) return;
       const r = canvas.getBoundingClientRect();
       mouseRef.current.x = e.clientX - r.left;
       mouseRef.current.y = e.clientY - r.top;
       mouseRef.current.active = true;
     };
     const onPointerDown = (e: PointerEvent) => {
+      if (!allowPointerKeyboardRef.current) return;
       onPointerMove(e);
       mouseRef.current.down = true;
     };
     const onPointerUp = () => {
+      if (!allowPointerKeyboardRef.current) return;
       mouseRef.current.down = false;
     };
     canvas.addEventListener('pointermove', onPointerMove);
@@ -835,7 +848,7 @@ const RealCutEatingTradition: React.FC<RealCutEatingTraditionProps> = ({
           rawHx = sp.x;
           rawHy = sp.y;
         }
-      } else if (mouseRef.current.active) {
+      } else if (allowPointerKeyboardRef.current && mouseRef.current.active) {
         rawHx = mouseRef.current.x;
         rawHy = mouseRef.current.y;
         isPinch = mouseRef.current.down;
@@ -1595,12 +1608,16 @@ const RealCutEatingTradition: React.FC<RealCutEatingTraditionProps> = ({
                 ? isRu
                   ? 'Рука в кадре'
                   : 'Hand Tracked'
+                : allowPointerKeyboard
+                ? isRu
+                  ? 'Поднимите руку (или мышь)'
+                  : 'Raise Hand (or Mouse)'
                 : isRu
-                ? 'Поднимите руку (или мышь)'
-                : 'Raise Hand (or Mouse)'}
+                ? 'Поднимите руку перед камерой'
+                : 'Raise Hand on Camera'}
             </span>
           </div>
-          {stage === 'FEED_MOUTH' && (
+          {allowPointerKeyboard && stage === 'FEED_MOUTH' && (
             <button
               type="button"
               onClick={() => triggerOneBite(window.innerWidth / 2, window.innerHeight * 0.4)}

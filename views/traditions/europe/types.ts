@@ -17,6 +17,7 @@ export interface BespokeTraditionProps {
   players: PlayerProfile[];
   playMode: PlayMode;
   hardwareMode: InputHardwareMode;
+  allowPointerKeyboard: boolean;
   arBgEnabled: boolean;
   theme: ThemeMode;
   lang: LanguageCode;

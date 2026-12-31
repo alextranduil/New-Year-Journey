@@ -36,6 +36,7 @@ interface ThreeWorldEngineProps {
   tradition: TraditionItem;
   playMode: PlayMode;
   hardwareMode: InputHardwareMode;
+  allowPointerKeyboard: boolean;
   arBgEnabled: boolean;
   lang: LanguageCode;
   isPaused: boolean;
@@ -136,6 +137,7 @@ const ThreeWorldEngine: React.FC<ThreeWorldEngineProps> = ({
   country,
   tradition,
   playMode,
+  allowPointerKeyboard,
   arBgEnabled,
   lang,
   isPaused,
@@ -157,16 +159,25 @@ const ThreeWorldEngine: React.FC<ThreeWorldEngineProps> = ({
 
   const mountRef = useRef<HTMLDivElement>(null);
   const pausedRef = useRef(isPaused);
+  const allowPointerKeyboardRef = useRef(allowPointerKeyboard);
   const completedRef = useRef(false);
   const manualTriggerRef = useRef(false);
   const mouseRef = useRef({ x: 0, y: 0, active: false, down: false });
 
   useEffect(() => { pausedRef.current = isPaused; }, [isPaused]);
+  useEffect(() => {
+    allowPointerKeyboardRef.current = allowPointerKeyboard;
+    if (!allowPointerKeyboard) {
+      mouseRef.current.active = false;
+      mouseRef.current.down = false;
+    }
+  }, [allowPointerKeyboard]);
 
   useEffect(() => {
     completedRef.current = false;
     onProgress(0, cfg.targetGoal);
     const onKey = (e: KeyboardEvent) => {
+      if (!allowPointerKeyboardRef.current) return;
       if (e.code === 'Space') {
         e.preventDefault();
         manualTriggerRef.current = true;
@@ -543,16 +554,19 @@ const ThreeWorldEngine: React.FC<ThreeWorldEngineProps> = ({
     window.addEventListener('resize', onResize);
 
     const onPointerMove = (e: PointerEvent) => {
+      if (!allowPointerKeyboardRef.current) return;
       const r = renderer.domElement.getBoundingClientRect();
       mouseRef.current.x = e.clientX - r.left;
       mouseRef.current.y = e.clientY - r.top;
       mouseRef.current.active = true;
     };
     const onPointerDown = (e: PointerEvent) => {
+      if (!allowPointerKeyboardRef.current) return;
       onPointerMove(e);
       mouseRef.current.down = true;
     };
     const onPointerUp = () => {
+      if (!allowPointerKeyboardRef.current) return;
       mouseRef.current.down = false;
     };
     renderer.domElement.addEventListener('pointermove', onPointerMove);
@@ -600,7 +614,7 @@ const ThreeWorldEngine: React.FC<ThreeWorldEngineProps> = ({
             trackedHands.push({ world: screenToWorld(p.x, p.y, cw, ch), sx: p.x, sy: p.y, fist: false });
           }
         }
-      } else if (mouseRef.current.active) {
+      } else if (allowPointerKeyboardRef.current && mouseRef.current.active) {
         trackedHands.push({
           world: screenToWorld(mouseRef.current.x, mouseRef.current.y, cw, ch),
           sx: mouseRef.current.x,
@@ -1250,20 +1264,26 @@ const ThreeWorldEngine: React.FC<ThreeWorldEngineProps> = ({
               ? isRu
                 ? '3D-Отслеживание активно'
                 : '3D Tracking Active'
+              : allowPointerKeyboard
+              ? isRu
+                ? 'Поднимите руку (или мышь)'
+                : 'Raise Hand (or Mouse)'
               : isRu
-              ? 'Поднимите руку (или мышь)'
-              : 'Raise Hand (or Mouse)'}
+              ? 'Поднимите руку перед камерой'
+              : 'Raise Hand on Camera'}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            manualTriggerRef.current = true;
-          }}
-          className="px-3.5 py-1.5 rounded-full bg-amber-500/90 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow"
-        >
-          {isRu ? 'Действие (Space)' : 'Action (Space)'}
-        </button>
+        {allowPointerKeyboard && (
+          <button
+            type="button"
+            onClick={() => {
+              manualTriggerRef.current = true;
+            }}
+            className="px-3.5 py-1.5 rounded-full bg-amber-500/90 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow"
+          >
+            {isRu ? 'Действие (Space)' : 'Action (Space)'}
+          </button>
+        )}
       </div>
     </div>
   );

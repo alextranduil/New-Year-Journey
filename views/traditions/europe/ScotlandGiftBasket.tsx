@@ -123,6 +123,7 @@ const buildInitialObjects = (): RoomObject[] => {
 const ScotlandGiftBasket: React.FC<BespokeTraditionProps> = ({
   players,
   playMode,
+  allowPointerKeyboard,
   lang,
   isPaused,
   detectedInputRef,
@@ -147,10 +148,18 @@ const ScotlandGiftBasket: React.FC<BespokeTraditionProps> = ({
   const topZRef = useRef(30);
   const prevGrabRef = useRef(false);
   const isPausedRef = useRef(isPaused);
+  const allowPointerKeyboardRef = useRef(allowPointerKeyboard);
   const mouseRef = useRef({ x: 0.5, y: 0.5, down: false, active: false });
 
   useEffect(() => { objectsRef.current = objects; }, [objects]);
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
+  useEffect(() => {
+    allowPointerKeyboardRef.current = allowPointerKeyboard;
+    if (!allowPointerKeyboard) {
+      mouseRef.current.active = false;
+      mouseRef.current.down = false;
+    }
+  }, [allowPointerKeyboard]);
 
   const packedItems = objects.filter((o) => o.required && o.packed);
   const allPacked = packedItems.length === REQUIRED_ITEMS.length;
@@ -167,10 +176,11 @@ const ScotlandGiftBasket: React.FC<BespokeTraditionProps> = ({
       if (isPausedRef.current) return;
 
       const inp = detectedInputRef.current;
-      let rawX = mouseRef.current.x;
-      let rawY = mouseRef.current.y;
-      let grabbing = mouseRef.current.down;
-      let visible = mouseRef.current.active;
+      const allowPtr = allowPointerKeyboardRef.current;
+      let rawX = allowPtr ? mouseRef.current.x : smoothX;
+      let rawY = allowPtr ? mouseRef.current.y : smoothY;
+      let grabbing = allowPtr ? mouseRef.current.down : false;
+      let visible = allowPtr ? mouseRef.current.active : false;
 
       if (inp?.landmarks?.[0]?.[9]) {
         const lm = inp.landmarks[0];
@@ -308,6 +318,10 @@ const ScotlandGiftBasket: React.FC<BespokeTraditionProps> = ({
         }
       }
 
+      if (!visible && now - lastSync > 45) {
+        setChecklistOpen(false);
+      }
+
       prevGrabRef.current = grabbing;
       if (now - lastSync > 45) {
         lastSync = now;
@@ -342,13 +356,20 @@ const ScotlandGiftBasket: React.FC<BespokeTraditionProps> = ({
       ref={stageRef}
       className="relative w-full h-full overflow-hidden select-none bg-gradient-to-b from-[#1e1429] via-[#2b1a22] to-[#17111c] text-white"
       onPointerMove={(e) => {
+        if (!allowPointerKeyboard) return;
         const rect = e.currentTarget.getBoundingClientRect();
         mouseRef.current.x = (e.clientX - rect.left) / rect.width;
         mouseRef.current.y = (e.clientY - rect.top) / rect.height;
         mouseRef.current.active = true;
       }}
-      onPointerDown={() => { mouseRef.current.down = true; }}
-      onPointerUp={() => { mouseRef.current.down = false; }}
+      onPointerDown={() => {
+        if (!allowPointerKeyboard) return;
+        mouseRef.current.down = true;
+      }}
+      onPointerUp={() => {
+        if (!allowPointerKeyboard) return;
+        mouseRef.current.down = false;
+      }}
     >
       {/* Top Banner */}
       <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-3xl text-center pointer-events-none space-y-1.5">

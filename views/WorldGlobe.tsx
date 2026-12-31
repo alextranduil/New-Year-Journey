@@ -50,6 +50,7 @@ interface WorldGlobeProps {
   allowReplay: boolean;
   showTryItYourself: boolean;
   hardwareMode: InputHardwareMode;
+  allowPointerKeyboard: boolean;
   arBgEnabled: boolean;
   completedCountryIds: string[];
   completedTraditionIds: string[];
@@ -143,6 +144,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   allowReplay,
   showTryItYourself,
   hardwareMode,
+  allowPointerKeyboard,
   arBgEnabled,
   completedCountryIds,
   completedTraditionIds,
@@ -1962,6 +1964,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           playMode={playMode}
           kidsMode={kidsMode}
           hardwareMode={hardwareMode}
+          allowPointerKeyboard={allowPointerKeyboard}
           arBgEnabled={arBgEnabled}
           onOpenSettings={onOpenSettings}
           theme={theme}

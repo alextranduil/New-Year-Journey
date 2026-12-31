@@ -32,6 +32,7 @@ const TOOLS: {
 const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
   players,
   playMode,
+  allowPointerKeyboard,
   lang,
   isPaused,
   detectedInputRef,
@@ -71,6 +72,7 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
   const activeToolRef = useRef<ToolId>('overview');
   const menuOpenRef = useRef(false);
   const isPausedRef = useRef(isPaused);
+  const allowPointerKeyboardRef = useRef(allowPointerKeyboard);
   const waterOnRef = useRef(false);
   const shelfDoneRef = useRef(false);
   const washedCountRef = useRef(0);
@@ -86,6 +88,13 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
   useEffect(() => { activeToolRef.current = activeTool; }, [activeTool]);
   useEffect(() => { menuOpenRef.current = menuOpen; }, [menuOpen]);
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
+  useEffect(() => {
+    allowPointerKeyboardRef.current = allowPointerKeyboard;
+    if (!allowPointerKeyboard) {
+      mouseFallbackRef.current.active = false;
+      mouseFallbackRef.current.down = false;
+    }
+  }, [allowPointerKeyboard]);
   useEffect(() => { waterOnRef.current = waterOn; }, [waterOn]);
   useEffect(() => { shelfDoneRef.current = shelfDone; }, [shelfDone]);
   useEffect(() => { washedCountRef.current = washedCount; }, [washedCount]);
@@ -438,12 +447,14 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
       currentLookAt.lerp(new THREE.Vector3(...targetCfg.look), 0.075);
       camera.lookAt(currentLookAt);
 
-      // 2. Read live Webcam Hand / Full-Body Pose (with seamless Mouse fallback)
+      // 2. Read live Webcam Hand / Full-Body Pose (Mouse/Touchpad ONLY if explicitly enabled in Settings!)
       const inp = detectedInputRef.current;
-      let rawX = mouseFallbackRef.current.x;
-      let rawY = mouseFallbackRef.current.y;
-      let grabbing = mouseFallbackRef.current.down;
-      let cursorVisible = mouseFallbackRef.current.active;
+      const allowPtr = allowPointerKeyboardRef.current;
+      let rawX = allowPtr ? mouseFallbackRef.current.x : smoothCursorX;
+      let rawY = allowPtr ? mouseFallbackRef.current.y : smoothCursorY;
+      let grabbing = allowPtr ? mouseFallbackRef.current.down : false;
+      let cursorVisible = allowPtr ? mouseFallbackRef.current.active : false;
+      let hasBodyPose = false;
       let bodyX = rawX;
 
       if (inp?.landmarks?.[0]?.[9]) {
@@ -457,6 +468,7 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
 
       if (inp?.poses?.[0]?.[11] && inp?.poses?.[0]?.[12]) {
         bodyX = 1 - (inp.poses[0][11].x + inp.poses[0][12].x) / 2;
+        hasBodyPose = true;
       } else {
         bodyX = rawX;
       }
@@ -475,13 +487,15 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
         ? ['toggle', 'overview', 'vacuum', 'duster', 'soap', 'towel']
         : ['toggle'];
       let hitKey: string | null = null;
-      for (const key of activeKeys) {
-        const btn = toolButtonRefs.current[key];
-        if (!btn) continue;
-        const b = btn.getBoundingClientRect();
-        if (clientX >= b.left && clientX <= b.right && clientY >= b.top && clientY <= b.bottom) {
-          hitKey = key;
-          break;
+      if (cursorVisible) {
+        for (const key of activeKeys) {
+          const btn = toolButtonRefs.current[key];
+          if (!btn) continue;
+          const b = btn.getBoundingClientRect();
+          if (clientX >= b.left && clientX <= b.right && clientY >= b.top && clientY <= b.bottom) {
+            hitKey = key;
+            break;
+          }
         }
       }
       if (hitKey && hitKey !== tool) {
@@ -533,7 +547,7 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
       }
 
       // --- TOOL A: VACUUM CLEANER (Full-body side-to-side motion over Carpet!) ---
-      if (canAct && tool === 'vacuum') {
+      if (canAct && tool === 'vacuum' && (hasBodyPose || cursorVisible)) {
         const targetX = (bodyX - 0.5) * 3.4;
         const targetZ = 0.1 + smoothCursorY * 1.45;
         vacuumGroup.position.x += (targetX - vacuumGroup.position.x) * 0.25;
@@ -561,7 +575,7 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
       }
 
       // --- TOOL B: FEATHER DUSTER / PIPIDASTR (Hand wave over Shelf!) ---
-      if (canAct && tool === 'duster') {
+      if (canAct && tool === 'duster' && cursorVisible) {
         const sx = -1.0 + smoothCursorX * 2.3;
         const sy = 2.05 + (1 - smoothCursorY) * 0.65;
         dusterGroup.position.set(sx, sy, -2.18);
@@ -614,7 +628,7 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
           const sdy = smoothCursorY - sinkScr.y;
           const overSink = Math.hypot(sdx, sdy) < 0.26;
 
-          if (overSink) {
+          if (overSink && cursorVisible) {
             const angle = Math.atan2(sdy, sdx);
             if (prevScrubAngle !== null) {
               let dAng = Math.abs(angle - prevScrubAngle);
@@ -686,20 +700,24 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
 
             if (heldPlateIdx === null) {
               if (now - lastUiSync > 60) setSinkStep('GRAB');
-              const plateScr = toScreen01(pl.mesh.position);
-              const screenDist = Math.hypot(smoothCursorX - plateScr.x, smoothCursorY - plateScr.y);
-              if (screenDist < 0.125) {
-                if (plateHoverStartMs === 0) plateHoverStartMs = now;
-                // Grab immediately on fist/pinch/click OR automatically after brief 0.32s hand hover!
-                if (grabbing || now - plateHoverStartMs > 320) {
-                  heldPlateIdx = topDirtyIdx;
+              if (cursorVisible) {
+                const plateScr = toScreen01(pl.mesh.position);
+                const screenDist = Math.hypot(smoothCursorX - plateScr.x, smoothCursorY - plateScr.y);
+                if (screenDist < 0.125) {
+                  if (plateHoverStartMs === 0) plateHoverStartMs = now;
+                  // Grab immediately on fist/pinch/click OR automatically after brief 0.32s hand hover!
+                  if (grabbing || now - plateHoverStartMs > 320) {
+                    heldPlateIdx = topDirtyIdx;
+                    plateHoverStartMs = 0;
+                    playChime(1);
+                  }
+                } else {
                   plateHoverStartMs = 0;
-                  playChime(1);
                 }
               } else {
                 plateHoverStartMs = 0;
               }
-            } else if (heldPlateIdx === topDirtyIdx) {
+            } else if (heldPlateIdx === topDirtyIdx && cursorVisible) {
               if (now - lastUiSync > 60) setSinkStep('DROP');
               if (hasHit) {
                 const tx = Math.min(2.95, Math.max(1.55, rayHit.x));
@@ -725,7 +743,7 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
       }
 
       // --- TOOL D: DISH TOWEL (Wipe Wet Dishes -> Place on Dusted Shelf!) ---
-      if (canAct && tool === 'towel') {
+      if (canAct && tool === 'towel' && cursorVisible) {
         const twX = -0.7 + smoothCursorX * 4.2;
         const twY = 1.05 + (1 - smoothCursorY) * 1.55;
         towelMesh.position.set(twX, twY, -1.75);
@@ -840,13 +858,20 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
     <div
       className="relative w-full h-full overflow-hidden select-none bg-[#161b29]"
       onPointerMove={(e) => {
+        if (!allowPointerKeyboard) return;
         const rect = e.currentTarget.getBoundingClientRect();
         mouseFallbackRef.current.x = (e.clientX - rect.left) / rect.width;
         mouseFallbackRef.current.y = (e.clientY - rect.top) / rect.height;
         mouseFallbackRef.current.active = true;
       }}
-      onPointerDown={() => { mouseFallbackRef.current.down = true; }}
-      onPointerUp={() => { mouseFallbackRef.current.down = false; }}
+      onPointerDown={() => {
+        if (!allowPointerKeyboard) return;
+        mouseFallbackRef.current.down = true;
+      }}
+      onPointerUp={() => {
+        if (!allowPointerKeyboard) return;
+        mouseFallbackRef.current.down = false;
+      }}
     >
       {/* 3D Three.js Room Canvas */}
       <div ref={mountRef} className="absolute inset-0 w-full h-full" />
@@ -911,7 +936,7 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
                 <button
                   ref={(el) => { toolButtonRefs.current.overview = el; }}
                   type="button"
-                  onClick={() => selectTool('overview')}
+                  onClick={() => { if (allowPointerKeyboard) selectTool('overview'); }}
                   className="relative overflow-hidden w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-100 flex items-center gap-2"
                 >
                   {hoveredTool === 'overview' && (
@@ -938,7 +963,7 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
                     key={tool.id}
                     ref={(el) => { toolButtonRefs.current[tool.id] = el; }}
                     type="button"
-                    onClick={() => selectTool(tool.id)}
+                    onClick={() => { if (allowPointerKeyboard) selectTool(tool.id); }}
                     className={`relative overflow-hidden w-full text-left px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center gap-2.5 transition-all ${
                       isDone
                         ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
@@ -966,6 +991,7 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
             ref={(el) => { toolButtonRefs.current.toggle = el; }}
             type="button"
             onClick={() => {
+              if (!allowPointerKeyboard) return;
               playChime(1);
               setMenuOpen((o) => !o);
             }}

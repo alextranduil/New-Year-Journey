@@ -13,6 +13,7 @@ import {
   Lightbulb,
   Lock,
   Moon,
+  MousePointer,
   RefreshCw,
   RotateCcw,
   Settings,
@@ -30,6 +31,7 @@ interface SettingsModalProps {
   allowReplay: boolean;
   showTryItYourself: boolean;
   hardwareMode: InputHardwareMode;
+  allowPointerKeyboard: boolean;
   arBgEnabled: boolean;
   canReset?: boolean;
   onToggleTheme: () => void;
@@ -38,6 +40,7 @@ interface SettingsModalProps {
   onToggleAllowReplay: () => void;
   onToggleShowTryItYourself: () => void;
   onChangeHardwareMode: (mode: InputHardwareMode) => void;
+  onToggleAllowPointerKeyboard: () => void;
   onToggleArBg: (enabled: boolean) => void;
   onResetGame?: () => void;
 }
@@ -51,6 +54,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   allowReplay,
   showTryItYourself,
   hardwareMode,
+  allowPointerKeyboard,
   arBgEnabled,
   canReset = false,
   onToggleTheme,
@@ -59,6 +63,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   onToggleAllowReplay,
   onToggleShowTryItYourself,
   onChangeHardwareMode,
+  onToggleAllowPointerKeyboard,
   onToggleArBg,
   onResetGame,
 }) => {
@@ -384,7 +389,51 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
-          {/* 6. Game Background (AR Cam / Classic) */}
+          {/* 6. Mouse, Touchpad & Keyboard Input (OFF by default — Camera Only) */}
+          <div className={rowClass}>
+            <div className="flex items-start gap-3 min-w-0">
+              <MousePointer
+                size={18}
+                className={`mt-0.5 shrink-0 ${
+                  allowPointerKeyboard
+                    ? isLight
+                      ? 'text-violet-600'
+                      : 'text-violet-400'
+                    : 'text-slate-400'
+                }`}
+              />
+              <div className="min-w-0">
+                <div className="text-sm font-bold">{t.pointerKbTitle}</div>
+                <div
+                  className={`text-xs mt-0.5 leading-snug ${
+                    isLight ? 'text-slate-600' : 'text-slate-400'
+                  }`}
+                >
+                  {allowPointerKeyboard ? t.pointerKbOnDesc : t.pointerKbOffDesc}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onToggleAllowPointerKeyboard}
+              className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${
+                allowPointerKeyboard
+                  ? 'bg-violet-500'
+                  : isLight
+                  ? 'bg-slate-300'
+                  : 'bg-slate-700'
+              }`}
+              aria-label={t.pointerKbTitle}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                  allowPointerKeyboard ? 'translate-x-6' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* 7. Game Background (AR Cam / Classic) */}
           <div className={rowClass}>
             <div className="flex items-center gap-3 min-w-0">
               <Sparkles

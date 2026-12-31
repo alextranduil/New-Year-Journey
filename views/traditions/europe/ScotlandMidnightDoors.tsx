@@ -92,6 +92,7 @@ const AnalogClock: React.FC<{ hour: number; minute: number; highlight?: boolean 
 const ScotlandMidnightDoors: React.FC<BespokeTraditionProps> = ({
   players,
   playMode,
+  allowPointerKeyboard,
   lang,
   isPaused,
   detectedInputRef,
@@ -142,11 +143,19 @@ const ScotlandMidnightDoors: React.FC<BespokeTraditionProps> = ({
   const openedRef = useRef<number[]>([]);
   const foundRef = useRef(false);
   const isPausedRef = useRef(isPaused);
+  const allowPointerKeyboardRef = useRef(allowPointerKeyboard);
   const mouseRef = useRef({ x: 0.5, y: 0.5, down: false, active: false });
 
   useEffect(() => { openedRef.current = openedDoors; }, [openedDoors]);
   useEffect(() => { foundRef.current = foundMidnight; }, [foundMidnight]);
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
+  useEffect(() => {
+    allowPointerKeyboardRef.current = allowPointerKeyboard;
+    if (!allowPointerKeyboard) {
+      mouseRef.current.active = false;
+      mouseRef.current.down = false;
+    }
+  }, [allowPointerKeyboard]);
 
   const openDoor = (door: DoorItem) => {
     if (foundRef.current || openedRef.current.includes(door.idx)) return;
@@ -175,10 +184,11 @@ const ScotlandMidnightDoors: React.FC<BespokeTraditionProps> = ({
       if (isPausedRef.current || foundRef.current) return;
 
       const inp = detectedInputRef.current;
-      let rawX = mouseRef.current.x;
-      let rawY = mouseRef.current.y;
-      let grabbing = mouseRef.current.down;
-      let visible = mouseRef.current.active;
+      const allowPtr = allowPointerKeyboardRef.current;
+      let rawX = allowPtr ? mouseRef.current.x : smoothX;
+      let rawY = allowPtr ? mouseRef.current.y : smoothY;
+      let grabbing = allowPtr ? mouseRef.current.down : false;
+      let visible = allowPtr ? mouseRef.current.active : false;
 
       if (inp?.landmarks?.[0]?.[9]) {
         const lm = inp.landmarks[0];
@@ -263,13 +273,20 @@ const ScotlandMidnightDoors: React.FC<BespokeTraditionProps> = ({
       ref={containerRef}
       className="relative w-full h-full flex flex-col pt-16 pb-4 px-3 sm:px-6 bg-gradient-to-b from-[#0b1325] via-[#131d36] to-[#080d1a] text-white overflow-hidden select-none"
       onPointerMove={(e) => {
+        if (!allowPointerKeyboard) return;
         const rect = e.currentTarget.getBoundingClientRect();
         mouseRef.current.x = (e.clientX - rect.left) / rect.width;
         mouseRef.current.y = (e.clientY - rect.top) / rect.height;
         mouseRef.current.active = true;
       }}
-      onPointerDown={() => { mouseRef.current.down = true; }}
-      onPointerUp={() => { mouseRef.current.down = false; }}
+      onPointerDown={() => {
+        if (!allowPointerKeyboard) return;
+        mouseRef.current.down = true;
+      }}
+      onPointerUp={() => {
+        if (!allowPointerKeyboard) return;
+        mouseRef.current.down = false;
+      }}
     >
       {/* Top Banner */}
       <div className="text-center mb-3 shrink-0">
@@ -297,7 +314,7 @@ const ScotlandMidnightDoors: React.FC<BespokeTraditionProps> = ({
               key={door.idx}
               ref={(el) => { doorRefs.current[door.idx] = el; }}
               type="button"
-              onClick={() => openDoor(door)}
+              onClick={() => { if (allowPointerKeyboard) openDoor(door); }}
               className="relative rounded-2xl overflow-hidden border-2 border-amber-900/80 shadow-xl bg-slate-950 flex items-center justify-center group"
               style={{ perspective: '900px' }}
             >

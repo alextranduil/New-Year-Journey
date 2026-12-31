@@ -140,6 +140,9 @@ export interface UiStrings {
   showTryItTitle: string;
   showTryItDesc: string;
   hardwareLabel: string;
+  pointerKbTitle: string;
+  pointerKbOnDesc: string;
+  pointerKbOffDesc: string;
   cameraBgLabel: string;
   closeBtn: string;
   // Canvas
@@ -297,6 +300,11 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     showTryItTitle: 'Show "Try It Yourself" Tips',
     showTryItDesc: 'Display real-life DIY celebration ideas on each country page.',
     hardwareLabel: 'Controls Hardware',
+    pointerKbTitle: 'Mouse, Touchpad & Keyboard Input',
+    pointerKbOnDesc:
+      'ON — Mouse cursor, touchpad & keyboard can control games alongside or instead of camera.',
+    pointerKbOffDesc:
+      'OFF — Strictly Camera only! Cursor movement and keyboard are never used as game input.',
     cameraBgLabel: 'Game Background',
     closeBtn: 'Done',
     leftHandsZone: 'LEFT HANDS ZONE (P1)',
@@ -451,6 +459,11 @@ export const UI_STRINGS: Record<LanguageCode, UiStrings> = {
     showTryItTitle: 'Показывать «Попробуйте сами»',
     showTryItDesc: 'Отображать советы, как повторить традицию в реальной жизни.',
     hardwareLabel: 'Управление (камера / ESP32)',
+    pointerKbTitle: 'Мышь, тачпад и клавиатура',
+    pointerKbOnDesc:
+      'ВКЛ — Курсор мыши, тачпад и клавиатура работают вместе с камерой или вместо неё.',
+    pointerKbOffDesc:
+      'ВЫКЛ — Строго только камера! Движение курсора и клавиатура полностью отключены в играх.',
     cameraBgLabel: 'Фон во время игры',
     closeBtn: 'Готово',
     leftHandsZone: 'ЛЕВАЯ ЗОНА РУК (ИГРОК 1)',

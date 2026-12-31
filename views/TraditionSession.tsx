@@ -61,6 +61,7 @@ interface TraditionSessionProps {
   playMode: PlayMode;
   kidsMode: boolean;
   hardwareMode: InputHardwareMode;
+  allowPointerKeyboard: boolean;
   arBgEnabled: boolean;
   onOpenSettings: () => void;
   theme: ThemeMode;
@@ -76,6 +77,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
   playMode,
   kidsMode,
   hardwareMode,
+  allowPointerKeyboard,
   arBgEnabled,
   onOpenSettings,
   theme,
@@ -566,6 +568,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
                 players={activePlayers}
                 playMode={playMode}
                 hardwareMode={hardwareMode}
+                allowPointerKeyboard={allowPointerKeyboard}
                 arBgEnabled={arBgEnabled}
                 theme={theme}
                 lang={lang}
@@ -605,6 +608,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
                 players={activePlayers}
                 playMode={playMode}
                 hardwareMode={hardwareMode}
+                allowPointerKeyboard={allowPointerKeyboard}
                 arBgEnabled={arBgEnabled}
                 theme={theme}
                 lang={lang}
@@ -645,6 +649,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
                 tradition={tradition}
                 playMode={playMode}
                 hardwareMode={hardwareMode}
+                allowPointerKeyboard={allowPointerKeyboard}
                 arBgEnabled={arBgEnabled}
                 lang={lang}
                 isPaused={phase === 'PAUSED'}

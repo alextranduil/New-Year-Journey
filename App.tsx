@@ -23,6 +23,7 @@ const LANG_STORAGE_KEY = 'nyj_lang_v1';
 const SHOW_TRY_IT_KEY = 'nyj_show_try_it_v1';
 const KIDS_MODE_KEY = 'nyj_kids_mode_v1';
 const HARDWARE_MODE_KEY = 'nyj_hardware_mode_v1';
+const POINTER_KB_KEY = 'nyj_allow_pointer_kb_v1';
 const AR_BG_STORAGE_KEY = 'nyj_ar_bg_v1';
 
 interface SavedWorldState {
@@ -90,6 +91,15 @@ const loadHardwareMode = (): InputHardwareMode => {
   }
 };
 
+const loadAllowPointerKeyboard = (): boolean => {
+  try {
+    // OFF by default: strictly Camera-only control unless toggled ON in Settings
+    return localStorage.getItem(POINTER_KB_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
 const loadArBgEnabled = (): boolean => {
   try {
     return localStorage.getItem(AR_BG_STORAGE_KEY) !== '0';
@@ -106,6 +116,9 @@ const App: React.FC = () => {
   const [kidsMode, setKidsMode] = useState<boolean>(loadKidsMode);
   const [showTryItYourself, setShowTryItYourself] = useState<boolean>(loadShowTryIt);
   const [hardwareMode, setHardwareMode] = useState<InputHardwareMode>(loadHardwareMode);
+  const [allowPointerKeyboard, setAllowPointerKeyboard] = useState<boolean>(
+    loadAllowPointerKeyboard
+  );
   const [arBgEnabled, setArBgEnabled] = useState<boolean>(loadArBgEnabled);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [playMode, setPlayMode] = useState<PlayMode>(
@@ -183,6 +196,15 @@ const App: React.FC = () => {
       // ignore
     }
   }, [hardwareMode]);
+
+  // Persist global Mouse/Touchpad/Keyboard toggle
+  useEffect(() => {
+    try {
+      localStorage.setItem(POINTER_KB_KEY, allowPointerKeyboard ? '1' : '0');
+    } catch {
+      // ignore
+    }
+  }, [allowPointerKeyboard]);
 
   // Persist global AR Cam / Classic background preference
   useEffect(() => {
@@ -313,6 +335,7 @@ const App: React.FC = () => {
           allowReplay={allowReplay}
           showTryItYourself={showTryItYourself}
           hardwareMode={hardwareMode}
+          allowPointerKeyboard={allowPointerKeyboard}
           arBgEnabled={arBgEnabled}
           completedCountryIds={completedCountryIds}
           completedTraditionIds={completedTraditionIds}
@@ -344,6 +367,7 @@ const App: React.FC = () => {
         allowReplay={allowReplay}
         showTryItYourself={showTryItYourself}
         hardwareMode={hardwareMode}
+        allowPointerKeyboard={allowPointerKeyboard}
         arBgEnabled={arBgEnabled}
         canReset={players.length > 0 || completedCountryIds.length > 0}
         onToggleTheme={toggleTheme}
@@ -352,6 +376,7 @@ const App: React.FC = () => {
         onToggleAllowReplay={() => setAllowReplay((prev) => !prev)}
         onToggleShowTryItYourself={() => setShowTryItYourself((prev) => !prev)}
         onChangeHardwareMode={setHardwareMode}
+        onToggleAllowPointerKeyboard={() => setAllowPointerKeyboard((prev) => !prev)}
         onToggleArBg={setArBgEnabled}
         onResetGame={handleResetGame}
       />
