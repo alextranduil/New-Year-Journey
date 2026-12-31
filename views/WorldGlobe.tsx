@@ -1391,60 +1391,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             {/* STEP 1: WORDS ABOUT THE COUNTRY & CHOOSE SEPARATE TRADITION */}
             {modalStep === 'COUNTRY' && (
               <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* Left Column: Real Tradition Photo + Full Detailed Story (+ Regional Festivals & Optional Try It Yourself) */}
-                <div className="lg:col-span-7 space-y-5">
-                  {selectedCountry.photo && (
-                    <figure
-                      className={`border rounded-3xl overflow-hidden shadow-xl ${
-                        isLight
-                          ? 'bg-white border-amber-200'
-                          : 'bg-slate-900/85 border-amber-500/30'
-                      }`}
-                    >
-                      <div className="relative w-full h-56 sm:h-64 md:h-72 bg-slate-950 overflow-hidden flex items-center justify-center">
-                        {/* Subtle blurred backdrop so portrait photos look framed without cropping heads/statues */}
-                        <img
-                          src={selectedCountry.photo.url}
-                          alt=""
-                          aria-hidden="true"
-                          loading="lazy"
-                          className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none"
-                        />
-                        <img
-                          src={selectedCountry.photo.url}
-                          alt={selectedCountry.photo.caption}
-                          loading="lazy"
-                          className="relative z-10 max-w-full max-h-full object-contain shadow-2xl"
-                        />
-                        {/* Tradition Tag Pill */}
-                        <div className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/85 backdrop-blur-md border border-amber-400/60 text-amber-300 text-xs font-bold shadow-lg">
-                          <Camera size={13} className="shrink-0" />
-                          <span>{selectedCountry.photo.tag}</span>
-                        </div>
-                      </div>
-                      <figcaption
-                        className={`px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-xs border-t ${
-                          isLight
-                            ? 'bg-amber-50/50 border-slate-200 text-slate-700'
-                            : 'bg-slate-950/75 border-slate-800 text-slate-300'
-                        }`}
-                      >
-                        <span className="font-medium leading-snug">
-                          {selectedCountry.photo.caption}
-                        </span>
-                        <span
-                          className={`text-[10px] font-mono shrink-0 ${
-                            isLight ? 'text-slate-500' : 'text-slate-500'
-                          }`}
-                        >
-                          {selectedCountry.photo.credit}
-                        </span>
-                      </figcaption>
-                    </figure>
-                  )}
-
+                {/* Left Column: Integrated About Country Story + Photo Next to Text (+ Regional Festivals & Optional Try It Yourself) */}
+                <div className="lg:col-span-8 space-y-5">
                   <div
-                    className={`border rounded-3xl p-6 md:p-8 shadow-xl ${
+                    className={`border rounded-3xl p-6 md:p-8 shadow-xl flow-root ${
                       isLight
                         ? 'bg-white border-sky-200'
                         : 'bg-slate-900/80 border-sky-500/25'
@@ -1473,6 +1423,52 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                         </span>
                       )}
                     </div>
+
+                    {/* Real Tradition Photo Integrated Next to the Country Story */}
+                    {selectedCountry.photo && (
+                      <figure
+                        className={`w-full md:float-right md:w-[45%] md:max-w-[360px] md:ml-6 mb-4 border rounded-2xl overflow-hidden shadow-lg ${
+                          isLight
+                            ? 'bg-amber-50/40 border-amber-200'
+                            : 'bg-slate-950/85 border-amber-500/30'
+                        }`}
+                      >
+                        <div className="relative w-full h-52 sm:h-56 bg-slate-950 overflow-hidden flex items-center justify-center">
+                          <img
+                            src={selectedCountry.photo.url}
+                            alt=""
+                            aria-hidden="true"
+                            loading="lazy"
+                            className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none"
+                          />
+                          <img
+                            src={selectedCountry.photo.url}
+                            alt={selectedCountry.photo.caption}
+                            loading="lazy"
+                            className="relative z-10 max-w-full max-h-full object-contain shadow-xl"
+                          />
+                          <div className="absolute top-2.5 left-2.5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/85 backdrop-blur-md border border-amber-400/60 text-amber-300 text-[11px] font-bold shadow-lg max-w-[90%]">
+                            <Camera size={12} className="shrink-0" />
+                            <span className="truncate">{selectedCountry.photo.tag}</span>
+                          </div>
+                        </div>
+                        <figcaption
+                          className={`px-3.5 py-2.5 space-y-1 text-xs border-t ${
+                            isLight
+                              ? 'bg-amber-50/70 border-slate-200 text-slate-700'
+                              : 'bg-slate-950/90 border-slate-800 text-slate-300'
+                          }`}
+                        >
+                          <div className="font-medium leading-snug">
+                            {selectedCountry.photo.caption}
+                          </div>
+                          <div className="text-[10px] font-mono text-slate-500 truncate">
+                            {selectedCountry.photo.credit}
+                          </div>
+                        </figcaption>
+                      </figure>
+                    )}
+
                     <div
                       className={`space-y-4 text-base md:text-lg leading-relaxed ${
                         isLight ? 'text-slate-800' : 'text-slate-100'
@@ -1588,7 +1584,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
 
                 {/* Right Column: Separate Traditions Picker */}
                 <div
-                  className={`lg:col-span-5 border rounded-3xl p-6 shadow-xl space-y-4 ${
+                  className={`lg:col-span-4 border rounded-3xl p-6 shadow-xl space-y-4 ${
                     isLight
                       ? 'bg-white border-amber-200'
                       : 'bg-slate-900/80 border-amber-500/30'
