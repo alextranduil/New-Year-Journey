@@ -131,6 +131,7 @@ const ScotlandMidnightDoors: React.FC<BespokeTraditionProps> = ({
 
   const [openedDoors, setOpenedDoors] = useState<number[]>([]);
   const [foundMidnight, setFoundMidnight] = useState(false);
+  const [showVictoryModal, setShowVictoryModal] = useState(false);
   const [wrongCount, setWrongCount] = useState(0);
   const [hoveredDoor, setHoveredDoor] = useState<number | null>(null);
   const [hoverPct, setHoverPct] = useState(0);
@@ -153,6 +154,7 @@ const ScotlandMidnightDoors: React.FC<BespokeTraditionProps> = ({
     if (door.isMidnight) {
       playFireworkBoom();
       setFoundMidnight(true);
+      window.setTimeout(() => setShowVictoryModal(true), 1150);
     } else {
       playChime(0);
       setWrongCount((w) => w + 1);
@@ -299,35 +301,26 @@ const ScotlandMidnightDoors: React.FC<BespokeTraditionProps> = ({
               className="relative rounded-2xl overflow-hidden border-2 border-amber-900/80 shadow-xl bg-slate-950 flex items-center justify-center group"
               style={{ perspective: '900px' }}
             >
-              {/* BEHIND THE DOOR: Wooden Wall (wrong) OR Snowy Night & Christmas Tree (right!) */}
-              {door.isMidnight ? (
-                <div className="absolute inset-0 bg-gradient-to-b from-sky-900 via-indigo-950 to-slate-100/20 flex flex-col items-center justify-center overflow-hidden">
-                  <div className="absolute inset-0 opacity-75 pointer-events-none text-xs flex flex-wrap justify-around items-center animate-pulse">
-                    <span>❄️</span><span>✨</span><span>❄️</span><span>❄️</span><span>✨</span>
+              {/* BEHIND THE DOOR (rendered ONLY once opened so all 16 closed doors look 100% identical!) */}
+              {isOpen &&
+                (door.isMidnight ? (
+                  <div className="absolute inset-0 bg-gradient-to-b from-sky-900 via-indigo-950 to-slate-100/20 flex flex-col items-center justify-center overflow-hidden">
+                    <div className="absolute inset-0 opacity-80 pointer-events-none text-xs flex flex-wrap justify-around items-center animate-pulse">
+                      <span>❄️</span><span>✨</span><span>❄️</span><span>❄️</span><span>✨</span>
+                    </div>
+                    <div className="text-5xl sm:text-6xl relative z-10 drop-shadow-[0_0_20px_rgba(52,211,153,0.95)]">
+                      🎄
+                    </div>
                   </div>
-                  <div className="text-4xl sm:text-5xl relative z-10 drop-shadow-[0_0_18px_rgba(52,211,153,0.9)]">
-                    🎄
-                  </div>
-                  <div className="text-[10px] sm:text-xs font-black text-amber-300 relative z-10 bg-slate-950/75 px-2 py-0.5 rounded-full mt-1">
-                    00:00 ✨
-                  </div>
-                </div>
-              ) : (
-                <div
-                  className="absolute inset-0 flex flex-col items-center justify-center"
-                  style={{
-                    backgroundImage:
-                      'repeating-linear-gradient(90deg, #5c3a21 0px, #5c3a21 22px, #3f2614 22px, #3f2614 25px)',
-                  }}
-                >
-                  <span className="px-2 py-0.5 rounded bg-black/75 text-[10px] sm:text-xs font-bold text-amber-200 border border-amber-700/60">
-                    🪵 {isRu ? 'Деревянная стена' : 'Wooden Wall'}
-                  </span>
-                  <span className="text-[10px] font-mono text-amber-300/80 mt-0.5 bg-black/60 px-1.5 rounded">
-                    {String(door.hour).padStart(2, '0')}:{String(door.minute).padStart(2, '0')}
-                  </span>
-                </div>
-              )}
+                ) : (
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      backgroundImage:
+                        'repeating-linear-gradient(90deg, #5c3a21 0px, #6b4426 11px, #55351e 21px, #3b2312 22px, #3b2312 25px)',
+                    }}
+                  />
+                ))}
 
               {/* SWINGING DOOR PANEL WITH CLOCK ON IT */}
               <div
@@ -371,8 +364,8 @@ const ScotlandMidnightDoors: React.FC<BespokeTraditionProps> = ({
         </div>
       )}
 
-      {/* Found Midnight Celebration Overlay */}
-      {foundMidnight && (
+      {/* Found Midnight Celebration Overlay (appears after door swings open to reveal snow & tree) */}
+      {showVictoryModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in-up">
           <div className="max-w-md w-full bg-gradient-to-b from-slate-900 to-sky-950 border-2 border-amber-400 rounded-3xl p-7 text-center shadow-2xl space-y-4">
             <div className="text-6xl animate-bounce">❄️🎄✨</div>
