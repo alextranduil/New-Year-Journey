@@ -34,6 +34,7 @@ import {
   Cpu,
   Lightbulb,
   MapPin,
+  Maximize2,
   Settings,
 } from 'lucide-react';
 import Button from '../components/Button';
@@ -189,6 +190,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   } | null>(null);
 
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+  const [photoLightboxOpen, setPhotoLightboxOpen] = useState<boolean>(false);
   const [regionFilter, setRegionFilter] = useState<string>('ALL');
   const [blessingBanner, setBlessingBanner] = useState<{
     text: string;
@@ -246,10 +248,20 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   };
 
   const closeCountryModal = () => {
+    setPhotoLightboxOpen(false);
     setSelectedCountry(null);
     setSelectedTradition(null);
     setModalStep('COUNTRY');
   };
+
+  useEffect(() => {
+    if (!photoLightboxOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPhotoLightboxOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [photoLightboxOpen]);
 
   const flyToCountry = (country: CountryTradition, openCard = true) => {
     autoSpinRef.current = false;
@@ -1391,10 +1403,10 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             {/* STEP 1: WORDS ABOUT THE COUNTRY & CHOOSE SEPARATE TRADITION */}
             {modalStep === 'COUNTRY' && (
               <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* Left Column: Integrated About Country Story + Photo Next to Text (+ Regional Festivals & Optional Try It Yourself) */}
-                <div className="lg:col-span-8 space-y-5">
+                {/* Left Column: Full Detailed Story (+ Regional Festivals & Optional Try It Yourself) */}
+                <div className="lg:col-span-7 space-y-5">
                   <div
-                    className={`border rounded-3xl p-6 md:p-8 shadow-xl flow-root ${
+                    className={`border rounded-3xl p-6 md:p-8 shadow-xl ${
                       isLight
                         ? 'bg-white border-sky-200'
                         : 'bg-slate-900/80 border-sky-500/25'
@@ -1423,51 +1435,6 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                         </span>
                       )}
                     </div>
-
-                    {/* Real Tradition Photo Integrated Next to the Country Story */}
-                    {selectedCountry.photo && (
-                      <figure
-                        className={`w-full md:float-right md:w-[45%] md:max-w-[360px] md:ml-6 mb-4 border rounded-2xl overflow-hidden shadow-lg ${
-                          isLight
-                            ? 'bg-amber-50/40 border-amber-200'
-                            : 'bg-slate-950/85 border-amber-500/30'
-                        }`}
-                      >
-                        <div className="relative w-full h-52 sm:h-56 bg-slate-950 overflow-hidden flex items-center justify-center">
-                          <img
-                            src={selectedCountry.photo.url}
-                            alt=""
-                            aria-hidden="true"
-                            loading="lazy"
-                            className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none"
-                          />
-                          <img
-                            src={selectedCountry.photo.url}
-                            alt={selectedCountry.photo.caption}
-                            loading="lazy"
-                            className="relative z-10 max-w-full max-h-full object-contain shadow-xl"
-                          />
-                          <div className="absolute top-2.5 left-2.5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/85 backdrop-blur-md border border-amber-400/60 text-amber-300 text-[11px] font-bold shadow-lg max-w-[90%]">
-                            <Camera size={12} className="shrink-0" />
-                            <span className="truncate">{selectedCountry.photo.tag}</span>
-                          </div>
-                        </div>
-                        <figcaption
-                          className={`px-3.5 py-2.5 space-y-1 text-xs border-t ${
-                            isLight
-                              ? 'bg-amber-50/70 border-slate-200 text-slate-700'
-                              : 'bg-slate-950/90 border-slate-800 text-slate-300'
-                          }`}
-                        >
-                          <div className="font-medium leading-snug">
-                            {selectedCountry.photo.caption}
-                          </div>
-                          <div className="text-[10px] font-mono text-slate-500 truncate">
-                            {selectedCountry.photo.credit}
-                          </div>
-                        </figcaption>
-                      </figure>
-                    )}
 
                     <div
                       className={`space-y-4 text-base md:text-lg leading-relaxed ${
@@ -1582,14 +1549,15 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                   )}
                 </div>
 
-                {/* Right Column: Separate Traditions Picker */}
-                <div
-                  className={`lg:col-span-4 border rounded-3xl p-6 shadow-xl space-y-4 ${
-                    isLight
-                      ? 'bg-white border-amber-200'
-                      : 'bg-slate-900/80 border-amber-500/30'
-                  }`}
-                >
+                {/* Right Column: Separate Traditions Picker + Separate Click-to-Expand Tradition Photo Block */}
+                <div className="lg:col-span-5 space-y-5">
+                  <div
+                    className={`border rounded-3xl p-6 shadow-xl space-y-4 ${
+                      isLight
+                        ? 'bg-white border-amber-200'
+                        : 'bg-slate-900/80 border-amber-500/30'
+                    }`}
+                  >
                   <h3
                     className={`text-xs md:text-sm uppercase tracking-widest font-bold flex items-center gap-2 ${
                       isLight ? 'text-amber-700' : 'text-amber-400'
@@ -1667,6 +1635,61 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                     >
                       {t.playTraditionBtn}
                     </Button>
+                  )}
+                  </div>
+
+                  {/* Separate Country Tradition Photo Block Under Tradition Picker (Click to Open Full Screen) */}
+                  {selectedCountry.photo && (
+                    <figure
+                      className={`border rounded-3xl overflow-hidden shadow-xl ${
+                        isLight
+                          ? 'bg-white border-amber-200'
+                          : 'bg-slate-900/85 border-amber-500/30'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setPhotoLightboxOpen(true)}
+                        className="group relative w-full h-56 sm:h-64 bg-slate-950 overflow-hidden flex items-center justify-center cursor-zoom-in block"
+                        title={lang === 'ru' ? 'Открыть фото на весь экран' : 'View full-size photo'}
+                      >
+                        <img
+                          src={selectedCountry.photo.url}
+                          alt=""
+                          aria-hidden="true"
+                          loading="lazy"
+                          className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none"
+                        />
+                        <img
+                          src={selectedCountry.photo.url}
+                          alt={selectedCountry.photo.caption}
+                          loading="lazy"
+                          className="relative z-10 max-w-full max-h-full object-contain shadow-xl transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                        <div className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/85 backdrop-blur-md border border-amber-400/60 text-amber-300 text-xs font-bold shadow-lg max-w-[72%]">
+                          <Camera size={12} className="shrink-0" />
+                          <span className="truncate">{selectedCountry.photo.tag}</span>
+                        </div>
+                        <div className="absolute top-3 right-3 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/85 group-hover:bg-amber-500 text-white group-hover:text-slate-950 border border-white/20 text-[11px] font-bold shadow-lg transition-colors">
+                          <Maximize2 size={12} />
+                          <span>{lang === 'ru' ? 'Полный' : 'Full'}</span>
+                        </div>
+                      </button>
+                      <figcaption
+                        className={`px-4 py-3 space-y-1 text-xs border-t ${
+                          isLight
+                            ? 'bg-amber-50/60 border-slate-200 text-slate-700'
+                            : 'bg-slate-950/85 border-slate-800 text-slate-300'
+                        }`}
+                      >
+                        <div className="font-medium leading-snug">
+                          {selectedCountry.photo.caption}
+                        </div>
+                        <div className="text-[10px] font-mono text-slate-500 truncate">
+                          {selectedCountry.photo.credit}
+                        </div>
+                      </figcaption>
+                    </figure>
                   )}
                 </div>
               </div>
@@ -1882,6 +1905,50 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* FULL-SCREEN PHOTO LIGHTBOX MODAL */}
+      {photoLightboxOpen && selectedCountry?.photo && (
+        <div
+          className="fixed inset-0 z-[65] bg-black/92 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-6 animate-fade-in-up"
+          onClick={() => setPhotoLightboxOpen(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setPhotoLightboxOpen(false)}
+            className="absolute top-4 right-4 z-20 p-2.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-600 text-white shadow-xl"
+            aria-label={t.closeBtn}
+          >
+            <X size={22} />
+          </button>
+
+          <div
+            className="max-w-5xl w-full flex flex-col items-center gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-900/90 border border-amber-400/60 text-amber-300 text-xs sm:text-sm font-bold">
+              <Camera size={14} />
+              <span>
+                {selectedCountry.name} · {selectedCountry.photo.tag}
+              </span>
+            </div>
+
+            <img
+              src={selectedCountry.photo.url}
+              alt={selectedCountry.photo.caption}
+              className="max-w-full max-h-[76vh] object-contain rounded-2xl border border-white/15 shadow-2xl bg-black"
+            />
+
+            <div className="text-center max-w-2xl space-y-1">
+              <p className="text-sm sm:text-base text-slate-100 leading-snug">
+                {selectedCountry.photo.caption}
+              </p>
+              <p className="text-[11px] font-mono text-slate-400">
+                {selectedCountry.photo.credit}
+              </p>
+            </div>
           </div>
         </div>
       )}
