@@ -1,253 +1,198 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BespokeTraditionProps } from './types';
-import { playChime, playFireworkBoom } from '../../../services/soundService';
+import { playChime, playFireworkBoom, playScoreDing } from '../../../services/soundService';
 import Button from '../../../components/Button';
 
-const FLOWER_COLORS = [
-  { id: 'red', labelEn: 'Crimson', labelRu: 'Алый', hex: '#ef4444' },
-  { id: 'gold', labelEn: 'Gold', labelRu: 'Золотой', hex: '#f59e0b' },
-  { id: 'blue', labelEn: 'Sky Blue', labelRu: 'Небесный', hex: '#38bdf8' },
-  { id: 'pink', labelEn: 'Blossom', labelRu: 'Яблоневый', hex: '#f472b6' },
-];
+const BEATS_GOAL = 6;
 
 const RomaniaUrsulSorcova: React.FC<BespokeTraditionProps> = ({
   players,
-  playMode,
+  allowPointerKeyboard,
   arBgEnabled,
   lang,
+  isPaused,
+  detectedInputRef,
   onComplete,
 }) => {
   const isRu = lang === 'ru';
-  const activePlayers = players.length > 0 ? players : [{ id: 0, name: isRu ? 'Путешественник 1' : 'Traveler 1', totalScore: 0, locationScores: {} }];
+  const activePlayers = useMemo(
+    () =>
+      players.length > 0
+        ? players
+        : [{ id: 0, name: isRu ? 'Путешественник 1' : 'Traveler 1', totalScore: 0, locationScores: {} }],
+    [players, isRu]
+  );
 
-  const [step, setStep] = useState<'BEAR_DRUMS' | 'SORCOVA'>('BEAR_DRUMS');
-  const [drumEnergy, setDrumEnergy] = useState(0);
-  const [micActive, setMicActive] = useState(false);
-  const [micLevel, setMicLevel] = useState(0);
+  const [beats, setBeats] = useState(0);
+  const [armsHighNow, setArmsHighNow] = useState(false);
+  const [drumPulse, setDrumPulse] = useState(false);
 
-  // Sorcova Wand State
-  const [wandColor, setWandColor] = useState(FLOWER_COLORS[0].hex);
-  const [blessedIds, setBlessedIds] = useState<number[]>([]);
+  const beatsRef = useRef(beats);
+  const wasHighRef = useRef(false);
+  const lastBeatMs = useRef(0);
+  const isPausedRef = useRef(isPaused);
+  const allowPtrRef = useRef(allowPointerKeyboard);
 
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  useEffect(() => { beatsRef.current = beats; }, [beats]);
+  useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
+  useEffect(() => { allowPtrRef.current = allowPointerKeyboard; }, [allowPointerKeyboard]);
 
-  // Optional live room microphone for real clapping / table drumming during Jocul Ursului
-  const startMic = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-      audioCtxRef.current = ctx;
-      const src = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      src.connect(analyser);
-      const data = new Uint8Array(analyser.frequencyBinCount);
-      setMicActive(true);
+  const done = beats >= BEATS_GOAL;
 
-      let raf = 0;
-      const sample = () => {
-        if (!streamRef.current) return;
-        analyser.getByteTimeDomainData(data);
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) {
-          const v = (data[i] - 128) / 128;
-          sum += v * v;
-        }
-        const rms = Math.sqrt(sum / data.length);
-        const pct = Math.min(100, Math.round(rms * 360));
-        setMicLevel(pct);
-        if (pct > 32) {
-          setDrumEnergy((e) => Math.min(100, e + 2.5));
-        }
-        raf = requestAnimationFrame(sample);
-      };
-      raf = requestAnimationFrame(sample);
-      return () => cancelAnimationFrame(raf);
-    } catch {
-      setMicActive(false);
+  const triggerBeat = () => {
+    if (beatsRef.current >= BEATS_GOAL) return;
+    const now = performance.now();
+    if (now - lastBeatMs.current < 550) return;
+    lastBeatMs.current = now;
+    setDrumPulse(true);
+    window.setTimeout(() => setDrumPulse(false), 260);
+    playScoreDing();
+    const next = beatsRef.current + 1;
+    beatsRef.current = next;
+    setBeats(next);
+    if (next >= BEATS_GOAL) {
+      playChime(4);
+      playFireworkBoom();
     }
   };
 
   useEffect(() => {
-    return () => {
-      streamRef.current?.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-      audioCtxRef.current?.close().catch(() => {});
+    const onKey = (e: KeyboardEvent) => {
+      if (!allowPtrRef.current || isPausedRef.current) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        triggerBeat();
+      }
     };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const hitDrum = () => {
-    playChime(0);
-    setDrumEnergy((e) => Math.min(100, e + 12));
-  };
+  // Full-body Bear Dance detector: raise hands above shoulders / top 38% of frame, then lower, 6 thunderous beats!
+  useEffect(() => {
+    let raf = 0;
+    let lastSync = 0;
 
-  const blessPlayerWithSorcova = (pid: number) => {
-    playChime(3);
-    setBlessedIds((prev) => (prev.includes(pid) ? prev : [...prev, pid]));
-  };
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (isPausedRef.current || beatsRef.current >= BEATS_GOAL) return;
+
+      const inp = detectedInputRef.current;
+      let isHigh = false;
+      const pose = inp?.poses?.[0];
+      if (pose?.[11] && pose?.[12] && pose?.[15] && pose?.[16]) {
+        const shY = (pose[11].y + pose[12].y) / 2;
+        isHigh = pose[15].y < shY - 0.06 || pose[16].y < shY - 0.06;
+      } else if (inp?.landmarks?.[0]?.[9]) {
+        isHigh = inp.landmarks[0][9].y < 0.38;
+      }
+
+      if ((isHigh && !wasHighRef.current) || inp?.relic?.bootTap) {
+        triggerBeat();
+      }
+      wasHighRef.current = isHigh;
+
+      if (now - lastSync > 50) {
+        lastSync = now;
+        setArmsHighNow(isHigh);
+      }
+    };
+
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [detectedInputRef]);
 
   const handleFinish = () => {
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    streamRef.current = null;
-    playFireworkBoom();
     const names = activePlayers.map((p) => p.name).join(' & ');
-    if (playMode === 'collaborative') {
-      onComplete(
-        undefined,
-        isRu
-          ? `🐻🌸 La mulți ani! Танец Медведя прогнал зимние тени, а Соркова пожелала здоровья и долгих лет: ${names}!`
-          : `🐻🌸 La mulți ani! The Bear Dance drove away winter shadows and the Sorcova blessed ${names} with health & many years!`
-      );
-    } else {
-      onComplete(activePlayers.map((p) => ({ id: p.id, name: p.name, score: 105 })));
-    }
+    onComplete(
+      undefined,
+      isRu
+        ? `🥁🐻 La Mulți Ani! Громкий Танец медведя (Jocul Ursului) прогнал старый год и разбудил весну для ${names}!`
+        : `🥁🐻 La Mulți Ani! Your thunderous Bear Dance (Jocul Ursului) drove away winter frost and welcomed spring for ${names}!`
+    );
   };
 
   return (
     <div
-      className={`w-full h-full flex flex-col items-center justify-center p-4 pt-20 overflow-y-auto ${
-        arBgEnabled ? 'bg-slate-950/65 backdrop-blur-[2px]' : 'bg-gradient-to-b from-[#1f120b] via-[#2b180e] to-[#0f0906]'
-      } text-white`}
+      className={`relative w-full h-full flex flex-col items-center justify-center overflow-hidden select-none text-white ${
+        arBgEnabled ? 'bg-slate-950/45' : 'bg-gradient-to-b from-[#2a120a] via-[#451d0e] to-[#170905]'
+      }`}
     >
-      <div className="max-w-3xl w-full bg-slate-900/92 border border-amber-400/40 rounded-3xl p-6 md:p-8 shadow-2xl space-y-5">
-        <div className="border-b border-slate-800 pb-3">
-          <div className="text-xs font-mono uppercase tracking-widest text-amber-400">
-            🇷🇴 {isRu ? 'Румыния · Jocul Ursului и Sorcova' : 'Romania · Jocul Ursului & Sorcova'}
+      {/* Top Banner */}
+      <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-2xl text-center">
+        <div className="bg-slate-950/88 backdrop-blur-md border border-amber-400/55 rounded-2xl px-5 py-2.5 shadow-2xl">
+          <div className="text-[11px] font-mono uppercase tracking-widest text-amber-300">
+            🇷🇴 {isRu ? `Румыния · Танец медведя (${beats}/${BEATS_GOAL})` : `Romania · Bear Dance — Jocul Ursului (${beats}/${BEATS_GOAL})`}
           </div>
-          <h2 className="text-2xl md:text-3xl font-christmas gold-text">
-            {step === 'BEAR_DRUMS'
-              ? isRu
-                ? '1. Танец Медведя (барабаны Doboșari)'
-                : '1. Jocul Ursului — Thunderous Bear Drums'
-              : isRu
-              ? '2. Утро 1 января — цветочная ветка Соркова'
-              : '2. January 1 Morning — Sorcova Flower Wand'}
-          </h2>
+          <div className="text-sm sm:text-base font-bold text-white mt-0.5">
+            {isRu
+              ? 'Поднимайте руки высоко вверх и опускайте под удары барабана, чтобы прогнать зимний холод!'
+              : 'Raise your hands high above your shoulders and lower them across 6 drumbeats to chase away winter!'}
+          </div>
+        </div>
+      </div>
+
+      {/* Center Bear Dance Drum */}
+      <div className="flex flex-col items-center gap-6 pt-16">
+        <div
+          className={`w-56 h-56 rounded-full border-8 flex flex-col items-center justify-center shadow-2xl transition-all duration-150 ${
+            drumPulse
+              ? 'bg-gradient-to-b from-amber-300 to-red-600 border-white scale-115'
+              : armsHighNow
+              ? 'bg-gradient-to-b from-red-700 to-amber-900 border-amber-300 scale-105'
+              : 'bg-gradient-to-b from-red-900 to-stone-950 border-amber-500/70'
+          }`}
+        >
+          <div className="text-7xl">🐻🥁</div>
+          <div className="text-lg font-black text-amber-100 mt-1">
+            {beats} / {BEATS_GOAL}
+          </div>
         </div>
 
-        {step === 'BEAR_DRUMS' ? (
-          <div className="text-center space-y-5">
-            <div className="text-6xl">🐻🥁</div>
-            <p className="text-sm md:text-base text-slate-200 max-w-xl mx-auto">
-              {isRu
-                ? 'В Комэнешти танцоры в медвежьих шкурах изгоняют злых духов под грохот 30-килограммовых барабанов! Включите микрофон и похлопайте / постучите по столу в комнате — или бейте по барабану на экране!'
-                : 'In Comănești, Bear Dance troupes banish evil winter spirits with booming 30-kg drums! Turn on your room mic to clap & drum aloud—or beat the drum button below!'}
-            </p>
+        {/* Visual Beat Circles */}
+        <div className="flex items-center gap-2.5">
+          {Array.from({ length: BEATS_GOAL }, (_, i) => (
+            <div
+              key={i}
+              className={`w-5 h-5 rounded-full border-2 transition-all ${
+                i < beats
+                  ? 'bg-amber-400 border-white scale-110 shadow-[0_0_12px_rgba(251,191,36,0.9)]'
+                  : 'bg-slate-900 border-slate-600'
+              }`}
+            />
+          ))}
+        </div>
 
-            {/* Drum Energy Gauge */}
-            <div className="max-w-md mx-auto space-y-1.5">
-              <div className="h-5 rounded-full bg-slate-950 border border-amber-500/40 overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-150"
-                  style={{ width: `${Math.round(drumEnergy)}%` }}
-                />
-              </div>
-              <div className="text-xs font-mono text-amber-300">
-                {isRu ? `Сила барабанов: ${Math.round(drumEnergy)}%` : `Drum Thunder: ${Math.round(drumEnergy)}%`}
-                {micActive ? ` · Mic: ${micLevel}%` : ''}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap justify-center gap-3">
-              {!micActive && (
-                <button
-                  type="button"
-                  onClick={startMic}
-                  className="px-5 py-3 rounded-full bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm"
-                >
-                  🎙️ {isRu ? 'Включить микрофон комнаты' : 'Enable Room Mic (Clap & Drum!)'}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={hitDrum}
-                className="px-7 py-3 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm active:scale-95 transition-transform"
-              >
-                🥁 {isRu ? 'Ударить в барабан!' : 'Beat the Drum!'}
-              </button>
-            </div>
-
-            {drumEnergy >= 100 && (
-              <div className="pt-2">
-                <Button onClick={() => setStep('SORCOVA')} className="text-lg px-9 py-3.5">
-                  🌸 {isRu ? 'К утру 1 января (Соркова) →' : 'Continue to Jan 1 Sorcova →'}
-                </Button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-5">
-            <p className="text-sm text-slate-200">
-              {isRu
-                ? 'Утром 1 января дети приходят с цветущей веткой Соркова и легонько касаются плеч родных, желая здоровья и долгих лет: «Sorcova, vesela… La mulți ani!» Выберите цвет цветов и благословите каждого участника:'
-                : 'On January 1 morning, children carry a flower-decorated Sorcova wand and gently tap each person’s shoulder reciting “Sorcova, vesela… La mulți ani!” Pick your blossom color and bless everyone:'}
-            </p>
-
-            {/* Flower Color Picker */}
-            <div className="flex flex-wrap items-center gap-2">
-              {FLOWER_COLORS.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setWandColor(c.hex)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold border flex items-center gap-2 ${
-                    wandColor === c.hex ? 'border-white scale-105' : 'border-slate-700 opacity-75'
-                  }`}
-                  style={{ backgroundColor: `${c.hex}33` }}
-                >
-                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: c.hex }} />
-                  <span>{isRu ? c.labelRu : c.labelEn}</span>
-                </button>
-              ))}
-            </div>
-
-            {/* Tap each player to bless */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {activePlayers.map((p) => {
-                const done = blessedIds.includes(p.id);
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => blessPlayerWithSorcova(p.id)}
-                    className={`p-4 rounded-2xl border text-left flex items-center justify-between transition-all ${
-                      done
-                        ? 'bg-emerald-950/60 border-emerald-400 text-emerald-100'
-                        : 'bg-slate-950/80 border-slate-700 hover:border-amber-400 text-white'
-                    }`}
-                  >
-                    <div>
-                      <div className="font-bold text-base">{p.name}</div>
-                      <div className="text-xs text-slate-300">
-                        {done
-                          ? isRu
-                            ? '🌸 «La mulți ani!» — Здоровья и долгих лет!'
-                            : '🌸 “La mulți ani!” — Health & many happy years!'
-                          : isRu
-                          ? 'Нажмите, чтобы коснуться веткой Соркова'
-                          : 'Tap to bless with the Sorcova wand'}
-                      </div>
-                    </div>
-                    <span className="text-2xl" style={{ color: wandColor }}>
-                      {done ? '✨' : '🌸'}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {blessedIds.length === activePlayers.length && (
-              <div className="text-center pt-2">
-                <Button onClick={handleFinish} className="text-lg px-10 py-3.5">
-                  🎉 {isRu ? 'La mulți ani! Завершить →' : 'La mulți ani! Finish →'}
-                </Button>
-              </div>
-            )}
-          </div>
+        {allowPointerKeyboard && !done && (
+          <button
+            type="button"
+            onClick={triggerBeat}
+            className="px-6 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-xl"
+          >
+            🥁 {isRu ? 'Удар барабана (Пробел)' : 'Drum Beat (Space)'}
+          </button>
         )}
       </div>
+
+      {/* Celebration Modal */}
+      {done && (
+        <div className="fixed inset-0 z-40 bg-slate-950/82 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in-up">
+          <div className="max-w-md w-full bg-gradient-to-b from-amber-950 to-slate-950 border-2 border-amber-400 rounded-3xl p-7 text-center shadow-2xl space-y-4">
+            <div className="text-6xl">🐻🥁🇷🇴</div>
+            <h3 className="text-3xl font-christmas gold-text">
+              {isRu ? 'La Mulți Ani — Весна разбужена!' : 'La Mulți Ani — Spring Awakens!'}
+            </h3>
+            <p className="text-sm text-amber-100 leading-relaxed">
+              {isRu
+                ? 'Громкие ритмы Танца медведя в Румынии символизируют обновление природы, смелость и доброе начало года!'
+                : 'Romania’s thunderous Bear Dance drums symbolize nature’s rebirth, courage, and a powerful fresh start!'}
+            </p>
+            <Button onClick={handleFinish} className="w-full text-lg py-3.5">
+              {isRu ? 'Завершить традицию →' : 'Complete Tradition →'}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,11 +1,20 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { GestureType } from '../../../types';
 import { BespokeTraditionProps } from './types';
-import { playChime, playFireworkBoom } from '../../../services/soundService';
+import { playChime, playFireworkBoom, playScoreDing } from '../../../services/soundService';
 import Button from '../../../components/Button';
+
+const INGREDIENTS = [
+  { id: 'lentils', icon: '🫘', en: 'Lentils', ru: 'Чечевица', x: 22, y: 42 },
+  { id: 'herbs', icon: '🌿', en: 'Rosemary & Herbs', ru: 'Розмарин и травы', x: 22, y: 66 },
+  { id: 'broth', icon: '🥣', en: 'Savory Broth', ru: 'Ароматный бульон', x: 78, y: 54 },
+];
+
+const SPOONFUL_GOAL = 6;
 
 const ItalySanSilvestro: React.FC<BespokeTraditionProps> = ({
   players,
-  playMode,
+  allowPointerKeyboard,
   arBgEnabled,
   lang,
   isPaused,
@@ -13,187 +22,354 @@ const ItalySanSilvestro: React.FC<BespokeTraditionProps> = ({
   onComplete,
 }) => {
   const isRu = lang === 'ru';
-  const activePlayers = players.length > 0 ? players : [{ id: 0, name: isRu ? 'Путешественник 1' : 'Traveler 1', totalScore: 0, locationScores: {} }];
+  const activePlayers = useMemo(
+    () =>
+      players.length > 0
+        ? players
+        : [{ id: 0, name: isRu ? 'Путешественник 1' : 'Traveler 1', totalScore: 0, locationScores: {} }],
+    [players, isRu]
+  );
 
-  const [stage, setStage] = useState<'LENTILS' | 'VECCHIONE'>('LENTILS');
-  const [wearingRed, setWearingRed] = useState(false);
-  const [spoons, setSpoons] = useState(0);
-  const [partingNote, setPartingNote] = useState('');
-  const [burned, setBurned] = useState(false);
+  // Stage 1: Drop 3 ingredients into pot -> Stage 2: Circular hand stir -> Stage 3: Live camera mouth eats 6 lucky spoonfuls (each turns into a gold coin!)
+  const [stage, setStage] = useState<'ADD_ITEMS' | 'STIR' | 'EAT_SPOON' | 'DONE'>('ADD_ITEMS');
+  const [addedIds, setAddedIds] = useState<string[]>([]);
+  const [heldId, setHeldId] = useState<string | null>(null);
+  const [heldPos, setHeldPos] = useState({ x: 50, y: 50 });
+  const [stirPct, setStirPct] = useState(0);
+  const [eatenSpoons, setEatenSpoons] = useState(0);
+  const [mouthOpen, setMouthOpen] = useState(false);
+  const [mouthRatioUI, setMouthRatioUI] = useState(0);
+  const [cursorUI, setCursorUI] = useState({ x: 0.5, y: 0.5, grabbing: false, visible: false });
 
-  const prevMouthRef = useRef(false);
+  const stageRef = useRef(stage);
+  const addedRef = useRef(addedIds);
+  const heldRef = useRef(heldId);
+  const eatenRef = useRef(eatenSpoons);
   const isPausedRef = useRef(isPaused);
+  const allowPtrRef = useRef(allowPointerKeyboard);
+  const mouseRef = useRef({ x: 0.5, y: 0.5, down: false, active: false });
+  const prevMouthRef = useRef(false);
+  const lastEatMs = useRef(0);
+
+  useEffect(() => { stageRef.current = stage; }, [stage]);
+  useEffect(() => { addedRef.current = addedIds; }, [addedIds]);
+  useEffect(() => { heldRef.current = heldId; }, [heldId]);
+  useEffect(() => { eatenRef.current = eatenSpoons; }, [eatenSpoons]);
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
-
-  const takeSpoonful = () => {
-    setSpoons((prev) => {
-      if (prev >= 12) return 12;
-      playChime((prev % 4) + 1);
-      return prev + 1;
-    });
-  };
-
-  // Live mouth open->close OR ESP32 BOOT detector for eating the 12 lentil spoonfuls
   useEffect(() => {
-    if (stage !== 'LENTILS') return;
-    let raf = 0;
-    const loop = () => {
-      if (!isPausedRef.current) {
-        const inp = detectedInputRef.current;
-        const mouthNow = Boolean(inp?.mouthOpen);
-        if ((prevMouthRef.current && !mouthNow) || inp?.relic?.bootTap) {
-          takeSpoonful();
-        }
-        prevMouthRef.current = mouthNow;
-      }
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [stage, detectedInputRef]);
+    allowPtrRef.current = allowPointerKeyboard;
+    if (!allowPointerKeyboard) {
+      mouseRef.current.active = false;
+      mouseRef.current.down = false;
+    }
+  }, [allowPointerKeyboard]);
 
-  const handleFinish = () => {
-    const bonus = wearingRed ? 25 : 0;
-    const names = activePlayers.map((p) => p.name).join(' & ');
-    if (playMode === 'collaborative') {
-      onComplete(
-        undefined,
-        isRu
-          ? `🥂 Buon Anno! 12 ложек счастливой чечевицы съедены, а старый год отпущен в Болонье — удачи ${names}!`
-          : `🥂 Buon Anno! Twelve lucky lentil spoonfuls enjoyed and the old year released—prosperity to ${names}!`
-      );
-    } else {
-      onComplete(activePlayers.map((p) => ({ id: p.id, name: p.name, score: 100 + bonus })));
+  const eatOneSpoon = () => {
+    if (stageRef.current !== 'EAT_SPOON') return;
+    const now = performance.now();
+    if (now - lastEatMs.current < 340) return;
+    lastEatMs.current = now;
+    const next = eatenRef.current + 1;
+    eatenRef.current = next;
+    setEatenSpoons(next);
+    playScoreDing();
+    if (next >= SPOONFUL_GOAL) {
+      playFireworkBoom();
+      setStage('DONE');
     }
   };
 
+  useEffect(() => {
+    let raf = 0;
+    let smoothX = 0.5;
+    let smoothY = 0.5;
+    let hoverStart = 0;
+    let prevAng: number | null = null;
+    let stirVal = 0;
+    let lastSync = 0;
+
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (isPausedRef.current || stageRef.current === 'DONE') return;
+
+      const inp = detectedInputRef.current;
+      const allowPtr = allowPtrRef.current;
+      let rawX = allowPtr ? mouseRef.current.x : smoothX;
+      let rawY = allowPtr ? mouseRef.current.y : smoothY;
+      let grabbing = allowPtr ? mouseRef.current.down : false;
+      let visible = allowPtr ? mouseRef.current.active : false;
+
+      if (inp?.landmarks?.[0]?.[9]) {
+        const lm = inp.landmarks[0];
+        rawX = 1 - lm[9].x;
+        rawY = lm[9].y;
+        const pinch = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
+        grabbing = inp.gestures?.[0] === GestureType.CLOSED_FIST || pinch < 0.08;
+        visible = true;
+      }
+
+      smoothX += (rawX - smoothX) * 0.36;
+      smoothY += (rawY - smoothY) * 0.36;
+      const px = Math.max(15, Math.min(85, smoothX * 100));
+      const py = Math.max(22, Math.min(82, smoothY * 100));
+
+      if (visible && stageRef.current === 'ADD_ITEMS') {
+        if (!heldRef.current) {
+          const hit = INGREDIENTS.find(
+            (ing) => !addedRef.current.includes(ing.id) && Math.hypot(px - ing.x, py - ing.y) < 12
+          );
+          if (hit) {
+            if (hoverStart === 0) hoverStart = now;
+            if (grabbing || now - hoverStart > 400) {
+              hoverStart = 0;
+              heldRef.current = hit.id;
+              setHeldId(hit.id);
+              playChime(1);
+            }
+          } else {
+            hoverStart = 0;
+          }
+        } else {
+          setHeldPos({ x: px, y: py });
+          if (Math.hypot(px - 50, py - 58) < 15) {
+            const next = [...addedRef.current, heldRef.current];
+            addedRef.current = next;
+            setAddedIds(next);
+            heldRef.current = null;
+            setHeldId(null);
+            playScoreDing();
+            if (next.length >= INGREDIENTS.length) {
+              playChime(4);
+              setStage('STIR');
+            }
+          }
+        }
+      } else if (visible && stageRef.current === 'STIR') {
+        const dx = smoothX - 0.5;
+        const dy = smoothY - 0.58;
+        if (Math.hypot(dx, dy) > 0.04 && Math.hypot(dx, dy) < 0.3) {
+          const ang = Math.atan2(dy, dx);
+          if (prevAng !== null) {
+            let d = Math.abs(ang - prevAng);
+            if (d > Math.PI) d = Math.PI * 2 - d;
+            if (d > 0.04 && d < 1.1) {
+              stirVal = Math.min(100, stirVal + d * 11);
+              if (now - lastSync > 45) setStirPct(Math.round(stirVal));
+              if (stirVal >= 100) {
+                playChime(4);
+                setStage('EAT_SPOON');
+              }
+            }
+          }
+          prevAng = ang;
+        } else {
+          prevAng = null;
+        }
+      }
+
+      const mOpen = Boolean(inp?.mouthOpen);
+      const mRatio = inp?.mouthRatio ?? (mOpen ? 0.65 : 0.05);
+      if (stageRef.current === 'EAT_SPOON') {
+        if ((prevMouthRef.current && !mOpen) || inp?.relic?.bootTap) {
+          eatOneSpoon();
+        }
+      }
+      prevMouthRef.current = mOpen;
+
+      if (now - lastSync > 45) {
+        lastSync = now;
+        setCursorUI({ x: smoothX, y: smoothY, grabbing, visible });
+        setMouthOpen(mOpen);
+        setMouthRatioUI(Math.min(1, Math.max(0, mRatio * 2.2)));
+      }
+    };
+
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [detectedInputRef]);
+
+  const handleFinish = () => {
+    const names = activePlayers.map((p) => p.name).join(' & ');
+    onComplete(
+      undefined,
+      isRu
+        ? `🍲🪙 Buon Anno! Все 6 ложек ароматной итальянской чечевицы превратились в золотые монетки изобилия для ${names}!`
+        : `🍲🪙 Buon Anno! All 6 warm spoonfuls of savory Italian lentils transformed into shimmering gold coins for ${names}!`
+    );
+  };
+
+  const mouthGapPx = Math.round(6 + mouthRatioUI * 52);
+
   return (
     <div
-      className={`w-full h-full flex flex-col items-center justify-center p-4 pt-20 overflow-y-auto ${
-        arBgEnabled ? 'bg-slate-950/65 backdrop-blur-[2px]' : 'bg-gradient-to-b from-[#1e0b0b] via-[#2e1111] to-[#0d0606]'
-      } text-white`}
+      className={`relative w-full h-full overflow-hidden select-none text-white ${
+        arBgEnabled ? 'bg-slate-950/45' : 'bg-gradient-to-b from-[#1f120b] via-[#341c10] to-[#140b06]'
+      }`}
+      onPointerMove={(e) => {
+        if (!allowPointerKeyboard) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        mouseRef.current.x = (e.clientX - rect.left) / rect.width;
+        mouseRef.current.y = (e.clientY - rect.top) / rect.height;
+        mouseRef.current.active = true;
+      }}
+      onPointerDown={() => {
+        if (!allowPointerKeyboard) return;
+        mouseRef.current.down = true;
+      }}
+      onPointerUp={() => {
+        if (!allowPointerKeyboard) return;
+        mouseRef.current.down = false;
+      }}
     >
-      <div className="max-w-3xl w-full bg-slate-900/92 border border-red-400/40 rounded-3xl p-6 md:p-8 shadow-2xl space-y-5">
-        <div className="border-b border-slate-800 pb-3">
-          <div className="text-xs font-mono uppercase tracking-widest text-red-400">
-            🇮🇹 {isRu ? 'Италия · La Festa di San Silvestro' : 'Italy · La Festa di San Silvestro'}
+      {/* Top Banner */}
+      <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-2xl text-center">
+        <div className="bg-slate-950/88 backdrop-blur-md border border-amber-400/55 rounded-2xl px-5 py-2.5 shadow-2xl">
+          <div className="text-[11px] font-mono uppercase tracking-widest text-amber-300">
+            🇮🇹 {isRu ? 'Италия · Новогодняя чечевица на удачу' : 'Italy · Lucky New Year Lentils'}
           </div>
-          <h2 className="text-2xl md:text-3xl font-christmas gold-text">
-            {stage === 'LENTILS'
-              ? isRu
-                ? '12 ложек чечевицы-монеток'
-                : '12 Lucky Spoonfuls of Lentils'
-              : isRu
-              ? 'Болонья · Il Rogo del Vecchione'
-              : 'Bologna · Il Rogo del Vecchione'}
-          </h2>
+          <div className="text-sm sm:text-base font-bold text-white mt-0.5">
+            {stage === 'ADD_ITEMS' &&
+              (isRu
+                ? `1. Добавьте все 3 ингредиента в глиняный горшочек в центре рукой! (${addedIds.length}/3)`
+                : `1. Drop all 3 ingredients into the simmering terracotta pot in the center with your hand! (${addedIds.length}/3)`)}
+            {stage === 'STIR' &&
+              (isRu
+                ? `2. Перемешайте чечевицу круговыми движениями руки над горшочком! (${stirPct}%)`
+                : `2. Stir the simmering lentils in smooth hand circles over the pot! (${stirPct}%)`)}
+            {stage === 'EAT_SPOON' &&
+              (isRu
+                ? `3. Открывайте и закрывайте рот перед камерой — каждая ложка чечевицы станет золотой монеткой! (${eatenSpoons}/${SPOONFUL_GOAL})`
+                : `3. Open & close your mouth on camera—every warm spoonful of lentils turns into a gold coin! (${eatenSpoons}/${SPOONFUL_GOAL})`)}
+            {stage === 'DONE' && (isRu ? '🪙 Buon Anno!' : '🪙 Buon Anno!')}
+          </div>
         </div>
+      </div>
 
-        {stage === 'LENTILS' ? (
-          <div className="space-y-5">
-            <p className="text-sm text-slate-200 leading-relaxed">
-              {isRu
-                ? 'В полночь итальянцы едят 12 ложек чечевицы с котекино — плоские круглые зёрнышки символизируют растущие золотые монеты. Открывайте и закрывайте рот перед камерой (или нажимайте на ложку), чтобы съесть все 12!'
-                : 'At midnight, Italians eat 12 spoonfuls of lentils with cotechino—the coin-shaped legumes symbolize growing wealth. Open & close your mouth on camera (or tap the spoon) for each of the 12 spoonfuls!'}
-            </p>
+      {/* STAGES 1 & 2: TERRACOTTA POT + INGREDIENTS */}
+      {(stage === 'ADD_ITEMS' || stage === 'STIR') && (
+        <div className="relative w-full h-full">
+          {/* Center Simmering Terracotta Pot */}
+          <div className="absolute left-1/2 top-[58%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+            <div className="w-60 h-60 rounded-full bg-gradient-to-b from-orange-700 via-orange-900 to-stone-950 border-8 border-orange-500/80 shadow-2xl flex flex-col items-center justify-center">
+              <div className="text-6xl">{stage === 'STIR' ? '🍲' : '🫕'}</div>
+              <div className="text-xs font-black text-amber-200 mt-2">
+                {stage === 'STIR' ? `${isRu ? 'Помешиваем' : 'Stirring'}: ${stirPct}%` : `${addedIds.length} / 3`}
+              </div>
+            </div>
+          </div>
 
-            {/* 12 Lentil Coins */}
-            <div className="grid grid-cols-6 sm:grid-cols-12 gap-2">
-              {Array.from({ length: 12 }, (_, i) => {
-                const done = i < spoons;
-                return (
-                  <div
-                    key={i}
-                    className={`p-2 rounded-xl border text-center transition-all ${
-                      done
-                        ? 'bg-amber-500/25 border-amber-400 text-amber-200 scale-105'
-                        : 'bg-slate-950/70 border-slate-800 text-slate-500'
-                    }`}
-                  >
-                    <div className="text-xl">{done ? '🪙' : '🍲'}</div>
-                    <div className="text-[10px] font-mono">{i + 1}</div>
+          {/* Ingredients Around Pot */}
+          {stage === 'ADD_ITEMS' &&
+            INGREDIENTS.map((ing) => {
+              if (addedIds.includes(ing.id) || heldId === ing.id) return null;
+              return (
+                <div
+                  key={ing.id}
+                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center"
+                  style={{ left: `${ing.x}%`, top: `${ing.y}%` }}
+                >
+                  <div className="w-24 h-24 rounded-full bg-slate-900/90 border-2 border-amber-400/70 shadow-xl flex items-center justify-center text-5xl">
+                    {ing.icon}
                   </div>
-                );
-              })}
+                  <span className="mt-1 px-2.5 py-0.5 rounded-full bg-slate-950/85 text-xs font-bold text-amber-200">
+                    {isRu ? ing.ru : ing.en}
+                  </span>
+                </div>
+              );
+            })}
+
+          {heldId && (
+            <div
+              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 z-30 text-6xl drop-shadow-[0_0_24px_rgba(251,191,36,0.95)]"
+              style={{ left: `${heldPos.x}%`, top: `${heldPos.y}%` }}
+            >
+              {INGREDIENTS.find((i) => i.id === heldId)?.icon}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STAGE 3: ZOOM-IN LIVE CAMERA MOUTH EATING SPOONFULS -> GOLD COINS! */}
+      {stage === 'EAT_SPOON' && (
+        <div className="relative w-full h-full flex flex-col items-center justify-center pt-16 px-4 animate-fade-in-up">
+          <div className="w-full max-w-xl bg-slate-950/85 backdrop-blur-md border-2 border-amber-400/60 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col items-center gap-5">
+            {/* Live Camera Mouth */}
+            <svg viewBox="0 0 220 120" className="w-52 h-28 drop-shadow-xl">
+              <ellipse cx="110" cy="60" rx="70" ry={Math.max(4, mouthGapPx * 0.6)} fill="#450a0a" />
+              {mouthGapPx > 14 && (
+                <rect x="60" y={60 - mouthGapPx * 0.5} width="100" height="10" rx="4" fill="#ffffff" />
+              )}
+              <path
+                d={`M 34 60 Q 76 ${38 - mouthGapPx * 0.45} 110 ${48 - mouthGapPx * 0.35} Q 144 ${38 - mouthGapPx * 0.45} 186 60`}
+                fill="none"
+                stroke="#f43f5e"
+                strokeWidth="10"
+                strokeLinecap="round"
+              />
+              <path
+                d={`M 34 60 Q 110 ${78 + mouthGapPx * 0.62} 186 60`}
+                fill="none"
+                stroke="#e11d48"
+                strokeWidth="11"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            <div className="text-7xl animate-bounce">🥄🫘</div>
+
+            {/* Golden Coins Earned Row */}
+            <div className="flex items-center gap-2 text-3xl">
+              {Array.from({ length: SPOONFUL_GOAL }, (_, i) => (
+                <span key={i} className={i < eatenSpoons ? 'scale-110 transition-transform' : 'opacity-25'}>
+                  🪙
+                </span>
+              ))}
             </div>
 
-            <label className="flex items-center gap-2.5 text-xs text-rose-200 bg-rose-950/40 border border-rose-500/30 rounded-xl px-4 py-2.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={wearingRed}
-                onChange={(e) => setWearingRed(e.target.checked)}
-                className="accent-rose-500 w-4 h-4"
-              />
-              <span>
-                {isRu
-                  ? '❤️ На ком-то из нас есть что-то красное на удачу по итальянской примете!'
-                  : '❤️ Someone here is wearing red for New Year good luck!'}
-              </span>
-            </label>
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            {allowPointerKeyboard && (
               <button
                 type="button"
-                disabled={spoons >= 12}
-                onClick={takeSpoonful}
-                className="px-6 py-3 rounded-full bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-bold text-sm"
+                onClick={eatOneSpoon}
+                className="px-5 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-lg"
               >
-                🥄 {isRu ? `Съесть ложку чечевицы (${spoons}/12)` : `Eat Spoonful (${spoons}/12)`}
+                {isRu ? 'Съесть ложку' : 'Eat Spoonful'}
               </button>
-
-              {spoons >= 12 && (
-                <Button onClick={() => setStage('VECCHIONE')} className="text-base px-8 py-3">
-                  🔥 {isRu ? 'К площади Болоньи (Vecchione) →' : 'Continue to Bologna (Vecchione) →'}
-                </Button>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="text-center space-y-5">
-            <div className="text-6xl">{burned ? '🔥✨🥂' : '🗿🕯️'}</div>
-            <p className="text-sm md:text-base text-slate-200 max-w-xl mx-auto">
-              {isRu
-                ? 'В Болонье на площади сжигают Il Vecchione («Старика»), чтобы символично отпустить невзгоды прошлого года. Напишите то, что хотите оставить в уходящем году:'
-                : 'In Bologna, crowds ignite Il Rogo del Vecchione (“The Burning of the Old Man”) to visibly part with last year’s misfortune. Write one thing you are leaving behind:'}
-            </p>
-            {!burned ? (
-              <div className="space-y-4 max-w-lg mx-auto">
-                <input
-                  type="text"
-                  value={partingNote}
-                  onChange={(e) => setPartingNote(e.target.value)}
-                  placeholder={isRu ? 'Например: лишняя спешка, усталость…' : 'e.g., stress, procrastination, bad luck…'}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-amber-400"
-                />
-                <Button
-                  onClick={() => {
-                    playFireworkBoom();
-                    setBurned(true);
-                  }}
-                  className="text-lg px-9 py-3.5"
-                >
-                  🔥 {isRu ? 'Зажечь Il Vecchione и отпустить прошлое!' : 'Light Il Vecchione & Release the Past!'}
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <p className="text-amber-300 font-semibold">
-                  {partingNote.trim()
-                    ? isRu
-                      ? `«${partingNote.trim()}» осталось в прошлом году — добро пожаловать в светлый новый год!`
-                      : `“${partingNote.trim()}” has burned away with the old year—Buon Anno!`
-                    : isRu
-                    ? 'Прошлые невзгоды отпущены — Buon Anno!'
-                    : 'Last year’s troubles have burned away—Buon Anno!'}
-                </p>
-                <Button onClick={handleFinish} className="text-lg px-10 py-3.5">
-                  🥂 {isRu ? 'Завершить San Silvestro →' : 'Toast Spumante & Finish →'}
-                </Button>
-              </div>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
+
+      {/* Live Hand Cursor */}
+      {cursorUI.visible && (stage === 'ADD_ITEMS' || stage === 'STIR') && (
+        <div
+          className="fixed z-40 pointer-events-none -translate-x-1/2 -translate-y-1/2"
+          style={{ left: `${cursorUI.x * 100}%`, top: `${cursorUI.y * 100}%` }}
+        >
+          <div className="w-12 h-12 rounded-full border-2 border-amber-300 bg-amber-400/30 flex items-center justify-center text-2xl shadow-lg">
+            {stage === 'STIR' ? '🥄' : cursorUI.grabbing ? '✊' : '✋'}
+          </div>
+        </div>
+      )}
+
+      {/* Celebration Modal */}
+      {stage === 'DONE' && (
+        <div className="fixed inset-0 z-40 bg-slate-950/82 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in-up">
+          <div className="max-w-md w-full bg-gradient-to-b from-amber-950 to-slate-950 border-2 border-amber-400 rounded-3xl p-7 text-center shadow-2xl space-y-4">
+            <div className="text-6xl">🍲🪙🇮🇹</div>
+            <h3 className="text-3xl font-christmas gold-text">
+              {isRu ? 'Buon Anno — Золотая чечевица!' : 'Buon Anno — Golden Lentils!'}
+            </h3>
+            <p className="text-sm text-amber-100 leading-relaxed">
+              {isRu
+                ? 'В Италии чечевица по форме напоминает маленькие монетки — пусть каждая съеденная ложка принесёт процветание!'
+                : 'In Italy, round lentils symbolize miniature gold coins—may every warm spoonful bring a prosperous new year!'}
+            </p>
+            <Button onClick={handleFinish} className="w-full text-lg py-3.5">
+              {isRu ? 'Завершить традицию →' : 'Complete Tradition →'}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

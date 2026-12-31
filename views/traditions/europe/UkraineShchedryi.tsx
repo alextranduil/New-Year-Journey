@@ -1,17 +1,21 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { GestureType } from '../../../types';
 import { BespokeTraditionProps } from './types';
-import { playChime, playFireworkBoom } from '../../../services/soundService';
+import { playChime, playFireworkBoom, playScoreDing } from '../../../services/soundService';
 import Button from '../../../components/Button';
 
-const KUTIA_PARTS = [
-  { id: 'wheat', icon: '🌾', en: 'Boiled Wheat — Renewed Life', ru: 'Пшеница — обновлённая жизнь' },
-  { id: 'honey', icon: '🍯', en: 'Honey — Health & Sweetness', ru: 'Мёд — здоровье и сладость' },
-  { id: 'poppy', icon: '🫐', en: 'Poppy Seeds — Family Prosperity', ru: 'Мак — достаток в семье' },
-];
+interface GrainDot {
+  id: number;
+  x: number;
+  y: number;
+  rot: number;
+}
+
+const THROWS_GOAL = 5;
 
 const UkraineShchedryi: React.FC<BespokeTraditionProps> = ({
   players,
-  playMode,
+  allowPointerKeyboard,
   arBgEnabled,
   lang,
   isPaused,
@@ -19,215 +23,253 @@ const UkraineShchedryi: React.FC<BespokeTraditionProps> = ({
   onComplete,
 }) => {
   const isRu = lang === 'ru';
-  const activePlayers = players.length > 0 ? players : [{ id: 0, name: isRu ? 'Путешественник 1' : 'Traveler 1', totalScore: 0, locationScores: {} }];
+  const activePlayers = useMemo(
+    () =>
+      players.length > 0
+        ? players
+        : [{ id: 0, name: isRu ? 'Путешественник 1' : 'Traveler 1', totalScore: 0, locationScores: {} }],
+    [players, isRu]
+  );
 
-  const [step, setStep] = useState<'PEACE' | 'KUTIA' | 'ZASIVANNIA'>('PEACE');
-  const [peaceNote, setPeaceNote] = useState('');
-  const [addedKutia, setAddedKutia] = useState<string[]>([]);
-  const [grainsSown, setGrainsSown] = useState(0);
+  const [throwsDone, setThrowsDone] = useState(0);
+  const [hasGrainInHand, setHasGrainInHand] = useState(false);
+  const [grains, setGrains] = useState<GrainDot[]>([]);
+  const [cursorUI, setCursorUI] = useState({ x: 0.5, y: 0.5, grabbing: false, visible: false });
 
-  const lastHandXRef = useRef<number | null>(null);
+  const throwsRef = useRef(throwsDone);
+  const hasGrainRef = useRef(hasGrainInHand);
   const isPausedRef = useRef(isPaused);
-  useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
+  const allowPtrRef = useRef(allowPointerKeyboard);
+  const mouseRef = useRef({ x: 0.5, y: 0.5, down: false, active: false });
 
-  const sowGrain = () => {
-    setGrainsSown((prev) => {
-      if (prev >= 12) return 12;
-      playChime((prev % 4) + 1);
-      return prev + 1;
-    });
+  useEffect(() => { throwsRef.current = throwsDone; }, [throwsDone]);
+  useEffect(() => { hasGrainRef.current = hasGrainInHand; }, [hasGrainInHand]);
+  useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
+  useEffect(() => {
+    allowPtrRef.current = allowPointerKeyboard;
+    if (!allowPointerKeyboard) {
+      mouseRef.current.active = false;
+      mouseRef.current.down = false;
+    }
+  }, [allowPointerKeyboard]);
+
+  const done = throwsDone >= THROWS_GOAL;
+
+  const scatterHandful = (cx: number, cy: number) => {
+    hasGrainRef.current = false;
+    setHasGrainInHand(false);
+    playScoreDing();
+
+    const batch: GrainDot[] = Array.from({ length: 14 }, (_, i) => ({
+      id: Date.now() + i,
+      x: Math.max(38, Math.min(82, cx + (Math.random() - 0.5) * 26)),
+      y: Math.max(54, Math.min(82, cy + (Math.random() - 0.5) * 18)),
+      rot: Math.random() * 180,
+    }));
+    setGrains((prev) => [...prev, ...batch]);
+
+    const next = throwsRef.current + 1;
+    throwsRef.current = next;
+    setThrowsDone(next);
+    if (next >= THROWS_GOAL) {
+      playFireworkBoom();
+    }
   };
 
-  // Detect real sweeping arm motion on camera (or ESP32 BOOT) during Zasivannia
   useEffect(() => {
-    if (step !== 'ZASIVANNIA') return;
     let raf = 0;
-    const loop = () => {
-      if (!isPausedRef.current) {
-        const inp = detectedInputRef.current;
-        const lm = inp?.landmarks?.[0];
-        if (lm && lm[9]) {
-          const x = lm[9].x;
-          if (lastHandXRef.current !== null && Math.abs(x - lastHandXRef.current) > 0.14) {
-            sowGrain();
-            lastHandXRef.current = x;
-          } else if (lastHandXRef.current === null) {
-            lastHandXRef.current = x;
+    let smoothX = 0.5;
+    let smoothY = 0.5;
+    let prevX = 0.5;
+    let hoverStart = 0;
+    let lastSync = 0;
+
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (isPausedRef.current || throwsRef.current >= THROWS_GOAL) return;
+
+      const inp = detectedInputRef.current;
+      const allowPtr = allowPtrRef.current;
+      let rawX = allowPtr ? mouseRef.current.x : smoothX;
+      let rawY = allowPtr ? mouseRef.current.y : smoothY;
+      let grabbing = allowPtr ? mouseRef.current.down : false;
+      let visible = allowPtr ? mouseRef.current.active : false;
+
+      if (inp?.landmarks?.[0]?.[9]) {
+        const lm = inp.landmarks[0];
+        rawX = 1 - lm[9].x;
+        rawY = lm[9].y;
+        const pinch = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
+        grabbing = inp.gestures?.[0] === GestureType.CLOSED_FIST || pinch < 0.08;
+        visible = true;
+      }
+
+      prevX = smoothX;
+      smoothX += (rawX - smoothX) * 0.38;
+      smoothY += (rawY - smoothY) * 0.38;
+      const sweepSpeed = Math.abs(smoothX - prevX);
+      const px = Math.max(15, Math.min(85, smoothX * 100));
+      const py = Math.max(22, Math.min(82, smoothY * 100));
+
+      if (visible) {
+        if (!hasGrainRef.current) {
+          // Woven linen grain sack at (24%, 62%)
+          if (Math.hypot(px - 24, py - 62) < 14) {
+            if (hoverStart === 0) hoverStart = now;
+            if (grabbing || now - hoverStart > 380) {
+              hoverStart = 0;
+              hasGrainRef.current = true;
+              setHasGrainInHand(true);
+              playChime(2);
+            }
+          } else {
+            hoverStart = 0;
+          }
+        } else {
+          // Sweep open hand (or brisk side-to-side motion) across the glowing doorway threshold (42..80%, 42..78%)!
+          if (px > 44 && px < 82 && py > 40 && py < 80 && (!grabbing || sweepSpeed > 0.025)) {
+            scatterHandful(px, 68);
           }
         }
-        if (inp?.relic?.bootTap) {
-          sowGrain();
-        }
       }
-      raf = requestAnimationFrame(loop);
+
+      if (now - lastSync > 45) {
+        lastSync = now;
+        setCursorUI({ x: smoothX, y: smoothY, grabbing, visible });
+      }
     };
+
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [step, detectedInputRef]);
+  }, [detectedInputRef]);
 
   const handleFinish = () => {
-    playFireworkBoom();
     const names = activePlayers.map((p) => p.name).join(' & ');
-    if (playMode === 'collaborative') {
-      onComplete(
-        undefined,
-        isRu
-          ? `🌾 Сію, вію, посіваю, з Новим роком вас вітаю! Мира, здоровья и щедрого урожая для ${names}!`
-          : `🌾 Siiu, viiu, posivaiu, z Novym rokom vas vitaiu! Peace, health, and abundance to ${names}!`
-      );
-    } else {
-      onComplete(activePlayers.map((p) => ({ id: p.id, name: p.name, score: 110 })));
-    }
+    onComplete(
+      undefined,
+      isRu
+        ? `🌾✨ Сію, вію, посіваю! Золоте зерно на порозі принесе мир, здоров'я та багатий урожай для ${names}!`
+        : `🌾✨ Siiusya-rodisya! Shimmering golden wheat scattered across the doorway blesses ${names} with peace and plenty!`
+    );
   };
 
   return (
     <div
-      className={`w-full h-full flex flex-col items-center justify-center p-4 pt-20 overflow-y-auto ${
-        arBgEnabled ? 'bg-slate-950/65 backdrop-blur-[2px]' : 'bg-gradient-to-b from-[#0b1c36] via-[#132c52] to-[#1f1c0b]'
-      } text-white`}
+      className={`relative w-full h-full overflow-hidden select-none text-white ${
+        arBgEnabled ? 'bg-slate-950/45' : 'bg-gradient-to-b from-[#0b1f45] via-[#173059] to-[#261b0e]'
+      }`}
+      onPointerMove={(e) => {
+        if (!allowPointerKeyboard) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        mouseRef.current.x = (e.clientX - rect.left) / rect.width;
+        mouseRef.current.y = (e.clientY - rect.top) / rect.height;
+        mouseRef.current.active = true;
+      }}
+      onPointerDown={() => {
+        if (!allowPointerKeyboard) return;
+        mouseRef.current.down = true;
+      }}
+      onPointerUp={() => {
+        if (!allowPointerKeyboard) return;
+        mouseRef.current.down = false;
+      }}
     >
-      <div className="max-w-3xl w-full bg-slate-900/92 border border-amber-400/40 rounded-3xl p-6 md:p-8 shadow-2xl space-y-5">
-        <div className="border-b border-slate-800 pb-3">
-          <div className="text-xs font-mono uppercase tracking-widest text-sky-400">
-            🇺🇦 {isRu ? 'Украина · Щедрый вечер и День св. Василия' : 'Ukraine · Shchedryi Vechir & St. Basil’s Day'}
+      {/* Top Banner */}
+      <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-2xl text-center">
+        <div className="bg-slate-950/88 backdrop-blur-md border border-yellow-400/55 rounded-2xl px-5 py-2.5 shadow-2xl">
+          <div className="text-[11px] font-mono uppercase tracking-widest text-yellow-300">
+            🇺🇦 {isRu ? `Украина · Утреннее засевание (${throwsDone}/${THROWS_GOAL})` : `Ukraine · Morning Zasivannia Grain Blessing (${throwsDone}/${THROWS_GOAL})`}
           </div>
-          <h2 className="text-2xl md:text-3xl font-christmas gold-text">
-            {step === 'PEACE'
+          <div className="text-sm sm:text-base font-bold text-white mt-0.5">
+            {hasGrainInHand
               ? isRu
-                ? '1. Примирение до полуночи'
-                : '1. Reconcile & Share Peace Before Midnight'
-              : step === 'KUTIA'
-              ? isRu
-                ? '2. Приготовьте Щедрую кутью'
-                : '2. Prepare Shchedra Kutia'
+                ? 'Широким движением раскройте ладонь ✋ над деревянным порогом справа, чтобы рассыпать золотое зерно!'
+                : 'Sweep your open palm ✋ across the wooden doorway threshold on the right to scatter golden wheat!'
               : isRu
-              ? '3. Рассветное Засевание (Zasivannia)'
-              : '3. Sunrise Zasivannia (Scattering Grain)'}
-          </h2>
+              ? 'Зачерпните горсть золотой пшеницы из льняного мешка слева рукой (✊ или удерживайте)!'
+              : 'Scoop a handful of golden wheat from the woven linen sack on the left (✊ fist or hover)!'}
+          </div>
         </div>
-
-        {step === 'PEACE' && (
-          <div className="space-y-4">
-            <p className="text-sm md:text-base text-slate-200 leading-relaxed">
-              {isRu
-                ? 'Перед полуночью на Щедрый вечер соседи и друзья обязательно мирятся, чтобы не переносить обиды в новый год. Напишите доброе пожелание мира кому-то в комнате или близкому человеку:'
-                : 'Before midnight on Shchedryi Vechir, neighbors and friends intentionally reconcile quarrels so no grudge enters the new year. Write a peace or kindness blessing for someone:'}
-            </p>
-            <textarea
-              rows={3}
-              value={peaceNote}
-              onChange={(e) => setPeaceNote(e.target.value)}
-              placeholder={isRu ? 'Желаю мира, тепла и радости в новом году…' : 'Wishing you peace, warmth, and joy in the coming year…'}
-              className="w-full bg-slate-950 border border-slate-700 rounded-2xl p-4 text-sm text-white outline-none focus:border-amber-400"
-            />
-            <div className="flex justify-end">
-              <Button
-                onClick={() => {
-                  playChime(2);
-                  setStep('KUTIA');
-                }}
-                className="text-base px-8 py-3"
-              >
-                {isRu ? 'Перейти к Щедрой кутье →' : 'Continue to Shchedra Kutia →'}
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {step === 'KUTIA' && (
-          <div className="space-y-5">
-            <p className="text-sm text-slate-200">
-              {isRu
-                ? 'Добавьте в чашу три традиционных символа Щедрой кутьи:'
-                : 'Combine the three symbolic ingredients of Shchedra Kutia into the festive bowl:'}
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {KUTIA_PARTS.map((item) => {
-                const done = addedKutia.includes(item.id);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      if (done) return;
-                      playChime(addedKutia.length + 1);
-                      setAddedKutia((prev) => [...prev, item.id]);
-                    }}
-                    className={`p-4 rounded-2xl border text-center transition-all ${
-                      done
-                        ? 'bg-amber-500/20 border-amber-400 text-amber-100'
-                        : 'bg-slate-950/80 border-slate-700 hover:border-amber-400 text-slate-200'
-                    }`}
-                  >
-                    <div className="text-4xl mb-2">{done ? '✨' : item.icon}</div>
-                    <div className="text-xs font-bold">{isRu ? item.ru : item.en}</div>
-                  </button>
-                );
-              })}
-            </div>
-            {addedKutia.length === KUTIA_PARTS.length && (
-              <div className="text-center pt-1">
-                <Button
-                  onClick={() => {
-                    playChime(3);
-                    setStep('ZASIVANNIA');
-                  }}
-                  className="text-lg px-9 py-3.5"
-                >
-                  🌅 {isRu ? 'Встретить рассвет 1 января (Засевание) →' : 'Sunrise on January 1 (Zasivannia) →'}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {step === 'ZASIVANNIA' && (
-          <div className="text-center space-y-4">
-            <div className="bg-amber-950/40 border border-amber-400/50 rounded-2xl p-4">
-              <div className="text-xs font-mono uppercase text-amber-400 mb-1">
-                {isRu ? 'Прочитайте вслух, рассыпая зерно:' : 'Chant aloud as you scatter live grain:'}
-              </div>
-              <div className="text-xl md:text-2xl font-bold text-amber-200">
-                “Сію, вію, посіваю, з Новим роком вас вітаю!”
-              </div>
-              <div className="text-xs text-slate-300 mt-1">
-                {isRu
-                  ? '«Сею, вею, посеваю, с Новым годом вас поздравляю!»'
-                  : '“I sow, I winnow, I scatter — Happy New Year to you!”'}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-6 gap-2 max-w-md mx-auto">
-              {Array.from({ length: 12 }, (_, i) => (
-                <div
-                  key={i}
-                  className={`p-2 rounded-xl border text-2xl transition-all ${
-                    i < grainsSown
-                      ? 'bg-amber-500/25 border-amber-400 scale-105'
-                      : 'bg-slate-950/70 border-slate-800 opacity-35'
-                  }`}
-                >
-                  🌾
-                </div>
-              ))}
-            </div>
-
-            {grainsSown < 12 ? (
-              <button
-                type="button"
-                onClick={sowGrain}
-                className="px-8 py-3.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base shadow-lg"
-              >
-                🌾 {isRu ? `Рассыпать зерно (взмахните рукой или нажмите) · ${grainsSown}/12` : `Scatter Grain (Wave Hand or Tap) · ${grainsSown}/12`}
-              </button>
-            ) : (
-              <Button onClick={handleFinish} className="text-lg px-10 py-3.5">
-                🌾 {isRu ? 'Завершить Щедрый вечер →' : 'Complete Zasivannia Blessing →'}
-              </Button>
-            )}
-          </div>
-        )}
       </div>
+
+      {/* Left: Woven Linen Sack of Golden Grain */}
+      <div className="absolute left-[24%] top-[62%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+        <div className="w-36 h-40 rounded-3xl bg-gradient-to-b from-amber-700 via-amber-800 to-amber-950 border-4 border-yellow-400/80 shadow-2xl flex flex-col items-center justify-center">
+          <div className="text-6xl">🌾</div>
+          <div className="text-xs font-black text-yellow-200 mt-1">
+            {isRu ? 'Мешок зерна' : 'Grain Sack'}
+          </div>
+        </div>
+      </div>
+
+      {/* Right: Warm Wooden Threshold & Embroidered Rushnyk Banner */}
+      <div className="absolute left-[63%] top-[58%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none">
+        <div className="w-72 h-64 rounded-t-3xl bg-gradient-to-b from-amber-800/75 via-amber-900/85 to-stone-950 border-4 border-yellow-400/60 shadow-2xl flex flex-col items-center justify-between p-5">
+          <div className="px-3 py-1 rounded-full bg-red-900/90 border border-yellow-300 text-xs font-bold text-yellow-100">
+            ✨ {isRu ? 'Мир и достаток дому!' : 'Peace & Plenty to This Home!'}
+          </div>
+          <div
+            className={`w-full h-24 rounded-2xl border-2 border-dashed flex items-center justify-center text-sm font-black ${
+              hasGrainInHand
+                ? 'border-yellow-300 bg-yellow-400/20 text-yellow-100 animate-pulse'
+                : 'border-amber-600/60 bg-amber-950/50 text-amber-300/70'
+            }`}
+          >
+            {hasGrainInHand ? (isRu ? '🌾 СЕЙТЕ ЗДЕСЬ! ✋' : '🌾 SOW GRAIN HERE! ✋') : isRu ? 'Порог дома' : 'Doorway Threshold'}
+          </div>
+        </div>
+      </div>
+
+      {/* Shimmering Scattered Golden Grains */}
+      {grains.map((g) => (
+        <div
+          key={g.id}
+          className="pointer-events-none absolute z-20 w-3.5 h-2 rounded-full bg-gradient-to-r from-yellow-200 via-amber-400 to-yellow-600 shadow-[0_0_8px_rgba(250,204,21,0.9)]"
+          style={{
+            left: `${g.x}%`,
+            top: `${g.y}%`,
+            transform: `translate(-50%, -50%) rotate(${g.rot}deg)`,
+          }}
+        />
+      ))}
+
+      {/* Live Hand Cursor */}
+      {cursorUI.visible && !done && (
+        <div
+          className="fixed z-40 pointer-events-none -translate-x-1/2 -translate-y-1/2"
+          style={{ left: `${cursorUI.x * 100}%`, top: `${cursorUI.y * 100}%` }}
+        >
+          <div
+            className={`w-12 h-12 rounded-full border-2 flex items-center justify-center text-2xl shadow-lg ${
+              hasGrainInHand
+                ? 'bg-yellow-400/45 border-yellow-200 scale-105'
+                : 'bg-sky-400/25 border-white'
+            }`}
+          >
+            {hasGrainInHand ? '🌾' : cursorUI.grabbing ? '✊' : '✋'}
+          </div>
+        </div>
+      )}
+
+      {/* Celebration Modal */}
+      {done && (
+        <div className="fixed inset-0 z-40 bg-slate-950/82 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in-up">
+          <div className="max-w-md w-full bg-gradient-to-b from-blue-950 to-slate-950 border-2 border-yellow-400 rounded-3xl p-7 text-center shadow-2xl space-y-4">
+            <div className="text-6xl">🌾✨🇺🇦</div>
+            <h3 className="text-3xl font-christmas gold-text">
+              {isRu ? 'Сію, вію, посіваю!' : 'Siiusya-rodisya!'}
+            </h3>
+            <p className="text-sm text-amber-100 leading-relaxed">
+              {isRu
+                ? 'Порог усыпан золотым зерном пшеницы — пусть весь новый год принесёт мир, согласие и богатый урожай!'
+                : 'Your doorway gleams with scattered golden wheat—blessing the home with peace, health, and a bountiful harvest!'}
+            </p>
+            <Button onClick={handleFinish} className="w-full text-lg py-3.5">
+              {isRu ? 'Завершить традицию →' : 'Complete Tradition →'}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
