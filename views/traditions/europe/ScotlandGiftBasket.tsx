@@ -78,22 +78,23 @@ const buildInitialObjects = (): RoomObject[] => {
     });
   });
 
-  // 2. Place 22 overlapping New Year clutter items ON TOP (z 5..26), keeping center clear for the Basket!
+  // 2. Place 50 overlapping New Year clutter items ON TOP (z 5..54), keeping center clear for the Basket!
   const avoidCenter = (x: number, y: number): [number, number] => {
     if (Math.abs(x - 50) < 14 && Math.abs(y - 54) < 16) {
-      return [x < 50 ? 24 : 76, y];
+      return [x < 50 ? 22 : 78, y];
     }
     return [x, y];
   };
 
-  CLUTTER_POOL.forEach((c, i) => {
-    let cx = 10 + Math.random() * 80;
-    let cy = 22 + Math.random() * 62;
-    // Ensure first 8 clutter items overlap right over the 4 hidden gifts so the player must dig!
-    if (i < 8) {
+  for (let i = 0; i < 50; i++) {
+    const c = CLUTTER_POOL[i % CLUTTER_POOL.length];
+    let cx = 8 + Math.random() * 84;
+    let cy = 22 + Math.random() * 64;
+    // Stack the first 16 clutter items right over the 4 hidden gifts (4 layers deep!) so the player really digs!
+    if (i < 16) {
       const target = objs[i % 4];
-      cx = target.x + (Math.random() * 7 - 3.5);
-      cy = target.y + (Math.random() * 7 - 3.5);
+      cx = target.x + (Math.random() * 8 - 4);
+      cy = target.y + (Math.random() * 8 - 4);
     }
     [cx, cy] = avoidCenter(cx, cy);
     objs.push({
@@ -102,14 +103,14 @@ const buildInitialObjects = (): RoomObject[] => {
       labelEn: c.en,
       labelRu: c.ru,
       required: false,
-      x: Math.max(8, Math.min(92, cx)),
-      y: Math.max(22, Math.min(86, cy)),
-      rot: Math.round(Math.random() * 50 - 25),
-      size: 62 + (i % 3) * 10,
+      x: Math.max(7, Math.min(93, cx)),
+      y: Math.max(21, Math.min(88, cy)),
+      rot: Math.round(Math.random() * 64 - 32),
+      size: 56 + (i % 4) * 8,
       z: i + 5,
       packed: false,
     });
-  });
+  }
 
   return objs;
 };
