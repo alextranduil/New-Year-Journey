@@ -53,12 +53,12 @@ const CLUTTER_POOL = [
 const buildInitialObjects = (): RoomObject[] => {
   const objs: RoomObject[] = [];
 
-  // 1. Place the 4 required First-Footing items around the 4 quadrants (outside the centered basket!)
+  // 1. Place the 4 required First-Footing items inside the camera-safe inner zone (x: 20..80, y: 28..76)
   const reqCoords = [
-    [18, 32],
-    [82, 34],
-    [20, 76],
-    [80, 75],
+    [26, 36],
+    [74, 36],
+    [26, 70],
+    [74, 70],
   ].sort(() => Math.random() - 0.5);
 
   REQUIRED_ITEMS.forEach((req, i) => {
@@ -69,8 +69,8 @@ const buildInitialObjects = (): RoomObject[] => {
       labelEn: req.en,
       labelRu: req.ru,
       required: true,
-      x: bx + (Math.random() * 6 - 3),
-      y: by + (Math.random() * 6 - 3),
+      x: bx + (Math.random() * 5 - 2.5),
+      y: by + (Math.random() * 5 - 2.5),
       rot: Math.round(Math.random() * 34 - 17),
       size: 56,
       z: i + 1,
@@ -78,28 +78,28 @@ const buildInitialObjects = (): RoomObject[] => {
     });
   });
 
-  // 2. Place 50 densely overlapping New Year items crowding naturally all around the centered Basket (zero empty gap!)
+  // 2. Place 26 overlapping clutter items (30 items total!) strictly inside the camera-safe inner zone
   const pushJustOutsideBasket = (x: number, y: number): [number, number] => {
     const dx = x - 50;
     const dy = y - 54;
     const dist = Math.hypot(dx, dy);
-    const minRimDist = 11.5; // right up to the basket's outer edge, never overlapping inside it!
+    const minRimDist = 11.5;
     if (dist < minRimDist) {
       const ang = dist < 0.01 ? Math.random() * Math.PI * 2 : Math.atan2(dy, dx);
-      return [50 + Math.cos(ang) * (minRimDist + Math.random() * 2.5), 54 + Math.sin(ang) * (minRimDist + Math.random() * 2.5)];
+      return [50 + Math.cos(ang) * (minRimDist + Math.random() * 2.2), 54 + Math.sin(ang) * (minRimDist + Math.random() * 2.2)];
     }
     return [x, y];
   };
 
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 26; i++) {
     const c = CLUTTER_POOL[i % CLUTTER_POOL.length];
-    let cx = 7 + Math.random() * 86;
-    let cy = 22 + Math.random() * 66;
-    // Stack the first 16 clutter items right over the 4 hidden gifts (4 layers deep!) so the player really digs!
-    if (i < 16) {
+    let cx = 20 + Math.random() * 60;
+    let cy = 28 + Math.random() * 48;
+    // Stack the first 12 clutter items right over the 4 hidden gifts (3 layers deep!) so the player digs!
+    if (i < 12) {
       const target = objs[i % 4];
-      cx = target.x + (Math.random() * 7 - 3.5);
-      cy = target.y + (Math.random() * 7 - 3.5);
+      cx = target.x + (Math.random() * 6 - 3);
+      cy = target.y + (Math.random() * 6 - 3);
     }
     [cx, cy] = pushJustOutsideBasket(cx, cy);
     objs.push({
@@ -108,10 +108,10 @@ const buildInitialObjects = (): RoomObject[] => {
       labelEn: c.en,
       labelRu: c.ru,
       required: false,
-      x: Math.max(6, Math.min(94, cx)),
-      y: Math.max(21, Math.min(89, cy)),
-      rot: Math.round(Math.random() * 64 - 32),
-      size: 56 + (i % 4) * 8,
+      x: Math.max(18, Math.min(82, cx)),
+      y: Math.max(27, Math.min(78, cy)),
+      rot: Math.round(Math.random() * 58 - 29),
+      size: 56 + (i % 4) * 7,
       z: i + 5,
       packed: false,
     });
@@ -226,20 +226,42 @@ const ScotlandGiftBasket: React.FC<BespokeTraditionProps> = ({
           }
         }
 
-        // While holding an object: drag it smoothly with hand!
+        // While holding an object: drag it smoothly within the camera-safe inner play zone!
         if (grabbing && heldIdRef.current) {
           const id = heldIdRef.current;
-          setObjects((prev) =>
-            prev.map((o) =>
-              o.id === id
-                ? {
-                    ...o,
-                    x: Math.max(6, Math.min(94, px)),
-                    y: Math.max(15, Math.min(88, py)),
-                  }
-                : o
-            )
+          const obj = objectsRef.current.find((o) => o.id === id);
+          const inBasketNow = Boolean(
+            bRect &&
+              clientX >= bRect.left - 18 &&
+              clientX <= bRect.right + 18 &&
+              clientY >= bRect.top - 18 &&
+              clientY <= bRect.bottom + 18
           );
+
+          // If dragging a CORRECT required gift into the basket, pack & score IMMEDIATELY (no need to ungrab!)
+          if (obj?.required && inBasketNow) {
+            heldIdRef.current = null;
+            setHeldId(null);
+            playChime(4);
+            setObjects((prev) => prev.map((o) => (o.id === id ? { ...o, packed: true } : o)));
+            setFeedback(
+              isRu
+                ? `✅ Отлично! «${obj.labelRu}» в корзине!`
+                : `✅ Packed! ${obj.labelEn} added to the First-Footing basket!`
+            );
+          } else {
+            setObjects((prev) =>
+              prev.map((o) =>
+                o.id === id
+                  ? {
+                      ...o,
+                      x: Math.max(17, Math.min(83, px)),
+                      y: Math.max(26, Math.min(80, py)),
+                    }
+                  : o
+              )
+            );
+          }
         }
 
         // Released fist/grab: check if dropped inside Basket!
@@ -268,11 +290,11 @@ const ScotlandGiftBasket: React.FC<BespokeTraditionProps> = ({
               );
             } else if (obj) {
               playChime(0);
-              // Bounce wrong item back out to the side away from the centered basket
+              // Bounce wrong item back out inside the camera-safe inner zone
               setObjects((prev) =>
                 prev.map((o) =>
                   o.id === id
-                    ? { ...o, x: Math.random() < 0.5 ? 20 : 80, y: 35 + Math.random() * 35 }
+                    ? { ...o, x: Math.random() < 0.5 ? 25 : 75, y: 38 + Math.random() * 28 }
                     : o
                 )
               );
@@ -346,6 +368,9 @@ const ScotlandGiftBasket: React.FC<BespokeTraditionProps> = ({
           </div>
         )}
       </div>
+
+      {/* Subtle Camera-Safe Play Area Frame (keeps all items comfortably inside webcam tracking bounds) */}
+      <div className="pointer-events-none absolute left-[13%] right-[13%] top-[21%] bottom-[14%] rounded-3xl border border-amber-400/20 bg-slate-950/25 shadow-inner" />
 
       {/* Overlapping New Year Room Objects */}
       {objects.map((obj) => {
