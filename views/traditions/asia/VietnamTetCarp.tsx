@@ -1,120 +1,236 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { GestureType } from '../../../types';
 import { BespokeTraditionProps } from '../europe/types';
-import { playChime, playFireworkBoom } from '../../../services/soundService';
+import { playChime, playFireworkBoom, playScoreDing } from '../../../services/soundService';
 import Button from '../../../components/Button';
+
+const CARP_GOAL = 4;
 
 const VietnamTetCarp: React.FC<BespokeTraditionProps> = ({
   players,
-  playMode,
+  allowPointerKeyboard,
   arBgEnabled,
   lang,
+  isPaused,
+  detectedInputRef,
   onComplete,
 }) => {
   const isRu = lang === 'ru';
-  const activePlayers = players.length > 0 ? players : [{ id: 0, name: isRu ? 'Путешественник 1' : 'Traveler 1', totalScore: 0, locationScores: {} }];
+  const activePlayers = useMemo(
+    () =>
+      players.length > 0
+        ? players
+        : [{ id: 0, name: isRu ? 'Путешественник 1' : 'Traveler 1', totalScore: 0, locationScores: {} }],
+    [players, isRu]
+  );
 
-  const [bestMoment, setBestMoment] = useState('');
-  const [thankTeacher, setThankTeacher] = useState('');
-  const [released, setReleased] = useState(false);
+  const [released, setReleased] = useState(0);
+  const [holdingCarp, setHoldingCarp] = useState(false);
+  const [carpPos, setCarpPos] = useState({ x: 24, y: 60 });
+  const [cursorUI, setCursorUI] = useState({ x: 0.5, y: 0.5, grabbing: false, visible: false });
 
-  const releaseCarp = () => {
-    playFireworkBoom();
-    setReleased(true);
-  };
+  const releasedRef = useRef(released);
+  const holdingRef = useRef(holdingCarp);
+  const isPausedRef = useRef(isPaused);
+  const allowPtrRef = useRef(allowPointerKeyboard);
+  const mouseRef = useRef({ x: 0.5, y: 0.5, down: false, active: false });
+
+  useEffect(() => { releasedRef.current = released; }, [released]);
+  useEffect(() => { holdingRef.current = holdingCarp; }, [holdingCarp]);
+  useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
+  useEffect(() => {
+    allowPtrRef.current = allowPointerKeyboard;
+    if (!allowPointerKeyboard) {
+      mouseRef.current.active = false;
+      mouseRef.current.down = false;
+    }
+  }, [allowPointerKeyboard]);
+
+  const done = released >= CARP_GOAL;
+
+  useEffect(() => {
+    let raf = 0;
+    let smoothX = 0.5;
+    let smoothY = 0.5;
+    let hoverStart = 0;
+    let lastSync = 0;
+
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (isPausedRef.current || releasedRef.current >= CARP_GOAL) return;
+
+      const inp = detectedInputRef.current;
+      const allowPtr = allowPtrRef.current;
+      let rawX = allowPtr ? mouseRef.current.x : smoothX;
+      let rawY = allowPtr ? mouseRef.current.y : smoothY;
+      let grabbing = allowPtr ? mouseRef.current.down : false;
+      let visible = allowPtr ? mouseRef.current.active : false;
+
+      if (inp?.landmarks?.[0]?.[9]) {
+        const lm = inp.landmarks[0];
+        rawX = 1 - lm[9].x;
+        rawY = lm[9].y;
+        const pinch = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
+        grabbing = inp.gestures?.[0] === GestureType.CLOSED_FIST || pinch < 0.08;
+        visible = true;
+      }
+
+      smoothX += (rawX - smoothX) * 0.38;
+      smoothY += (rawY - smoothY) * 0.38;
+      const px = Math.max(15, Math.min(85, smoothX * 100));
+      const py = Math.max(22, Math.min(82, smoothY * 100));
+
+      if (visible) {
+        if (!holdingRef.current) {
+          // Wooden bucket on left (24%, 60%)
+          if (Math.hypot(px - 24, py - 60) < 14) {
+            if (hoverStart === 0) hoverStart = now;
+            if (grabbing || now - hoverStart > 380) {
+              hoverStart = 0;
+              holdingRef.current = true;
+              setHoldingCarp(true);
+              playChime(2);
+            }
+          } else {
+            hoverStart = 0;
+          }
+        } else {
+          setCarpPos({ x: px, y: py });
+          // Gently lower into glowing river on right (66%, 66%)!
+          if (px > 48 && py > 54) {
+            holdingRef.current = false;
+            setHoldingCarp(false);
+            setCarpPos({ x: 24, y: 60 });
+            const next = releasedRef.current + 1;
+            releasedRef.current = next;
+            setReleased(next);
+            playScoreDing();
+            if (next >= CARP_GOAL) playFireworkBoom();
+          }
+        }
+      }
+
+      if (now - lastSync > 45) {
+        lastSync = now;
+        setCursorUI({ x: smoothX, y: smoothY, grabbing, visible });
+      }
+    };
+
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [detectedInputRef]);
 
   const handleFinish = () => {
     const names = activePlayers.map((p) => p.name).join(' & ');
-    if (playMode === 'collaborative') {
-      onComplete(
-        undefined,
-        isRu
-          ? `🎏 Chúc Mừng Năm Mới! Красный карп превратился в Золотого Дракона и унёс добрый отчёт богов очага на Небеса для ${names}!`
-          : `🎏 Chúc Mừng Năm Mới! The red carp transformed into a Golden Dragon carrying your Kitchen Gods’ report to Heaven for ${names}!`
-      );
-    } else {
-      onComplete(activePlayers.map((p) => ({ id: p.id, name: p.name, score: 105 })));
-    }
+    onComplete(
+      undefined,
+      isRu
+        ? `🎏🐉 Все 4 красных карпа выпущены в реку и превратились в золотых драконов, унося добрые пожелания для ${names}!`
+        : `🎏🐉 All 4 red carp leaped out of the glowing river as golden dragons carrying bright wishes for ${names}!`
+    );
   };
 
   return (
     <div
-      className={`w-full h-full flex flex-col items-center justify-center p-4 pt-20 overflow-y-auto ${
-        arBgEnabled ? 'bg-slate-950/65 backdrop-blur-[2px]' : 'bg-gradient-to-b from-[#290b0b] via-[#3a120a] to-[#0a1c29]'
-      } text-white`}
+      className={`relative w-full h-full overflow-hidden select-none text-white ${
+        arBgEnabled ? 'bg-slate-950/45' : 'bg-gradient-to-b from-[#0b1936] via-[#123254] to-[#072638]'
+      }`}
+      onPointerMove={(e) => {
+        if (!allowPointerKeyboard) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        mouseRef.current.x = (e.clientX - rect.left) / rect.width;
+        mouseRef.current.y = (e.clientY - rect.top) / rect.height;
+        mouseRef.current.active = true;
+      }}
+      onPointerDown={() => {
+        if (!allowPointerKeyboard) return;
+        mouseRef.current.down = true;
+      }}
+      onPointerUp={() => {
+        if (!allowPointerKeyboard) return;
+        mouseRef.current.down = false;
+      }}
     >
-      <div className="max-w-3xl w-full bg-slate-900/92 border border-amber-400/45 rounded-3xl p-6 md:p-8 shadow-2xl space-y-5">
-        <div className="border-b border-slate-800 pb-3">
-          <div className="text-xs font-mono uppercase tracking-widest text-amber-400">
-            🇻🇳 {isRu ? 'Вьетнам · Тет и День духов очага (Ông Công Ông Táo)' : 'Vietnam · Tết & Kitchen Gods’ Day (Ông Công Ông Táo)'}
+      {/* Top Banner */}
+      <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-2xl text-center">
+        <div className="bg-slate-950/88 backdrop-blur-md border border-sky-400/55 rounded-2xl px-5 py-2.5 shadow-2xl">
+          <div className="text-[11px] font-mono uppercase tracking-widest text-sky-300">
+            🇻🇳 {isRu ? `Вьетнам · Красные карпы Онг Тао (${released}/${CARP_GOAL})` : `Vietnam · Ông Táo Red Carp Release (${released}/${CARP_GOAL})`}
           </div>
-          <h2 className="text-2xl md:text-3xl font-christmas gold-text">
-            {isRu ? 'Отчёт духов очага и выпуск красного карпа' : 'Kitchen Gods’ Annual Report & Red Carp Release'}
-          </h2>
+          <div className="text-sm sm:text-base font-bold text-white mt-0.5">
+            {holdingCarp
+              ? isRu
+                ? 'Осторожно опустите красного карпа в сияющую реку справа!'
+                : 'Gently lower the shimmering red carp into the glowing river on the right!'
+              : isRu
+              ? 'Возьмите красного карпа из деревянного ведра слева рукой (✊ или удерживайте)!'
+              : 'Scoop a red carp gently from the wooden bucket on the left (✊ or hover)!'}
+          </div>
         </div>
+      </div>
 
-        {!released ? (
-          <div className="space-y-4">
-            <p className="text-sm text-slate-200 leading-relaxed">
-              {isRu
-                ? 'За неделю до Тета духи домашнего очага отправляются на Небеса с ежегодным отчётом о семье, а люди выпускают в реку красного карпа, чтобы он стал драконом и отнёс их в небо! Заполните добрый отчёт года:'
-                : 'A week before Tết, the three Kitchen Gods ride to Heaven to deliver the household’s annual report—so families release live red carp into rivers to become dragons carrying them skyward! Fill out your report:'}
-            </p>
+      {/* Left: Wooden Bucket */}
+      <div className="absolute left-[24%] top-[60%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+        <div className="w-36 h-36 rounded-b-[45px] rounded-t-xl bg-gradient-to-b from-amber-700 via-amber-800 to-amber-950 border-4 border-amber-400/80 shadow-2xl flex flex-col items-center justify-center">
+          <span className="text-6xl">🐟</span>
+          <span className="text-xs font-black text-amber-200 mt-1">
+            {CARP_GOAL - released} {isRu ? 'в ведре' : 'in bucket'}
+          </span>
+        </div>
+      </div>
 
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-mono uppercase text-amber-300 font-bold mb-1">
-                  {isRu ? '1. Лучшее событие или достижение нашей семьи/компании за год:' : '1. Best moment or achievement from the past year:'}
-                </label>
-                <input
-                  type="text"
-                  value={bestMoment}
-                  onChange={(e) => setBestMoment(e.target.value)}
-                  placeholder={isRu ? 'Например: поездка, новый проект, дружба…' : 'e.g., a great trip, learning something new, helping each other…'}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-amber-400"
-                />
-              </div>
+      {/* Right: Glowing River + Soaring Golden Dragons */}
+      <div className="absolute right-0 bottom-0 w-[56%] h-[46%] rounded-tl-[80px] bg-gradient-to-t from-cyan-950 via-sky-700/75 to-sky-400/40 border-t-4 border-l-4 border-sky-300/60 flex flex-col items-center justify-center">
+        <div className="text-sm font-black text-sky-100 mb-2">
+          {holdingCarp ? (isRu ? '⬇️ ОПУСТИТЕ В РЕКУ!' : '⬇️ RELEASE INTO RIVER!') : isRu ? 'Сияющая река' : 'Glowing River'}
+        </div>
+        <div className="flex gap-3 text-5xl">
+          {Array.from({ length: released }, (_, i) => (
+            <span key={i} className="animate-bounce drop-shadow-[0_0_16px_rgba(251,191,36,0.95)]">
+              🐉
+            </span>
+          ))}
+        </div>
+      </div>
 
-              <div>
-                <label className="block text-xs font-mono uppercase text-sky-300 font-bold mb-1">
-                  {isRu ? '2. Традиция «День 3 — Учителям»: кого из учителей или наставников вы хотите поблагодарить?' : '2. “Day 3 is for Teachers”: Which teacher or mentor would you like to thank?'}
-                </label>
-                <input
-                  type="text"
-                  value={thankTeacher}
-                  onChange={(e) => setThankTeacher(e.target.value)}
-                  placeholder={isRu ? 'Имя учителя, тренера или наставника…' : 'Name of a teacher, coach, or mentor…'}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-sky-400"
-                />
-              </div>
-            </div>
+      {holdingCarp && (
+        <div
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 z-30 text-6xl drop-shadow-[0_0_24px_rgba(244,63,94,0.95)]"
+          style={{ left: `${carpPos.x}%`, top: `${carpPos.y}%` }}
+        >
+          🎏
+        </div>
+      )}
 
-            <div className="text-center pt-1">
-              <Button
-                onClick={() => {
-                  playChime(2);
-                  releaseCarp();
-                }}
-                className="text-lg px-9 py-3.5"
-              >
-                🎏 {isRu ? 'Выпустить красного карпа в реку!' : 'Release the Red Carp Into the River!'}
-              </Button>
-            </div>
+      {cursorUI.visible && !done && (
+        <div
+          className="fixed z-40 pointer-events-none -translate-x-1/2 -translate-y-1/2"
+          style={{ left: `${cursorUI.x * 100}%`, top: `${cursorUI.y * 100}%` }}
+        >
+          <div className="w-12 h-12 rounded-full border-2 border-sky-300 bg-sky-400/30 flex items-center justify-center text-2xl shadow-lg">
+            {cursorUI.grabbing ? '✊' : '✋'}
           </div>
-        ) : (
-          <div className="text-center space-y-4 py-2">
-            <div className="text-7xl animate-bounce">🎏 ➡️ 🐉✨</div>
-            <h3 className="text-3xl font-christmas gold-text">Chúc Mừng Năm Mới!</h3>
-            <p className="text-sm text-amber-200 max-w-lg mx-auto">
+        </div>
+      )}
+
+      {done && (
+        <div className="fixed inset-0 z-40 bg-slate-950/82 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in-up">
+          <div className="max-w-md w-full bg-gradient-to-b from-sky-950 to-slate-950 border-2 border-amber-400 rounded-3xl p-7 text-center shadow-2xl space-y-4">
+            <div className="text-6xl">🎏🐉🇻🇳</div>
+            <h3 className="text-3xl font-christmas gold-text">
+              {isRu ? 'Золотые драконы в небе!' : 'Golden Dragons Soar!'}
+            </h3>
+            <p className="text-sm text-sky-100 leading-relaxed">
               {isRu
-                ? 'Красный карп взмыл в небо Золотым Драконом, унося светлый отчёт года! Помните вьетнамское правило: «Пьёшь воду — помни об источнике».'
-                : 'The red carp leaped skyward as a Golden Dragon carrying your household’s sweet report! Remember the Tết proverb: “When drinking water, remember its source.”'}
+                ? 'По вьетнамской легенде отпущенные в реку красные карпы перепрыгивают врата неба и превращаются в драконов удачи!'
+                : 'In Vietnamese legend, red carp released into rivers leap through the heavenly gate and transform into dragons of fortune!'}
             </p>
-            <Button onClick={handleFinish} className="text-lg px-10 py-3.5">
-              {isRu ? 'Завершить Тет →' : 'Complete Tết →'}
+            <Button onClick={handleFinish} className="w-full text-lg py-3.5">
+              {isRu ? 'Завершить традицию →' : 'Complete Tradition →'}
             </Button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

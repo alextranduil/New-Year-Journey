@@ -1,203 +1,203 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BespokeTraditionProps } from '../europe/types';
-import { playChime, playFireworkBoom } from '../../../services/soundService';
+import { playChime, playFireworkBoom, playScoreDing } from '../../../services/soundService';
 import Button from '../../../components/Button';
 
-const YUT_NAMES = [
-  { steps: 1, en: 'Do (Pig · 1 step)', ru: 'До (1 шаг)' },
-  { steps: 2, en: 'Gae (Dog · 2 steps)', ru: 'Кэ (2 шага)' },
-  { steps: 3, en: 'Geol (Sheep · 3 steps)', ru: 'Коль (3 шага)' },
-  { steps: 4, en: 'Yut (Cow · 4 steps + Bonus Toss!)', ru: 'Ют (4 шага + доп. бросок!)' },
-  { steps: 5, en: 'Mo (Horse · 5 steps + Bonus Toss!)', ru: 'Мо (5 шагов + доп. бросок!)' },
+const THROW_RESULTS = [
+  { steps: 1, nameEn: 'Do (Pig · +1)', nameRu: 'До (+1 шаг)', flat: 1 },
+  { steps: 2, nameEn: 'Gae (Dog · +2)', nameRu: 'Кэ (+2 шага)', flat: 2 },
+  { steps: 3, nameEn: 'Geol (Sheep · +3)', nameRu: 'Коль (+3 шага)', flat: 3 },
+  { steps: 4, nameEn: 'Yut! (Ox · +4)', nameRu: 'Ют! (+4 шага)', flat: 4 },
+  { steps: 5, nameEn: 'Mo! (Horse · +5)', nameRu: 'Мо! (+5 шагов)', flat: 0 },
 ];
 
-const BOARD_LEN = 12; // Streamlined square Yutnori track for crisp party rounds
+const TOSS_GOAL = 4;
 
 const KoreaSeollalYutnori: React.FC<BespokeTraditionProps> = ({
   players,
-  playMode,
+  allowPointerKeyboard,
   arBgEnabled,
   lang,
+  isPaused,
+  detectedInputRef,
   onComplete,
 }) => {
   const isRu = lang === 'ru';
-  const activePlayers = players.length > 0 ? players : [{ id: 0, name: isRu ? 'Путешественник 1' : 'Traveler 1', totalScore: 0, locationScores: {} }];
-
-  const [bowed, setBowed] = useState(false);
-  const [positions, setPositions] = useState<Record<number, number>>(() =>
-    Object.fromEntries(activePlayers.map((p) => [p.id, 0]))
+  const activePlayers = useMemo(
+    () =>
+      players.length > 0
+        ? players
+        : [{ id: 0, name: isRu ? 'Путешественник 1' : 'Traveler 1', totalScore: 0, locationScores: {} }],
+    [players, isRu]
   );
-  const [turnIdx, setTurnIdx] = useState(0);
-  const [lastSticks, setLastSticks] = useState<boolean[]>([true, false, false, false]); // true = flat side up
-  const [lastCall, setLastCall] = useState('');
-  const [winner, setWinner] = useState<string | null>(null);
 
-  const currentPlayer = activePlayers[turnIdx] || activePlayers[0];
+  const [tossCount, setTossCount] = useState(0);
+  const [boardPos, setBoardPos] = useState(0); // 0..16
+  const [lastRoll, setLastRoll] = useState<typeof THROW_RESULTS[number] | null>(null);
+  const [tossingAnim, setTossingAnim] = useState(false);
 
-  const tossYut = () => {
-    if (winner) return;
-    const sticks = Array.from({ length: 4 }, () => Math.random() < 0.55);
-    const flatCount = sticks.filter(Boolean).length;
-    // In real Yutnori: 1 flat=Do(1), 2=Gae(2), 3=Geol(3), 4=Yut(4), 0=Mo(5)
-    const steps = flatCount === 0 ? 5 : flatCount;
-    const info = YUT_NAMES[steps - 1];
-    setLastSticks(sticks);
-    setLastCall(`${currentPlayer.name}: ${isRu ? info.ru : info.en}`);
-    playChime(steps >= 4 ? 4 : 2);
+  const tossRef = useRef(tossCount);
+  const lastTossMs = useRef(0);
+  const isPausedRef = useRef(isPaused);
+  const allowPtrRef = useRef(allowPointerKeyboard);
 
-    const nextPos = Math.min(BOARD_LEN, (positions[currentPlayer.id] || 0) + steps);
-    const nextPositions = { ...positions, [currentPlayer.id]: nextPos };
-    setPositions(nextPositions);
+  useEffect(() => { tossRef.current = tossCount; }, [tossCount]);
+  useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
+  useEffect(() => { allowPtrRef.current = allowPointerKeyboard; }, [allowPointerKeyboard]);
 
-    if (nextPos >= BOARD_LEN) {
-      playFireworkBoom();
-      setWinner(currentPlayer.name);
-      return;
-    }
+  const done = tossCount >= TOSS_GOAL;
 
-    // Authentic rule: Yut (4) or Mo (5) grants an extra toss!
-    if (steps < 4) {
-      setTurnIdx((turnIdx + 1) % activePlayers.length);
-    }
+  const doToss = () => {
+    const now = performance.now();
+    if (tossRef.current >= TOSS_GOAL || now - lastTossMs.current < 900) return;
+    lastTossMs.current = now;
+    setTossingAnim(true);
+    playChime(2);
+
+    window.setTimeout(() => {
+      const roll = THROW_RESULTS[Math.floor(Math.random() * THROW_RESULTS.length)];
+      setTossingAnim(false);
+      setLastRoll(roll);
+      setBoardPos((p) => Math.min(16, p + roll.steps));
+      playScoreDing();
+      const next = tossRef.current + 1;
+      tossRef.current = next;
+      setTossCount(next);
+      if (next >= TOSS_GOAL) {
+        window.setTimeout(() => playFireworkBoom(), 350);
+      }
+    }, 360);
   };
 
+  // Detect upward hand flick on camera!
+  useEffect(() => {
+    let raf = 0;
+    let prevY: number | null = null;
+
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      if (isPausedRef.current || tossRef.current >= TOSS_GOAL) return;
+      const inp = detectedInputRef.current;
+      let y: number | null = null;
+      if (inp?.landmarks?.[0]?.[9]) y = inp.landmarks[0][9].y;
+      else if (inp?.poses?.[0]?.[16]) y = inp.poses[0][16].y;
+
+      if (y !== null) {
+        if (prevY !== null && prevY - y > 0.085) {
+          doToss();
+        }
+        prevY = y;
+      }
+      if (inp?.relic?.bootTap) doToss();
+    };
+
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [detectedInputRef]);
+
   const handleFinish = () => {
-    if (playMode === 'collaborative') {
-      onComplete(
-        undefined,
-        isRu
-          ? `🥢 Saehae Bok Mani Badeuseyo! ${winner || activePlayers[0].name} завершил(а) круг в Юннори — обильных благословений всем!`
-          : `🥢 Saehae Bok Mani Badeuseyo! ${winner || activePlayers[0].name} completed the Yutnori loop—abundant Seollal blessings!`
-      );
-    } else {
-      onComplete(
-        activePlayers.map((p) => ({
-          id: p.id,
-          name: p.name,
-          score: (positions[p.id] || 0) * 10 + (p.name === winner ? 40 : 0),
-        }))
-      );
-    }
+    const names = activePlayers.map((p) => p.name).join(' & ');
+    onComplete(
+      undefined,
+      isRu
+        ? `🪵🎉 Все 4 броска деревянных палочек Юннори завершены — весёлого Соллаля для ${names}!`
+        : `🪵🎉 Four joyful Yutnori stick tosses carried your piece across the board—happy Seollal to ${names}!`
+    );
   };
 
   return (
     <div
-      className={`w-full h-full flex flex-col items-center justify-center p-4 pt-20 overflow-y-auto ${
-        arBgEnabled ? 'bg-slate-950/65 backdrop-blur-[2px]' : 'bg-gradient-to-b from-[#0b1830] via-[#1b1f3b] to-[#1a0b17]'
-      } text-white`}
+      className={`relative w-full h-full flex flex-col items-center justify-center overflow-hidden select-none text-white ${
+        arBgEnabled ? 'bg-slate-950/45' : 'bg-gradient-to-b from-[#1f140b] via-[#342212] to-[#120b06]'
+      }`}
     >
-      <div className="max-w-3xl w-full bg-slate-900/92 border border-sky-400/45 rounded-3xl p-6 md:p-8 shadow-2xl space-y-5">
-        <div className="border-b border-slate-800 pb-3">
-          <div className="text-xs font-mono uppercase tracking-widest text-sky-400">
-            🇰🇷 {isRu ? 'Южная Корея · Соллаль (Себэ и Юннори)' : 'South Korea · Seollal (Sebae & Yutnori)'}
+      {/* Top Banner */}
+      <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-2xl text-center">
+        <div className="bg-slate-950/88 backdrop-blur-md border border-amber-400/55 rounded-2xl px-5 py-2.5 shadow-2xl">
+          <div className="text-[11px] font-mono uppercase tracking-widest text-amber-300">
+            🇰🇷 {isRu ? `Южная Корея · Настольная игра Юннори (${tossCount}/${TOSS_GOAL})` : `South Korea · Traditional Yutnori (${tossCount}/${TOSS_GOAL})`}
           </div>
-          <h2 className="text-2xl md:text-3xl font-christmas gold-text">
-            {!bowed
-              ? isRu
-                ? '1. Поклон уважения Себэ (Sebae)'
-                : '1. Formal Bow of Respect (Sebae)'
-              : isRu
-              ? '2. Народная игра Юннори (4 палочки)'
-              : '2. Traditional Yutnori (4-Stick Board Game)'}
-          </h2>
+          <div className="text-sm sm:text-base font-bold text-white mt-0.5">
+            {isRu
+              ? 'Резко взмахните рукой ВВЕРХ перед камерой, чтобы подбросить 4 деревянные палочки Ют!'
+              : 'Flick your hand briskly UPWARD on camera to toss the 4 carved wooden Yut sticks!'}
+          </div>
+        </div>
+      </div>
+
+      {/* 4 Carved Wooden Yut Sticks + Progress Track */}
+      <div className="flex flex-col items-center gap-6 mt-16 px-4 w-full max-w-xl">
+        <div className={`flex items-center gap-4 transition-transform duration-300 ${tossingAnim ? '-translate-y-12 rotate-12' : ''}`}>
+          {[0, 1, 2, 3].map((i) => {
+            const isFlat = lastRoll ? i < lastRoll.flat : i % 2 === 0;
+            return (
+              <div
+                key={i}
+                className={`w-12 h-36 rounded-full border-4 shadow-2xl flex items-center justify-center font-black text-xl ${
+                  isFlat
+                    ? 'bg-amber-200 border-amber-500 text-amber-900'
+                    : 'bg-gradient-to-b from-amber-700 to-amber-950 border-amber-400 text-amber-200'
+                }`}
+              >
+                {isFlat ? '✕' : '🪵'}
+              </div>
+            );
+          })}
         </div>
 
-        {!bowed ? (
-          <div className="text-center space-y-4 py-2">
-            <div className="text-6xl">🙇‍♂️🧧🍲</div>
-            <p className="text-sm md:text-base text-slate-200 max-w-xl mx-auto">
-              {isRu
-                ? 'На Соллаль младшие совершают глубокий поклон Себэ старшим со словами «Сэхэ пок мани падысеё!» («Примите много новогодних благословений!»), получают себэттон и делят суп ттоккук.'
-                : 'On Seollal morning, younger family members perform the deep Sebae bow wishing elders “Saehae Bok Mani Badeuseyo!” (“Receive many New Year blessings!”) before playing Yutnori.'}
-            </p>
-            <Button
-              onClick={() => {
-                playChime(3);
-                setBowed(true);
-              }}
-              className="text-lg px-9 py-3.5"
-            >
-              🙇 {isRu ? 'Сэхэ пок мани падысеё! Начать Юннори →' : 'Saehae Bok Mani Badeuseyo! Play Yutnori →'}
-            </Button>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {/* 4 Wooden Yut Sticks Display */}
-            <div className="flex justify-center gap-3">
-              {lastSticks.map((flat, i) => (
-                <div
-                  key={i}
-                  className={`w-10 h-20 rounded-xl border-2 flex items-center justify-center font-bold text-lg shadow-lg transition-all ${
-                    flat
-                      ? 'bg-amber-200 border-amber-500 text-amber-950'
-                      : 'bg-amber-800 border-amber-600 text-amber-200'
-                  }`}
-                >
-                  {flat ? '✕' : '◯'}
-                </div>
-              ))}
-            </div>
-
-            {lastCall && (
-              <div className="text-center text-sm font-bold text-amber-300 bg-slate-950/75 border border-amber-400/30 rounded-xl py-2 px-4">
-                {lastCall}
-              </div>
-            )}
-
-            {/* Track Progress per Player */}
-            <div className="space-y-2">
-              {activePlayers.map((p, idx) => {
-                const pos = positions[p.id] || 0;
-                const isTurn = !winner && idx === turnIdx;
-                return (
-                  <div
-                    key={p.id}
-                    className={`p-3 rounded-xl border flex items-center gap-3 ${
-                      isTurn ? 'bg-sky-950/60 border-sky-400' : 'bg-slate-950/70 border-slate-800'
-                    }`}
-                  >
-                    <div className="w-28 font-bold text-sm truncate">{p.name}</div>
-                    <div className="flex-1 grid grid-cols-12 gap-1">
-                      {Array.from({ length: BOARD_LEN }, (_, s) => (
-                        <div
-                          key={s}
-                          className={`h-4 rounded-sm ${
-                            s < pos
-                              ? 'bg-amber-400'
-                              : s === pos - 1
-                              ? 'bg-emerald-400'
-                              : 'bg-slate-800'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <div className="text-xs font-mono text-amber-300 w-10 text-right">
-                      {pos}/{BOARD_LEN}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="text-center pt-1">
-              {!winner ? (
-                <Button onClick={tossYut} className="text-lg px-9 py-3.5">
-                  🥢 {isRu ? `${currentPlayer.name} — Бросить палочки Ют!` : `${currentPlayer.name} — Toss the 4 Yut Sticks!`}
-                </Button>
-              ) : (
-                <div className="space-y-3">
-                  <div className="text-2xl font-christmas gold-text">
-                    🎉 {winner} {isRu ? 'выигрывает партию в Юннори!' : 'wins the Yutnori board!'}
-                  </div>
-                  <Button onClick={handleFinish} className="text-lg px-10 py-3.5">
-                    {isRu ? 'Завершить Соллаль →' : 'Complete Seollal →'}
-                  </Button>
-                </div>
-              )}
-            </div>
+        {lastRoll && (
+          <div className="px-5 py-1.5 rounded-full bg-amber-400 text-slate-950 font-black text-sm shadow-lg animate-fade-in-up">
+            ✨ {isRu ? lastRoll.nameRu : lastRoll.nameEn}
           </div>
         )}
+
+        {/* Mini Yutnori Board Path */}
+        <div className="flex flex-wrap justify-center gap-1.5 max-w-md">
+          {Array.from({ length: 17 }, (_, i) => (
+            <div
+              key={i}
+              className={`w-7 h-7 rounded-full border-2 flex items-center justify-center text-xs font-black ${
+                i === boardPos
+                  ? 'bg-rose-500 border-white scale-125 shadow-lg'
+                  : i < boardPos
+                  ? 'bg-amber-400/50 border-amber-300'
+                  : 'bg-slate-900/80 border-amber-700/60'
+              }`}
+            >
+              {i === boardPos ? '🔴' : i === 16 ? '🏁' : ''}
+            </div>
+          ))}
+        </div>
+
+        {allowPointerKeyboard && !done && (
+          <button
+            type="button"
+            onClick={doToss}
+            className="px-6 py-2 rounded-full bg-amber-400 text-slate-950 font-bold text-xs shadow-lg"
+          >
+            🪵 {isRu ? 'Подбросить палочки' : 'Toss Yut Sticks'}
+          </button>
+        )}
       </div>
+
+      {done && (
+        <div className="fixed inset-0 z-40 bg-slate-950/82 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in-up">
+          <div className="max-w-md w-full bg-gradient-to-b from-amber-950 to-slate-950 border-2 border-amber-400 rounded-3xl p-7 text-center shadow-2xl space-y-4">
+            <div className="text-6xl">🪵🎉🇰🇷</div>
+            <h3 className="text-3xl font-christmas gold-text">
+              {isRu ? 'Весёлый раунд Юннори!' : 'Joyful Yutnori Round!'}
+            </h3>
+            <p className="text-sm text-amber-100 leading-relaxed">
+              {isRu
+                ? 'Семьи по всей Корее собираются на полу в праздник Соллаль, чтобы подбрасывать деревянные палочки Ют и радоваться вместе!'
+                : 'Families across Korea gather on the floor for Seollal to toss carved wooden Yut sticks and cheer together!'}
+            </p>
+            <Button onClick={handleFinish} className="w-full text-lg py-3.5">
+              {isRu ? 'Завершить традицию →' : 'Complete Tradition →'}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,141 +1,229 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BespokeTraditionProps } from '../europe/types';
-import { playChime, playFireworkBoom } from '../../../services/soundService';
+import { playChime, playFireworkBoom, playScoreDing } from '../../../services/soundService';
 import Button from '../../../components/Button';
 
 const MATARIKI_STARS = [
-  { id: 'matariki', x: 50, y: 44, name: 'Matariki', en: 'Mother star — reflection, hope, and health of the people.', ru: 'Главная звезда — размышление, надежда и здоровье.' },
-  { id: 'pohutukawa', x: 26, y: 34, name: 'Pōhutukawa', en: 'Remembrance of loved ones who passed away over the past year.', ru: 'Память о близких, ушедших за прошедший год.' },
-  { id: 'waiti', x: 35, y: 66, name: 'Waitī', en: 'Freshwater rivers, lakes, and the creatures living in them.', ru: 'Пресные реки, озёра и их обитатели.' },
-  { id: 'waita', x: 64, y: 68, name: 'Waitā', en: 'Oceans, tides, and sea life surrounding Aotearoa.', ru: 'Океаны, приливы и морская жизнь.' },
-  { id: 'waipunarangi', x: 40, y: 24, name: 'Waipunarangi', en: 'Rain nourishing the earth through winter and spring.', ru: 'Дождь, питающий землю.' },
-  { id: 'tupuanuku', x: 67, y: 32, name: 'Tupuānuku', en: 'Food grown inside the soil and fertile gardens.', ru: 'Урожай, растущий в земле.' },
-  { id: 'tupuarangi', x: 78, y: 50, name: 'Tupuārangi', en: 'Forests, trees, birds, and fruits of the canopy.', ru: 'Леса, деревья и птицы.' },
-  { id: 'ururangi', x: 20, y: 56, name: 'Ururangi', en: 'The winds shaping the weather of the new year.', ru: 'Ветры, приносящие погоду нового года.' },
-  { id: 'hiwa', x: 52, y: 18, name: 'Hiwa-i-te-rangi', en: 'The Wishing Star — send your hopes and dreams for the year ahead!', ru: 'Звезда желаний — отправьте ей свои самые смелые мечты!' },
+  { id: 0, name: 'Matariki', meaningEn: 'Reflection & Gathering', meaningRu: 'Единство и обновление', x: 50, y: 46 },
+  { id: 1, name: 'Pōhutukawa', meaningEn: 'Remembrance of Loved Ones', meaningRu: 'Память о близких', x: 35, y: 36 },
+  { id: 2, name: 'Tupuānuku', meaningEn: 'Food from the Earth', meaningRu: 'Дары земли', x: 26, y: 52 },
+  { id: 3, name: 'Tupuārangi', meaningEn: 'Gifts from the Sky & Trees', meaningRu: 'Дары неба и лесов', x: 36, y: 66 },
+  { id: 4, name: 'Waitī', meaningEn: 'Freshwater Rivers & Lakes', meaningRu: 'Пресные реки и озёра', x: 52, y: 68 },
+  { id: 5, name: 'Waitā', meaningEn: 'Ocean & Sea Life', meaningRu: 'Океан и море', x: 66, y: 64 },
+  { id: 6, name: 'Waipunarangi', meaningEn: 'Spring Rains', meaningRu: 'Весенние дожди', x: 74, y: 48 },
+  { id: 7, name: 'Ururangi', meaningEn: 'Gentle Winds', meaningRu: 'Добрые ветры', x: 64, y: 34 },
+  { id: 8, name: 'Hiwa-i-te-rangi', meaningEn: 'Wishes for the Year Ahead', meaningRu: 'Мечты о будущем годе', x: 50, y: 30 },
 ];
 
 const NewZealandMatariki: React.FC<BespokeTraditionProps> = ({
   players,
-  playMode,
+  allowPointerKeyboard,
   arBgEnabled,
   lang,
+  isPaused,
+  detectedInputRef,
   onComplete,
 }) => {
   const isRu = lang === 'ru';
-  const activePlayers = players.length > 0 ? players : [{ id: 0, name: isRu ? 'Путешественник 1' : 'Traveler 1', totalScore: 0, locationScores: {} }];
+  const activePlayers = useMemo(
+    () =>
+      players.length > 0
+        ? players
+        : [{ id: 0, name: isRu ? 'Путешественник 1' : 'Traveler 1', totalScore: 0, locationScores: {} }],
+    [players, isRu]
+  );
 
-  const [litIds, setLitIds] = useState<string[]>([]);
-  const [selectedStar, setSelectedStar] = useState<(typeof MATARIKI_STARS)[number] | null>(null);
-  const [hiwaWish, setHiwaWish] = useState('');
+  const [litIds, setLitIds] = useState<number[]>([]);
+  const [lastStar, setLastStar] = useState<typeof MATARIKI_STARS[number] | null>(null);
+  const [cursorUI, setCursorUI] = useState({ x: 0.5, y: 0.5, visible: false });
 
-  const inspectStar = (star: (typeof MATARIKI_STARS)[number]) => {
-    playChime((litIds.length % 4) + 1);
-    setSelectedStar(star);
-    if (!litIds.includes(star.id)) {
-      setLitIds((prev) => [...prev, star.id]);
-    }
-  };
+  const litRef = useRef(litIds);
+  const isPausedRef = useRef(isPaused);
+  const allowPtrRef = useRef(allowPointerKeyboard);
+  const mouseRef = useRef({ x: 0.5, y: 0.5, active: false });
+
+  useEffect(() => { litRef.current = litIds; }, [litIds]);
+  useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
+  useEffect(() => {
+    allowPtrRef.current = allowPointerKeyboard;
+    if (!allowPointerKeyboard) mouseRef.current.active = false;
+  }, [allowPointerKeyboard]);
+
+  const done = litIds.length >= MATARIKI_STARS.length;
+
+  useEffect(() => {
+    let raf = 0;
+    let smoothX = 0.5;
+    let smoothY = 0.5;
+    let lastSync = 0;
+
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (isPausedRef.current || litRef.current.length >= MATARIKI_STARS.length) return;
+
+      const inp = detectedInputRef.current;
+      const allowPtr = allowPtrRef.current;
+      let rawX = allowPtr ? mouseRef.current.x : smoothX;
+      let rawY = allowPtr ? mouseRef.current.y : smoothY;
+      let visible = allowPtr ? mouseRef.current.active : false;
+
+      if (inp?.landmarks?.[0]?.[9]) {
+        rawX = 1 - inp.landmarks[0][9].x;
+        rawY = inp.landmarks[0][9].y;
+        visible = true;
+      }
+
+      smoothX += (rawX - smoothX) * 0.36;
+      smoothY += (rawY - smoothY) * 0.36;
+      const px = smoothX * 100;
+      const py = smoothY * 100;
+
+      if (visible) {
+        const hit = MATARIKI_STARS.find(
+          (s) => !litRef.current.includes(s.id) && Math.hypot(px - s.x, py - s.y) < 8
+        );
+        if (hit) {
+          const next = [...litRef.current, hit.id];
+          litRef.current = next;
+          setLitIds(next);
+          setLastStar(hit);
+          playScoreDing();
+          playChime(next.length % 4);
+          if (next.length >= MATARIKI_STARS.length) {
+            window.setTimeout(() => playFireworkBoom(), 350);
+          }
+        }
+      }
+
+      if (now - lastSync > 45) {
+        lastSync = now;
+        setCursorUI({ x: smoothX, y: smoothY, visible });
+      }
+    };
+
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [detectedInputRef]);
 
   const handleFinish = () => {
-    playFireworkBoom();
     const names = activePlayers.map((p) => p.name).join(' & ');
-    if (playMode === 'collaborative') {
-      onComplete(
-        undefined,
-        isRu
-          ? `✨ Mānawatia a Matariki! Все 9 звёзд Матарики сияют над горизонтом, а мечта отправлена к Хива-и-те-ранги — света для ${names}!`
-          : `✨ Mānawatia a Matariki! All 9 Matariki stars shine before dawn and your dream rises to Hiwa-i-te-rangi for ${names}!`
-      );
-    } else {
-      onComplete(activePlayers.map((p) => ({ id: p.id, name: p.name, score: 110 })));
-    }
+    onComplete(
+      undefined,
+      isRu
+        ? `✨🌌 Mānawatia a Matariki! Все 9 предрассветных звёзд Матарики соединились на небе Новой Зеландии для ${names}!`
+        : `✨🌌 Mānawatia a Matariki! All 9 pre-dawn stars of Matariki glow together over Aotearoa for ${names}!`
+    );
   };
 
   return (
     <div
-      className={`w-full h-full flex flex-col items-center justify-center p-4 pt-20 overflow-y-auto ${
-        arBgEnabled ? 'bg-slate-950/65 backdrop-blur-[2px]' : 'bg-gradient-to-b from-[#040a1a] via-[#0b1838] to-[#040914]'
-      } text-white`}
+      className={`relative w-full h-full overflow-hidden select-none text-white ${
+        arBgEnabled ? 'bg-slate-950/55' : 'bg-gradient-to-b from-[#040818] via-[#0c1a3a] to-[#172554]'
+      }`}
+      onPointerMove={(e) => {
+        if (!allowPointerKeyboard) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        mouseRef.current.x = (e.clientX - rect.left) / rect.width;
+        mouseRef.current.y = (e.clientY - rect.top) / rect.height;
+        mouseRef.current.active = true;
+      }}
     >
-      <div className="max-w-3xl w-full bg-slate-900/92 border border-sky-400/45 rounded-3xl p-6 md:p-8 shadow-2xl space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-          <div>
-            <div className="text-xs font-mono uppercase tracking-widest text-sky-300">
-              🇳🇿 {isRu ? 'Новая Зеландия · Матарики (Новый год маори)' : 'New Zealand · Matariki (Māori New Year)'}
-            </div>
-            <h2 className="text-2xl md:text-3xl font-christmas gold-text">
-              {isRu ? 'Предрассветная карта 9 звёзд Матарики' : 'Pre-Dawn Star Map of the 9 Matariki Stars'}
-            </h2>
+      {/* Top Banner */}
+      <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-2xl text-center space-y-1.5">
+        <div className="bg-slate-950/88 backdrop-blur-md border border-sky-400/55 rounded-2xl px-5 py-2.5 shadow-2xl">
+          <div className="text-[11px] font-mono uppercase tracking-widest text-sky-300">
+            🇳🇿 {isRu ? `Новая Зеландия · 9 звёзд Матарики (${litIds.length}/9)` : `New Zealand · 9 Stars of Matariki (${litIds.length}/9)`}
           </div>
-          <span className="text-xs font-mono px-3 py-1 rounded-full bg-slate-950 border border-sky-500/40 text-sky-300">
-            ✨ {litIds.length} / 9
-          </span>
+          <div className="text-sm sm:text-base font-bold text-white mt-0.5">
+            {isRu
+              ? 'Плавно ведите рукой по предрассветному небу, чтобы зажечь и соединить все 9 звёзд созвездия Матарики!'
+              : 'Guide your hand gently across the pre-dawn sky to awaken and connect all 9 stars of Matariki!'}
+          </div>
         </div>
-
-        {/* Interactive Night Sky Star Map */}
-        <div className="relative h-64 rounded-2xl bg-gradient-to-b from-[#020512] via-[#091533] to-[#13244a] border border-sky-500/35 overflow-hidden">
-          {MATARIKI_STARS.map((star) => {
-            const lit = litIds.includes(star.id);
-            const active = selectedStar?.id === star.id;
-            const isHiwa = star.id === 'hiwa';
-            return (
-              <button
-                key={star.id}
-                type="button"
-                onClick={() => inspectStar(star)}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group transition-transform ${
-                  active ? 'scale-125 z-20' : 'hover:scale-110 z-10'
-                }`}
-                style={{ left: `${star.x}%`, top: `${star.y}%` }}
-              >
-                <span
-                  className={`w-6 h-6 rounded-full flex items-center justify-center text-sm shadow-lg ${
-                    lit
-                      ? isHiwa
-                        ? 'bg-amber-400 text-slate-950 shadow-[0_0_20px_rgba(251,191,36,0.9)]'
-                        : 'bg-sky-300 text-slate-950 shadow-[0_0_16px_rgba(125,211,252,0.9)]'
-                      : 'bg-slate-700/80 text-sky-200 border border-sky-400/50'
-                  }`}
-                >
-                  ✦
-                </span>
-                <span className="text-[10px] font-bold mt-0.5 px-1.5 py-0.5 rounded bg-slate-950/80 text-sky-100 whitespace-nowrap">
-                  {star.name}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {selectedStar && (
-          <div className="bg-sky-950/50 border border-sky-400/40 rounded-2xl p-3.5 text-sm">
-            <span className="font-bold text-amber-300 mr-2">✦ {selectedStar.name}:</span>
-            <span className="text-slate-100">{isRu ? selectedStar.ru : selectedStar.en}</span>
+        {lastStar && !done && (
+          <div className="inline-block bg-indigo-950/90 border border-sky-300 text-sky-100 px-4 py-1 rounded-full text-xs font-bold">
+            ⭐ {lastStar.name} — {isRu ? lastStar.meaningRu : lastStar.meaningEn}
           </div>
         )}
-
-        <div className="space-y-3">
-          <input
-            type="text"
-            value={hiwaWish}
-            onChange={(e) => setHiwaWish(e.target.value)}
-            placeholder={
-              isRu
-                ? 'Запишите мечту для звезды желаний Hiwa-i-te-rangi…'
-                : 'Write a hope or dream to send to wishing star Hiwa-i-te-rangi…'
-            }
-            className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-amber-400"
-          />
-          {litIds.length === 9 && (
-            <div className="text-center">
-              <Button onClick={handleFinish} className="text-lg px-10 py-3.5">
-                ✨ {isRu ? 'Mānawatia a Matariki! Завершить →' : 'Mānawatia a Matariki! Finish →'}
-              </Button>
-            </div>
-          )}
-        </div>
       </div>
+
+      {/* Constellation Connecting Lines SVG */}
+      <svg className="pointer-events-none absolute inset-0 w-full h-full z-10">
+        {litIds.map((id, idx) => {
+          if (idx === 0) return null;
+          const prev = MATARIKI_STARS[litIds[idx - 1]];
+          const curr = MATARIKI_STARS[id];
+          return (
+            <line
+              key={`${prev.id}-${curr.id}`}
+              x1={`${prev.x}%`}
+              y1={`${prev.y}%`}
+              x2={`${curr.x}%`}
+              y2={`${curr.y}%`}
+              stroke="rgba(125, 211, 252, 0.7)"
+              strokeWidth="2.5"
+              strokeDasharray="6 4"
+            />
+          );
+        })}
+      </svg>
+
+      {/* 9 Rising Matariki Stars */}
+      {MATARIKI_STARS.map((star) => {
+        const lit = litIds.includes(star.id);
+        return (
+          <div
+            key={star.id}
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center"
+            style={{ left: `${star.x}%`, top: `${star.y}%` }}
+          >
+            <div
+              className={`rounded-full flex items-center justify-center transition-all duration-300 ${
+                lit
+                  ? 'w-14 h-14 bg-sky-300/30 border-2 border-amber-200 shadow-[0_0_28px_rgba(125,211,252,0.95)] text-3xl scale-110'
+                  : 'w-10 h-10 bg-slate-800/70 border border-sky-400/50 text-lg opacity-75 animate-pulse'
+              }`}
+            >
+              {lit ? '🌟' : '✦'}
+            </div>
+            {lit && (
+              <span className="mt-1 px-2 py-0.5 rounded-full bg-slate-950/85 text-[10px] font-bold text-sky-200 whitespace-nowrap">
+                {star.name}
+              </span>
+            )}
+          </div>
+        );
+      })}
+
+      {cursorUI.visible && !done && (
+        <div
+          className="fixed z-40 pointer-events-none -translate-x-1/2 -translate-y-1/2"
+          style={{ left: `${cursorUI.x * 100}%`, top: `${cursorUI.y * 100}%` }}
+        >
+          <div className="w-14 h-14 rounded-full border-2 border-sky-300 bg-sky-400/20 flex items-center justify-center text-2xl shadow-lg">
+            🔭
+          </div>
+        </div>
+      )}
+
+      {done && (
+        <div className="fixed inset-0 z-40 bg-slate-950/82 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in-up">
+          <div className="max-w-md w-full bg-gradient-to-b from-indigo-950 to-slate-950 border-2 border-sky-300 rounded-3xl p-7 text-center shadow-2xl space-y-4">
+            <div className="text-6xl">✨🌌🇳🇿</div>
+            <h3 className="text-3xl font-christmas gold-text">
+              {isRu ? 'Mānawatia a Matariki!' : 'Mānawatia a Matariki!'}
+            </h3>
+            <p className="text-sm text-sky-100 leading-relaxed">
+              {isRu
+                ? 'Все 9 звёзд Матарики сияют над рассветной Новой Зеландией — время вспомнить близких, разделить тёплый ужин и загадать мечты!'
+                : 'All 9 stars of Matariki shine over pre-dawn Aotearoa—a time for remembrance, shared meals, and clear intentions for the new year!'}
+            </p>
+            <Button onClick={handleFinish} className="w-full text-lg py-3.5">
+              {isRu ? 'Завершить традицию →' : 'Complete Tradition →'}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

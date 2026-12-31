@@ -1,191 +1,221 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BespokeTraditionProps } from '../europe/types';
-import { playChime, playFireworkBoom } from '../../../services/soundService';
+import { playChime, playFireworkBoom, playScoreDing } from '../../../services/soundService';
 import Button from '../../../components/Button';
 
-interface Particle {
+interface Burst {
+  id: number;
   x: number;
   y: number;
-  vx: number;
-  vy: number;
   color: string;
-  life: number;
 }
 
+const BURSTS_GOAL = 6;
 const COLORS = ['#fbbf24', '#38bdf8', '#f43f5e', '#34d399', '#c084fc', '#fb923c'];
 
 const AustraliaSydneyHarbour: React.FC<BespokeTraditionProps> = ({
   players,
-  playMode,
+  allowPointerKeyboard,
   arBgEnabled,
   lang,
+  isPaused,
+  detectedInputRef,
   onComplete,
 }) => {
   const isRu = lang === 'ru';
-  const activePlayers = players.length > 0 ? players : [{ id: 0, name: isRu ? 'Путешественник 1' : 'Traveler 1', totalScore: 0, locationScores: {} }];
+  const activePlayers = useMemo(
+    () =>
+      players.length > 0
+        ? players
+        : [{ id: 0, name: isRu ? 'Путешественник 1' : 'Traveler 1', totalScore: 0, locationScores: {} }],
+    [players, isRu]
+  );
 
-  const [stage, setStage] = useState<'CEREMONY' | 'FIREWORKS'>('CEREMONY');
-  const [launched, setLaunched] = useState(0);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const particlesRef = useRef<Particle[]>([]);
+  const [bursts, setBursts] = useState<Burst[]>([]);
+  const [cursorUI, setCursorUI] = useState({ x: 0.5, y: 0.5, visible: false });
 
-  const launchBurst = (x: number, y: number) => {
-    playFireworkBoom();
-    const color = COLORS[Math.floor(Math.random() * COLORS.length)];
-    for (let i = 0; i < 36; i++) {
-      const a = (Math.PI * 2 * i) / 36 + Math.random() * 0.12;
-      const spd = 1.6 + Math.random() * 3.4;
-      particlesRef.current.push({
-        x,
-        y,
-        vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd,
-        color,
-        life: 1,
-      });
+  const burstsRef = useRef(bursts);
+  const lastLaunchMs = useRef(0);
+  const isPausedRef = useRef(isPaused);
+  const allowPtrRef = useRef(allowPointerKeyboard);
+  const mouseRef = useRef({ x: 0.5, y: 0.5, active: false });
+
+  useEffect(() => { burstsRef.current = bursts; }, [bursts]);
+  useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
+  useEffect(() => {
+    allowPtrRef.current = allowPointerKeyboard;
+    if (!allowPointerKeyboard) mouseRef.current.active = false;
+  }, [allowPointerKeyboard]);
+
+  const done = bursts.length >= BURSTS_GOAL;
+
+  const launchFirework = (xPct: number, yPct: number) => {
+    const now = performance.now();
+    if (burstsRef.current.length >= BURSTS_GOAL || now - lastLaunchMs.current < 650) return;
+    lastLaunchMs.current = now;
+    const next: Burst[] = [
+      ...burstsRef.current,
+      {
+        id: Date.now(),
+        x: Math.max(18, Math.min(82, xPct)),
+        y: Math.max(24, Math.min(54, yPct)),
+        color: COLORS[burstsRef.current.length % COLORS.length],
+      },
+    ];
+    burstsRef.current = next;
+    setBursts(next);
+    playScoreDing();
+    playChime(3);
+    if (next.length >= BURSTS_GOAL) {
+      window.setTimeout(() => playFireworkBoom(), 300);
     }
-    setLaunched((n) => n + 1);
   };
 
+  // Detect brisk upward hand swipes from harbour into the midnight sky!
   useEffect(() => {
-    if (stage !== 'FIREWORKS') return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
     let raf = 0;
-    const render = () => {
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.fillStyle = 'rgba(5, 11, 28, 0.22)';
-      ctx.fillRect(0, 0, w, h);
+    let smoothX = 0.5;
+    let smoothY = 0.5;
+    let prevY = 0.5;
+    let lastSync = 0;
 
-      // Sydney Harbour Bridge silhouette + Opera House sails
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(w * 0.38, h * 0.92, w * 0.22, Math.PI, 0);
-      ctx.stroke();
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, h * 0.88, w, h * 0.12);
-      // Opera House shells
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.75)';
-      ctx.beginPath();
-      ctx.moveTo(w * 0.68, h * 0.88);
-      ctx.quadraticCurveTo(w * 0.72, h * 0.7, w * 0.78, h * 0.88);
-      ctx.moveTo(w * 0.76, h * 0.88);
-      ctx.quadraticCurveTo(w * 0.81, h * 0.73, w * 0.86, h * 0.88);
-      ctx.fill();
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (isPausedRef.current || burstsRef.current.length >= BURSTS_GOAL) return;
 
-      // Update particles
-      const next: Particle[] = [];
-      for (const p of particlesRef.current) {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.045;
-        p.life -= 0.018;
-        if (p.life > 0) {
-          ctx.globalAlpha = p.life;
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2);
-          ctx.fill();
-          next.push(p);
-        }
+      const inp = detectedInputRef.current;
+      const allowPtr = allowPtrRef.current;
+      let rawX = allowPtr ? mouseRef.current.x : smoothX;
+      let rawY = allowPtr ? mouseRef.current.y : smoothY;
+      let visible = allowPtr ? mouseRef.current.active : false;
+
+      if (inp?.landmarks?.[0]?.[9]) {
+        rawX = 1 - inp.landmarks[0][9].x;
+        rawY = inp.landmarks[0][9].y;
+        visible = true;
       }
-      ctx.globalAlpha = 1;
-      particlesRef.current = next;
-      raf = requestAnimationFrame(render);
+
+      prevY = smoothY;
+      smoothX += (rawX - smoothX) * 0.4;
+      smoothY += (rawY - smoothY) * 0.4;
+
+      if (visible && prevY - smoothY > 0.055 && smoothY < 0.56) {
+        launchFirework(smoothX * 100, smoothY * 100);
+      }
+      if (inp?.relic?.bootTap) {
+        launchFirework(25 + Math.random() * 50, 28 + Math.random() * 22);
+      }
+
+      if (now - lastSync > 45) {
+        lastSync = now;
+        setCursorUI({ x: smoothX, y: smoothY, visible });
+      }
     };
-    raf = requestAnimationFrame(render);
+
+    raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [stage]);
+  }, [detectedInputRef]);
 
   const handleFinish = () => {
     const names = activePlayers.map((p) => p.name).join(' & ');
-    if (playMode === 'collaborative') {
-      onComplete(
-        undefined,
-        isRu
-          ? `🎆 Happy New Year из гавани Сиднея! Летний салют над Оперой зажжён для ${names}!`
-          : `🎆 Happy New Year from Sydney Harbour! Your summer skyline fireworks shone bright for ${names}!`
-      );
-    } else {
-      onComplete(activePlayers.map((p) => ({ id: p.id, name: p.name, score: 100 + Math.min(40, launched * 4) })));
-    }
+    onComplete(
+      undefined,
+      isRu
+        ? `🎆🇦🇺 6 ярких салютов расцвели в полночь над мостом Сидней-Харбор для ${names}!`
+        : `🎆🇦🇺 Six dazzling midnight fireworks bloomed over Sydney Harbour Bridge for ${names}!`
+    );
   };
 
   return (
     <div
-      className={`w-full h-full flex flex-col items-center justify-center p-4 pt-20 overflow-y-auto ${
-        arBgEnabled ? 'bg-slate-950/65 backdrop-blur-[2px]' : 'bg-gradient-to-b from-[#040c21] via-[#0c1d42] to-[#050b1c]'
-      } text-white`}
+      className={`relative w-full h-full overflow-hidden select-none text-white ${
+        arBgEnabled ? 'bg-slate-950/45' : 'bg-gradient-to-b from-[#04081c] via-[#0c1940] to-[#08223d]'
+      }`}
+      onPointerMove={(e) => {
+        if (!allowPointerKeyboard) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        mouseRef.current.x = (e.clientX - rect.left) / rect.width;
+        mouseRef.current.y = (e.clientY - rect.top) / rect.height;
+        mouseRef.current.active = true;
+      }}
+      onPointerDown={(e) => {
+        if (!allowPointerKeyboard) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        launchFirework(
+          ((e.clientX - rect.left) / rect.width) * 100,
+          ((e.clientY - rect.top) / rect.height) * 100
+        );
+      }}
     >
-      <div className="max-w-3xl w-full bg-slate-900/92 border border-sky-400/45 rounded-3xl p-6 md:p-8 shadow-2xl space-y-5">
-        <div className="border-b border-slate-800 pb-3">
-          <div className="text-xs font-mono uppercase tracking-widest text-sky-300">
-            🇦🇺 {isRu ? 'Австралия · Гавань Сиднея (Calling Country)' : 'Australia · Sydney Harbour & Calling Country'}
+      {/* Top Banner */}
+      <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-2xl text-center">
+        <div className="bg-slate-950/88 backdrop-blur-md border border-sky-400/55 rounded-2xl px-5 py-2.5 shadow-2xl">
+          <div className="text-[11px] font-mono uppercase tracking-widest text-sky-300">
+            🇦🇺 {isRu ? `Австралия · Фейерверк над Сиднейской гаванью (${bursts.length}/${BURSTS_GOAL})` : `Australia · Midnight Sydney Harbour Fireworks (${bursts.length}/${BURSTS_GOAL})`}
           </div>
-          <h2 className="text-2xl md:text-3xl font-christmas gold-text">
-            {stage === 'CEREMONY'
-              ? isRu
-                ? '1. 19:30 Церемония окуривания и Welcome to Country'
-                : '1. 7:30 PM Smoking Ceremony & Welcome to Country'
-              : isRu
-              ? '2. Дирижёр салюта над Сиднейской оперой'
-              : '2. Conduct the Sydney Harbour Fireworks'}
-          </h2>
+          <div className="text-sm sm:text-base font-bold text-white mt-0.5">
+            {isRu
+              ? 'Резко взмахивайте рукой СНИЗУ ВВЕРХ от воды в ночное небо, чтобы запускать салюты над мостом!'
+              : 'Swipe your hand briskly UPWARD from the harbour into the night sky to launch fireworks over the bridge!'}
+          </div>
         </div>
+      </div>
 
-        {stage === 'CEREMONY' ? (
-          <div className="text-center space-y-4 py-2">
-            <div className="text-6xl">🌿⛵🌅</div>
-            <p className="text-sm md:text-base text-slate-200 max-w-xl mx-auto leading-relaxed">
+      {/* Sydney Harbour Bridge Arch Silhouette */}
+      <svg viewBox="0 0 800 300" className="pointer-events-none absolute bottom-0 inset-x-0 w-full h-[45%] opacity-80">
+        <path d="M 60 220 Q 400 30 740 220" fill="none" stroke="#94a3b8" strokeWidth="10" />
+        <line x1="20" y1="220" x2="780" y2="220" stroke="#cbd5e1" strokeWidth="12" />
+        <rect x="0" y="232" width="800" height="80" fill="#0369a1" opacity="0.5" />
+      </svg>
+
+      {/* Launched Fireworks */}
+      {bursts.map((b) => (
+        <div
+          key={b.id}
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 z-20"
+          style={{ left: `${b.x}%`, top: `${b.y}%` }}
+        >
+          <div
+            className="w-36 h-36 rounded-full border-4 border-dashed animate-pulse flex items-center justify-center text-6xl"
+            style={{
+              borderColor: b.color,
+              boxShadow: `0 0 45px ${b.color}`,
+            }}
+          >
+            🎆
+          </div>
+        </div>
+      ))}
+
+      {cursorUI.visible && !done && (
+        <div
+          className="fixed z-40 pointer-events-none -translate-x-1/2 -translate-y-1/2"
+          style={{ left: `${cursorUI.x * 100}%`, top: `${cursorUI.y * 100}%` }}
+        >
+          <div className="w-12 h-12 rounded-full border-2 border-amber-300 bg-amber-400/30 flex items-center justify-center text-2xl shadow-lg">
+            🎇
+          </div>
+        </div>
+      )}
+
+      {done && (
+        <div className="fixed inset-0 z-40 bg-slate-950/82 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in-up">
+          <div className="max-w-md w-full bg-gradient-to-b from-blue-950 to-slate-950 border-2 border-amber-400 rounded-3xl p-7 text-center shadow-2xl space-y-4">
+            <div className="text-6xl">🎆🌉🇦🇺</div>
+            <h3 className="text-3xl font-christmas gold-text">
+              {isRu ? 'Сидней сияет огнями!' : 'Sydney Harbour Shines!'}
+            </h3>
+            <p className="text-sm text-sky-100 leading-relaxed">
               {isRu
-                ? 'Перед главным летним салютом программа Сиднея открывается в 19:30 Церемонией окуривания на лодках аборигенов и приветствием старейшин народа гадигал (Welcome to Country), а в 21:00 гремит салют Calling Country.'
-                : 'Before midnight, Sydney Harbour begins at 7:30 PM with an Aboriginal Smoking Ceremony on the water, an 8:45 PM Welcome to Country from Gadigal Elders, and the 9:00 PM Calling Country Fireworks.'}
+                ? 'Сидней одним из первых мегаполисов мира встречает Новый год грандиозным салютом над мостом Харбор-Бридж!'
+                : 'Sydney is one of the first major cities on Earth to welcome the New Year with dazzling midnight fireworks over Harbour Bridge!'}
             </p>
-            <Button
-              onClick={() => {
-                playChime(3);
-                setStage('FIREWORKS');
-              }}
-              className="text-lg px-9 py-3.5"
-            >
-              🎆 {isRu ? 'Открыть ночное небо гавани Сиднея →' : 'Open Sydney Harbour Midnight Sky →'}
+            <Button onClick={handleFinish} className="w-full text-lg py-3.5">
+              {isRu ? 'Завершить традицию →' : 'Complete Tradition →'}
             </Button>
           </div>
-        ) : (
-          <div className="space-y-4 text-center">
-            <p className="text-xs text-slate-300">
-              {isRu
-                ? 'Нажимайте в любом месте ночного неба над мостом Харбор-Бридж и Сиднейской оперой, чтобы запустить свой салют!'
-                : 'Click anywhere in the night sky above the Sydney Harbour Bridge & Opera House to conduct your fireworks show!'}
-            </p>
-            <canvas
-              ref={canvasRef}
-              width={640}
-              height={260}
-              onPointerDown={(e) => {
-                const rect = e.currentTarget.getBoundingClientRect();
-                const x = ((e.clientX - rect.left) / rect.width) * e.currentTarget.width;
-                const y = ((e.clientY - rect.top) / rect.height) * e.currentTarget.height;
-                launchBurst(x, y);
-              }}
-              className="w-full h-60 rounded-2xl border border-sky-500/40 bg-[#050b1c] cursor-pointer touch-none"
-            />
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-amber-300">
-                🎆 {isRu ? `Запущено залпов: ${launched}` : `Bursts Launched: ${launched}`}
-              </span>
-              <Button disabled={launched < 3} onClick={handleFinish} className="text-base px-8 py-3">
-                {isRu ? 'Завершить салют →' : 'Complete Finale →'}
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };
