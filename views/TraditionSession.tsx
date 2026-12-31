@@ -66,6 +66,7 @@ interface TraditionSessionProps {
   onOpenSettings: () => void;
   theme: ThemeMode;
   lang: LanguageCode;
+  onSaveNote?: (note: { label: string; text: string; playerName?: string }) => void;
   onFinish: (
     results?: PlayerResult[],
     blessingText?: string,
@@ -87,6 +88,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
   onOpenSettings,
   theme,
   lang,
+  onSaveNote,
   onFinish,
   onExit,
 }) => {
@@ -619,6 +621,7 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
                 lang={lang}
                 isPaused={phase === 'PAUSED'}
                 detectedInputRef={detectedRef}
+                onSaveNote={onSaveNote}
                 onComplete={(results, blessing, winnerNames, winnerSummary) =>
                   onFinish(results, blessing, winnerNames, winnerSummary)
                 }

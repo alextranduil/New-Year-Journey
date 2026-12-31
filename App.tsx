@@ -9,6 +9,7 @@ import {
   PlayerResult,
   ThemeMode,
   TraditionItem,
+  TraditionNoteRecord,
   TraditionWinnerRecord,
 } from './types';
 import Welcome from './views/Welcome';
@@ -36,6 +37,7 @@ interface SavedWorldState {
   completedCountryIds: string[];
   completedTraditionIds: string[];
   traditionWinners?: TraditionWinnerRecord[];
+  traditionNotes?: TraditionNoteRecord[];
   players: PlayerProfile[];
 }
 
@@ -149,6 +151,9 @@ const App: React.FC = () => {
   const [traditionWinners, setTraditionWinners] = useState<TraditionWinnerRecord[]>(
     saved?.traditionWinners || []
   );
+  const [traditionNotes, setTraditionNotes] = useState<TraditionNoteRecord[]>(
+    saved?.traditionNotes || []
+  );
   const [players, setPlayers] = useState<PlayerProfile[]>(saved?.players || []);
 
   const [appState, setAppState] = useState<AppState>(() => {
@@ -257,13 +262,14 @@ const App: React.FC = () => {
         completedCountryIds,
         completedTraditionIds,
         traditionWinners,
+        traditionNotes,
         players,
       };
       localStorage.setItem(WORLD_STATE_KEY, JSON.stringify(toSave));
     } catch {
       // ignore
     }
-  }, [appState, playMode, allowReplay, completedCountryIds, completedTraditionIds, traditionWinners, players]);
+  }, [appState, playMode, allowReplay, completedCountryIds, completedTraditionIds, traditionWinners, traditionNotes, players]);
 
   const handleStart = () => {
     if (players.length > 0) {
@@ -340,6 +346,29 @@ const App: React.FC = () => {
     }
   };
 
+  const handleSaveTraditionNote = (
+    country: CountryTradition,
+    tradition: TraditionItem,
+    note: { label: string; text: string; playerName?: string }
+  ) => {
+    const trimmed = note.text.trim();
+    if (!trimmed) return;
+    setTraditionNotes((prev) => [
+      ...prev,
+      {
+        id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        countryId: country.id,
+        countryName: country.name,
+        traditionId: tradition.id,
+        traditionTitle: tradition.title,
+        label: note.label,
+        text: trimmed,
+        playerName: note.playerName,
+        createdAt: Date.now(),
+      },
+    ]);
+  };
+
   const handleResetGame = () => {
     if (!window.confirm(UI_STRINGS[lang].resetConfirm)) return;
     localStorage.removeItem(WORLD_STATE_KEY);
@@ -347,6 +376,7 @@ const App: React.FC = () => {
     setCompletedCountryIds([]);
     setCompletedTraditionIds([]);
     setTraditionWinners([]);
+    setTraditionNotes([]);
     setAppState(AppState.WELCOME);
   };
 
@@ -393,12 +423,14 @@ const App: React.FC = () => {
           completedTraditionIds={completedTraditionIds}
           inactiveCountryIds={inactiveCountryIds}
           traditionWinnersCount={traditionWinners.length}
+          traditionNotesCount={traditionNotes.length}
           players={players}
           onChangeMode={handleChangeMode}
           onToggleAllowReplay={() => setAllowReplay((prev) => !prev)}
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenLeaderboard={() => setAppState(AppState.LEADERBOARD)}
           onEditRoster={() => setAppState(AppState.PLAYER_SETUP)}
+          onSaveTraditionNote={handleSaveTraditionNote}
           onCompleteTradition={handleCompleteTradition}
         />
       )}
@@ -409,6 +441,7 @@ const App: React.FC = () => {
           lang={lang}
           players={players}
           traditionWinners={traditionWinners}
+          traditionNotes={traditionNotes}
           onClose={() => setAppState(AppState.MAP)}
         />
       )}

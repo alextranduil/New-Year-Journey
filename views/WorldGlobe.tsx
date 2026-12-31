@@ -56,12 +56,18 @@ interface WorldGlobeProps {
   completedTraditionIds: string[];
   inactiveCountryIds: string[];
   traditionWinnersCount?: number;
+  traditionNotesCount?: number;
   players: PlayerProfile[];
   onChangeMode: (mode: PlayMode) => void;
   onToggleAllowReplay: () => void;
   onOpenSettings: () => void;
   onOpenLeaderboard: () => void;
   onEditRoster: () => void;
+  onSaveTraditionNote?: (
+    country: CountryTradition,
+    tradition: TraditionItem,
+    note: { label: string; text: string; playerName?: string }
+  ) => void;
   onCompleteTradition: (
     country: CountryTradition,
     tradition: TraditionItem,
@@ -154,12 +160,14 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   completedTraditionIds,
   inactiveCountryIds,
   traditionWinnersCount = 0,
+  traditionNotesCount = 0,
   players,
   onChangeMode,
   onToggleAllowReplay,
   onOpenSettings,
   onOpenLeaderboard,
   onEditRoster,
+  onSaveTraditionNote,
   onCompleteTradition,
 }) => {
   const isLight = theme === 'light';
@@ -971,15 +979,17 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
             </span>
           </button>
 
-          {/* Winners / Champions Board (Tracks who won each Country & Tradition — NO points!) */}
+          {/* Winners & Wishes History Board */}
           <button
             onClick={onOpenLeaderboard}
             className="flex items-center gap-1.5 bg-amber-600 hover:bg-amber-500 text-white px-3.5 py-2 rounded-full border border-amber-400/80 shadow-lg text-xs font-bold transition-all"
           >
             <Trophy size={14} />
             <span>
-              {lang === 'ru' ? 'Победители' : 'Winners'}
-              {traditionWinnersCount > 0 ? ` (${traditionWinnersCount})` : ''}
+              {lang === 'ru' ? 'Победители и история' : 'Winners & History'}
+              {traditionWinnersCount + traditionNotesCount > 0
+                ? ` (${traditionWinnersCount + traditionNotesCount})`
+                : ''}
             </span>
           </button>
 
@@ -2000,6 +2010,9 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           onOpenSettings={onOpenSettings}
           theme={theme}
           lang={lang}
+          onSaveNote={(note) =>
+            onSaveTraditionNote?.(activeSession.country, activeSession.tradition, note)
+          }
           onFinish={handleSessionFinished}
           onExit={() => setActiveSession(null)}
         />

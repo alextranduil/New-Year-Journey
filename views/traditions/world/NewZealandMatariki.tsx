@@ -31,6 +31,7 @@ const NewZealandMatariki: React.FC<BespokeTraditionProps> = ({
   lang,
   isPaused,
   detectedInputRef,
+  onSaveNote,
   onComplete,
 }) => {
   const isRu = lang === 'ru';
@@ -82,6 +83,10 @@ const NewZealandMatariki: React.FC<BespokeTraditionProps> = ({
     const text = wishDraft.trim();
     if (text) {
       setWishesByStar((prev) => ({ ...prev, [pendingStar.id]: text }));
+      onSaveNote?.({
+        label: `🌟 ${pendingStar.name}`,
+        text,
+      });
     }
     const isFinal = litRef.current.length >= MATARIKI_STARS.length;
     pendingRef.current = null;

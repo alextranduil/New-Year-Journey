@@ -57,6 +57,18 @@ export interface TraditionWinnerRecord {
   summary?: string;
 }
 
+export interface TraditionNoteRecord {
+  id: string;
+  countryId: string;
+  countryName: string;
+  traditionId: string;
+  traditionTitle: string;
+  label: string;
+  text: string;
+  playerName?: string;
+  createdAt: number;
+}
+
 export interface GameSettings {
   durationSeconds: number;
   goal: number;

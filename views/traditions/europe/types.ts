@@ -23,6 +23,7 @@ export interface BespokeTraditionProps {
   lang: LanguageCode;
   isPaused: boolean;
   detectedInputRef: React.MutableRefObject<DetectedInput | null>;
+  onSaveNote?: (note: { label: string; text: string; playerName?: string }) => void;
   onComplete: (
     results?: PlayerResult[],
     blessingText?: string,
