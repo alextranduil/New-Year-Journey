@@ -78,33 +78,38 @@ const buildInitialObjects = (): RoomObject[] => {
     });
   });
 
-  // 2. Place 50 overlapping New Year clutter items ON TOP (z 5..54), keeping center clear for the Basket!
-  const avoidCenter = (x: number, y: number): [number, number] => {
-    if (Math.abs(x - 50) < 14 && Math.abs(y - 54) < 16) {
-      return [x < 50 ? 22 : 78, y];
+  // 2. Place 50 densely overlapping New Year items crowding naturally all around the centered Basket (zero empty gap!)
+  const pushJustOutsideBasket = (x: number, y: number): [number, number] => {
+    const dx = x - 50;
+    const dy = y - 54;
+    const dist = Math.hypot(dx, dy);
+    const minRimDist = 11.5; // right up to the basket's outer edge, never overlapping inside it!
+    if (dist < minRimDist) {
+      const ang = dist < 0.01 ? Math.random() * Math.PI * 2 : Math.atan2(dy, dx);
+      return [50 + Math.cos(ang) * (minRimDist + Math.random() * 2.5), 54 + Math.sin(ang) * (minRimDist + Math.random() * 2.5)];
     }
     return [x, y];
   };
 
   for (let i = 0; i < 50; i++) {
     const c = CLUTTER_POOL[i % CLUTTER_POOL.length];
-    let cx = 8 + Math.random() * 84;
-    let cy = 22 + Math.random() * 64;
+    let cx = 7 + Math.random() * 86;
+    let cy = 22 + Math.random() * 66;
     // Stack the first 16 clutter items right over the 4 hidden gifts (4 layers deep!) so the player really digs!
     if (i < 16) {
       const target = objs[i % 4];
-      cx = target.x + (Math.random() * 8 - 4);
-      cy = target.y + (Math.random() * 8 - 4);
+      cx = target.x + (Math.random() * 7 - 3.5);
+      cy = target.y + (Math.random() * 7 - 3.5);
     }
-    [cx, cy] = avoidCenter(cx, cy);
+    [cx, cy] = pushJustOutsideBasket(cx, cy);
     objs.push({
       id: `clutter_${i}`,
       icon: c.icon,
       labelEn: c.en,
       labelRu: c.ru,
       required: false,
-      x: Math.max(7, Math.min(93, cx)),
-      y: Math.max(21, Math.min(88, cy)),
+      x: Math.max(6, Math.min(94, cx)),
+      y: Math.max(21, Math.min(89, cy)),
       rot: Math.round(Math.random() * 64 - 32),
       size: 56 + (i % 4) * 8,
       z: i + 5,
@@ -373,18 +378,15 @@ const ScotlandGiftBasket: React.FC<BespokeTraditionProps> = ({
         );
       })}
 
-      {/* Centered Wicker First-Footing Basket (Hover Hand Over Basket to Auto-Show Checklist!) */}
+      {/* Centered Wicker First-Footing Basket (Clean Round Form, Items Surround It Without Overlapping!) */}
       <button
         ref={basketRef}
         type="button"
-        className="absolute left-1/2 top-[54%] -translate-x-1/2 -translate-y-1/2 z-30 w-36 sm:w-44 p-4 rounded-3xl bg-gradient-to-b from-amber-800 via-amber-900 to-amber-950 border-4 border-amber-400 shadow-[0_0_40px_rgba(251,191,36,0.45)] transition-transform text-center"
+        className="absolute left-1/2 top-[54%] -translate-x-1/2 -translate-y-1/2 z-40 w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-gradient-to-b from-amber-800/95 via-amber-900/95 to-amber-950/95 ring-2 ring-amber-400/70 shadow-[0_0_35px_rgba(251,191,36,0.45)] flex flex-col items-center justify-center transition-transform text-center"
       >
         <div className="text-5xl sm:text-6xl leading-none">🧺</div>
-        <div className="text-xs sm:text-sm font-black text-amber-200 mt-1.5">
-          {isRu ? 'Корзина' : 'Gift Basket'} ({packedItems.length}/{REQUIRED_ITEMS.length})
-        </div>
-        <div className="text-[10px] font-mono text-amber-300/90 mt-0.5">
-          {isRu ? 'Наведите руку → Список' : 'Hover Hand → List'}
+        <div className="text-xs font-black text-amber-200 mt-1">
+          {packedItems.length}/{REQUIRED_ITEMS.length}
         </div>
       </button>
 
