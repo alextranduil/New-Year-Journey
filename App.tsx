@@ -26,6 +26,8 @@ const KIDS_MODE_KEY = 'nyj_kids_mode_v1';
 const HARDWARE_MODE_KEY = 'nyj_hardware_mode_v1';
 const POINTER_KB_KEY = 'nyj_allow_pointer_kb_v1';
 const AR_BG_STORAGE_KEY = 'nyj_ar_bg_v1';
+const INACTIVE_COUNTRIES_KEY = 'nyj_inactive_countries_v1';
+const DEFAULT_INACTIVE_COUNTRIES = ['vietnam', 'indonesia_bali'];
 
 interface SavedWorldState {
   appState: AppState;
@@ -110,6 +112,17 @@ const loadArBgEnabled = (): boolean => {
   }
 };
 
+const loadInactiveCountries = (): string[] => {
+  try {
+    const raw = localStorage.getItem(INACTIVE_COUNTRIES_KEY);
+    if (!raw) return DEFAULT_INACTIVE_COUNTRIES;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : DEFAULT_INACTIVE_COUNTRIES;
+  } catch {
+    return DEFAULT_INACTIVE_COUNTRIES;
+  }
+};
+
 const App: React.FC = () => {
   const saved = loadSavedState();
 
@@ -122,6 +135,7 @@ const App: React.FC = () => {
     loadAllowPointerKeyboard
   );
   const [arBgEnabled, setArBgEnabled] = useState<boolean>(loadArBgEnabled);
+  const [inactiveCountryIds, setInactiveCountryIds] = useState<string[]>(loadInactiveCountries);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   // Pure non-competitive celebration mode (Competitive mode hidden)
   const [playMode, setPlayMode] = useState<PlayMode>('collaborative');
@@ -215,6 +229,21 @@ const App: React.FC = () => {
       // ignore
     }
   }, [arBgEnabled]);
+
+  // Persist inactive countries list
+  useEffect(() => {
+    try {
+      localStorage.setItem(INACTIVE_COUNTRIES_KEY, JSON.stringify(inactiveCountryIds));
+    } catch {
+      // ignore
+    }
+  }, [inactiveCountryIds]);
+
+  const handleToggleCountryActive = (countryId: string) => {
+    setInactiveCountryIds((prev) =>
+      prev.includes(countryId) ? prev.filter((id) => id !== countryId) : [...prev, countryId]
+    );
+  };
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
@@ -362,6 +391,7 @@ const App: React.FC = () => {
           arBgEnabled={arBgEnabled}
           completedCountryIds={completedCountryIds}
           completedTraditionIds={completedTraditionIds}
+          inactiveCountryIds={inactiveCountryIds}
           traditionWinnersCount={traditionWinners.length}
           players={players}
           onChangeMode={handleChangeMode}
@@ -394,6 +424,7 @@ const App: React.FC = () => {
         hardwareMode={hardwareMode}
         allowPointerKeyboard={allowPointerKeyboard}
         arBgEnabled={arBgEnabled}
+        inactiveCountryIds={inactiveCountryIds}
         canReset={players.length > 0 || completedCountryIds.length > 0}
         onToggleTheme={toggleTheme}
         onChangeLang={setLang}
@@ -403,6 +434,7 @@ const App: React.FC = () => {
         onChangeHardwareMode={setHardwareMode}
         onToggleAllowPointerKeyboard={() => setAllowPointerKeyboard((prev) => !prev)}
         onToggleArBg={setArBgEnabled}
+        onToggleCountryActive={handleToggleCountryActive}
         onResetGame={handleResetGame}
       />
     </div>

@@ -1,17 +1,22 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   InputHardwareMode,
   LanguageCode,
   ThemeMode,
 } from '../types';
 import { UI_STRINGS } from '../utils/i18n';
+import { getCountriesByLanguage } from '../data/countries';
+import CountryFlag from './CountryFlag';
 import {
   BookOpen,
   Camera,
+  ChevronDown,
+  ChevronUp,
   Cpu,
   Globe2,
   Lightbulb,
   Lock,
+  MapPin,
   Moon,
   MousePointer,
   RefreshCw,
@@ -33,6 +38,7 @@ interface SettingsModalProps {
   hardwareMode: InputHardwareMode;
   allowPointerKeyboard: boolean;
   arBgEnabled: boolean;
+  inactiveCountryIds: string[];
   canReset?: boolean;
   onToggleTheme: () => void;
   onChangeLang: (lang: LanguageCode) => void;
@@ -42,6 +48,7 @@ interface SettingsModalProps {
   onChangeHardwareMode: (mode: InputHardwareMode) => void;
   onToggleAllowPointerKeyboard: () => void;
   onToggleArBg: (enabled: boolean) => void;
+  onToggleCountryActive: (countryId: string) => void;
   onResetGame?: () => void;
 }
 
@@ -56,6 +63,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   hardwareMode,
   allowPointerKeyboard,
   arBgEnabled,
+  inactiveCountryIds,
   canReset = false,
   onToggleTheme,
   onChangeLang,
@@ -65,10 +73,15 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   onChangeHardwareMode,
   onToggleAllowPointerKeyboard,
   onToggleArBg,
+  onToggleCountryActive,
   onResetGame,
 }) => {
   const isLight = theme === 'light';
+  const isRu = lang === 'ru';
   const t = UI_STRINGS[lang];
+  const [countriesOpen, setCountriesOpen] = useState(false);
+  const allCountries = getCountriesByLanguage(lang);
+  const activeCount = allCountries.filter((c) => !inactiveCountryIds.includes(c.id)).length;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -472,7 +485,109 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
-          {/* 7. Reset Journey (when session exists) */}
+          {/* 8. Manage Active / Inactive Countries */}
+          <div
+            className={`rounded-2xl border overflow-hidden ${
+              isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/75 border-slate-800'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setCountriesOpen((prev) => !prev)}
+              className="w-full flex items-center justify-between gap-3 p-3.5 text-left"
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                <MapPin
+                  size={18}
+                  className={`mt-0.5 shrink-0 ${isLight ? 'text-amber-600' : 'text-amber-400'}`}
+                />
+                <div className="min-w-0">
+                  <div className="text-sm font-bold">
+                    {isRu ? 'Активные страны на глобусе' : 'Active Countries on Globe'}
+                  </div>
+                  <div
+                    className={`text-xs mt-0.5 ${
+                      isLight ? 'text-slate-600' : 'text-slate-400'
+                    }`}
+                  >
+                    {isRu
+                      ? `Включено: ${activeCount} из ${allCountries.length} (неактивные отмечены серым)`
+                      : `Enabled: ${activeCount} of ${allCountries.length} (inactive appear gray)`}
+                  </div>
+                </div>
+              </div>
+              {countriesOpen ? (
+                <ChevronUp size={18} className="text-slate-400 shrink-0" />
+              ) : (
+                <ChevronDown size={18} className="text-slate-400 shrink-0" />
+              )}
+            </button>
+
+            {countriesOpen && (
+              <div
+                className={`px-3.5 pb-3.5 pt-2 border-t max-h-60 overflow-y-auto space-y-1.5 custom-scrollbar ${
+                  isLight ? 'border-slate-200' : 'border-slate-800'
+                }`}
+              >
+                {allCountries.map((c) => {
+                  const isActive = !inactiveCountryIds.includes(c.id);
+                  return (
+                    <div
+                      key={c.id}
+                      className={`flex items-center justify-between gap-3 px-3 py-2 rounded-xl border transition-colors ${
+                        isActive
+                          ? isLight
+                            ? 'bg-white border-slate-200'
+                            : 'bg-slate-900/90 border-slate-700/80'
+                          : isLight
+                          ? 'bg-slate-200/70 border-slate-300 opacity-70'
+                          : 'bg-slate-900/40 border-slate-800 opacity-60'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <CountryFlag
+                          countryId={c.id}
+                          countryName={c.name}
+                          className={`w-6 h-4 shrink-0 ${isActive ? '' : 'grayscale opacity-60'}`}
+                        />
+                        <span
+                          className={`text-xs font-bold truncate ${
+                            isActive
+                              ? isLight
+                                ? 'text-slate-900'
+                                : 'text-white'
+                              : 'text-slate-400 line-through'
+                          }`}
+                        >
+                          {c.name}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onToggleCountryActive(c.id)}
+                        className={`relative w-10 h-5 rounded-full transition-colors shrink-0 ${
+                          isActive
+                            ? 'bg-emerald-500'
+                            : isLight
+                            ? 'bg-slate-400'
+                            : 'bg-slate-700'
+                        }`}
+                        aria-label={c.name}
+                      >
+                        <span
+                          className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                            isActive ? 'translate-x-5' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* 9. Reset Journey (when session exists) */}
           {canReset && onResetGame && (
             <div className="pt-2">
               <button

@@ -54,6 +54,7 @@ interface WorldGlobeProps {
   arBgEnabled: boolean;
   completedCountryIds: string[];
   completedTraditionIds: string[];
+  inactiveCountryIds: string[];
   traditionWinnersCount?: number;
   players: PlayerProfile[];
   onChangeMode: (mode: PlayMode) => void;
@@ -151,6 +152,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
   arBgEnabled,
   completedCountryIds,
   completedTraditionIds,
+  inactiveCountryIds,
   traditionWinnersCount = 0,
   players,
   onChangeMode,
@@ -197,6 +199,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
 
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [photoLightboxOpen, setPhotoLightboxOpen] = useState<boolean>(false);
+  const [inactiveToast, setInactiveToast] = useState<string | null>(null);
   const [regionFilter, setRegionFilter] = useState<string>('ALL');
   const [blessingBanner, setBlessingBanner] = useState<{
     text: string;
@@ -206,12 +209,16 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
 
   // Keep refs synced with props for the 60 FPS canvas loop
   const completedRef = useRef<string[]>(completedCountryIds);
+  const inactiveRef = useRef<string[]>(inactiveCountryIds);
   const allowReplayRef = useRef<boolean>(allowReplay);
   const themeRef = useRef<ThemeMode>(theme);
   const countriesRef = useRef<CountryTradition[]>(countries);
   useEffect(() => {
     completedRef.current = completedCountryIds;
   }, [completedCountryIds]);
+  useEffect(() => {
+    inactiveRef.current = inactiveCountryIds;
+  }, [inactiveCountryIds]);
   useEffect(() => {
     allowReplayRef.current = allowReplay;
   }, [allowReplay]);
@@ -278,6 +285,15 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
       lng: country.lng,
       lat: Math.max(-60, Math.min(60, country.lat)),
     };
+    if (inactiveRef.current.includes(country.id)) {
+      const msg =
+        lang === 'ru'
+          ? `${country.name} сейчас неактивна — включите её в ⚙️ Настройках`
+          : `${country.name} is inactive — enable it in ⚙️ Settings`;
+      setInactiveToast(msg);
+      window.setTimeout(() => setInactiveToast((prev) => (prev === msg ? null : prev)), 2800);
+      return;
+    }
     if (openCard) {
       openCountryModal(country);
     }
@@ -597,18 +613,20 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
       projectedPinsRef.current = pins;
 
       const completedSet = new Set(completedRef.current);
+      const inactiveSet = new Set(inactiveRef.current);
       const pulse = 0.5 + 0.5 * Math.sin(tSec * 3.4);
 
       // Pass 1: Draw all glowing dots
       for (const pin of pins) {
         if (!pin.visible) continue;
+        const isInactive = inactiveSet.has(pin.country.id);
         const isCompleted = completedSet.has(pin.country.id);
-        const isLocked = isCompleted && !allowReplayRef.current;
+        const isLocked = isInactive || (isCompleted && !allowReplayRef.current);
         const isHovered = hoveredIdRef.current === pin.country.id;
         const edgeFade = Math.min(1, (pin.z - 0.08) / 0.25);
 
         ctx.save();
-        ctx.globalAlpha = edgeFade;
+        ctx.globalAlpha = isInactive ? edgeFade * 0.55 : edgeFade;
 
         if (!isLocked) {
           const ringR = (isHovered ? 16 : 9) + pulse * 5;
@@ -624,23 +642,31 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
         }
 
         const dotR = isHovered ? 10 : 7;
-        ctx.fillStyle = isCompleted
+        ctx.fillStyle = isInactive
+          ? '#64748b'
+          : isCompleted
           ? isLocked
             ? '#64748b'
             : '#10b981'
           : '#f59e0b';
-        ctx.strokeStyle = isHovered ? '#ffffff' : light ? '#ffffff' : '#fef3c7';
+        ctx.strokeStyle = isInactive
+          ? '#94a3b8'
+          : isHovered
+          ? '#ffffff'
+          : light
+          ? '#ffffff'
+          : '#fef3c7';
         ctx.lineWidth = isHovered ? 2.8 : 1.8;
         ctx.beginPath();
         ctx.arc(pin.x, pin.y, dotR, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#0f172a';
+        ctx.fillStyle = isInactive ? '#cbd5e1' : '#0f172a';
         ctx.font = `bold ${isHovered ? 10 : 8}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(isCompleted ? '✓' : '★', pin.x, pin.y + 0.5);
+        ctx.fillText(isInactive ? '–' : isCompleted ? '✓' : '★', pin.x, pin.y + 0.5);
 
         ctx.restore();
       }
@@ -650,8 +676,9 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
       let hoveredPin: ProjectedPin | null = null;
 
       const drawPinLabel = (pin: ProjectedPin, isHovered: boolean) => {
+        const isInactive = inactiveSet.has(pin.country.id);
         const isCompleted = completedSet.has(pin.country.id);
-        const isLocked = isCompleted && !allowReplayRef.current;
+        const isLocked = isInactive || (isCompleted && !allowReplayRef.current);
         const edgeFade = Math.min(1, (pin.z - 0.08) / 0.25);
 
         const flagImg = getCountryFlagImage(pin.country.id);
@@ -680,15 +707,21 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
         }
 
         ctx.save();
-        ctx.globalAlpha = isHovered ? 1 : edgeFade;
-        ctx.fillStyle = light
+        ctx.globalAlpha = isInactive ? edgeFade * 0.58 : isHovered ? 1 : edgeFade;
+        ctx.fillStyle = isInactive
+          ? light
+            ? 'rgba(226, 232, 240, 0.9)'
+            : 'rgba(30, 41, 59, 0.85)'
+          : light
           ? isHovered
             ? 'rgba(255, 255, 255, 0.98)'
             : 'rgba(255, 255, 255, 0.9)'
           : isHovered
           ? 'rgba(15, 23, 42, 0.96)'
           : 'rgba(15, 23, 42, 0.82)';
-        ctx.strokeStyle = isCompleted
+        ctx.strokeStyle = isInactive
+          ? 'rgba(148, 163, 184, 0.55)'
+          : isCompleted
           ? 'rgba(16, 185, 129, 0.8)'
           : isHovered
           ? '#f59e0b'
@@ -706,6 +739,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
         const fy = pillY + (pillH - flagH) / 2;
         if (flagImg) {
           ctx.save();
+          if (isInactive) ctx.filter = 'grayscale(100%) opacity(0.65)';
           ctx.beginPath();
           ctx.roundRect(fx, fy, flagW, flagH, 2);
           ctx.clip();
@@ -716,7 +750,9 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           ctx.strokeRect(fx, fy, flagW, flagH);
         }
 
-        ctx.fillStyle = isLocked
+        ctx.fillStyle = isInactive
+          ? '#94a3b8'
+          : isLocked
           ? '#64748b'
           : light
           ? '#0f172a'
@@ -1148,17 +1184,22 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
           {/* Country Rows */}
           <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
             {filteredCountries.map((c) => {
+              const isInactive = inactiveCountryIds.includes(c.id);
               const doneCount = c.traditions.filter((t) =>
                 completedTraditionIds.includes(t.id)
               ).length;
               const allDone = doneCount === c.traditions.length;
-              const isLocked = allDone && !allowReplay;
+              const isLocked = isInactive || (allDone && !allowReplay);
               return (
                 <button
                   key={c.id}
                   onClick={() => flyToCountry(c, true)}
                   className={`w-full text-left p-2.5 rounded-xl border transition-all flex items-center gap-3 ${
-                    isLocked
+                    isInactive
+                      ? isLight
+                        ? 'bg-slate-200/75 border-slate-300 text-slate-500 opacity-65'
+                        : 'bg-slate-900/40 border-slate-800 text-slate-500 opacity-60'
+                      : isLocked
                       ? isLight
                         ? 'bg-slate-100 border-slate-200 text-slate-500'
                         : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:border-slate-700'
@@ -1175,14 +1216,23 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                       : 'bg-slate-900/80 border-slate-800 hover:border-amber-400/70 text-white'
                   }`}
                 >
-                  <CountryFlag countryId={c.id} countryName={c.name} className="w-9 h-6" />
+                  <CountryFlag
+                    countryId={c.id}
+                    countryName={c.name}
+                    className={`w-9 h-6 ${isInactive ? 'grayscale opacity-60' : ''}`}
+                  />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-sm truncate">{c.name}</span>
-                      {allDone && (
+                      {isInactive && (
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-700/80 text-slate-300 shrink-0">
+                          {lang === 'ru' ? 'Неактивна' : 'Inactive'}
+                        </span>
+                      )}
+                      {!isInactive && allDone && (
                         <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
                       )}
-                      {!allDone && c.traditions.length > 1 && (
+                      {!isInactive && !allDone && c.traditions.length > 1 && (
                         <span
                           className={`text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0 ${
                             isLight
@@ -1193,7 +1243,7 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
                           {doneCount}/{c.traditions.length}
                         </span>
                       )}
-                      {isLocked && <Lock size={12} className="text-slate-400 shrink-0" />}
+                      {!isInactive && isLocked && <Lock size={12} className="text-slate-400 shrink-0" />}
                     </div>
                     <p
                       className={`text-[11px] truncate ${
@@ -1208,6 +1258,13 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* Subtle Toast when clicking an Inactive Country */}
+      {inactiveToast && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-slate-900/95 border border-slate-600 text-slate-200 text-xs font-bold shadow-2xl animate-fade-in-up">
+          {inactiveToast}
         </div>
       )}
 
