@@ -15,6 +15,8 @@ const CAMERA_TARGETS: Record<ToolId, { pos: [number, number, number]; look: [num
   towel: { pos: [1.35, 2.3, 1.25], look: [1.25, 1.8, -1.85] },
 };
 
+const DISH_COUNT = 5;
+
 const TOOLS: {
   id: Exclude<ToolId, 'overview'>;
   icon: string;
@@ -49,8 +51,10 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
   const [shelfDone, setShelfDone] = useState(false);
   const [shelfPct, setShelfPct] = useState(0);
   const [waterOn, setWaterOn] = useState(false);
-  const [washedCount, setWashedCount] = useState(0); // 0..4
-  const [shelvedCount, setShelvedCount] = useState(0); // 0..4
+  const [washedCount, setWashedCount] = useState(0); // 0..5
+  const [shelvedCount, setShelvedCount] = useState(0); // 0..5
+  const [sinkStep, setSinkStep] = useState<'GRAB' | 'DROP' | 'SCRUB'>('GRAB');
+  const [scrubPct, setScrubPct] = useState(0);
   const [notice, setNotice] = useState<string>('');
   const [cursorUI, setCursorUI] = useState<{ x: number; y: number; grabbing: boolean; visible: boolean }>({
     x: 0.5,
@@ -87,8 +91,8 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
   useEffect(() => { washedCountRef.current = washedCount; }, [washedCount]);
   useEffect(() => { shelvedCountRef.current = shelvedCount; }, [shelvedCount]);
 
-  const soapDone = washedCount >= 4;
-  const towelDone = shelvedCount >= 4;
+  const soapDone = washedCount >= DISH_COUNT;
+  const towelDone = shelvedCount >= DISH_COUNT;
 
   useEffect(() => {
     if (carpetDone && shelfDone && soapDone && towelDone && !allComplete) {
@@ -110,12 +114,12 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
         );
         return;
       }
-      if (washedCountRef.current < 4) {
+      if (washedCountRef.current < DISH_COUNT) {
         playChime(0);
         setNotice(
           isRu
-            ? '⚠️ Сначала помойте посуду в раковине средством для мытья!'
-            : '⚠️ Wash the dirty dishes in the sink with Dish Cleaner first!'
+            ? '⚠️ Сначала помойте все 5 тарелок в раковине средством для мытья!'
+            : '⚠️ Wash all 5 dirty dishes in the sink with Dish Cleaner first!'
         );
         return;
       }
@@ -338,31 +342,50 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
     waterStream.visible = false;
     scene.add(waterStream);
 
-    // 4 Plates (state: dirty -> washing -> wet -> wiping -> shelved)
+    // Glowing Drop-Zone Ring inside the Sink (shows user exactly where to place the dish!)
+    const sinkDropRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.19, 0.25, 32),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    sinkDropRing.rotation.x = -Math.PI / 2;
+    sinkDropRing.position.set(2.55, 1.13, -1.25);
+    sinkDropRing.visible = false;
+    scene.add(sinkDropRing);
+
+    // 5 Plates (state: dirty -> in_sink [locked!] -> wet [clean & white on right!] -> shelved)
     interface PlateObj {
       mesh: THREE.Mesh;
       mat: THREE.MeshStandardMaterial;
-      state: 'dirty' | 'wet' | 'shelved';
+      homeX: number;
+      homeY: number;
+      state: 'dirty' | 'in_sink' | 'wet' | 'shelved';
       scrub: number;
       wipe: number;
     }
     const plates: PlateObj[] = [];
-    for (let i = 0; i < 4; i++) {
-      const mat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.85 });
+    for (let i = 0; i < DISH_COUNT; i++) {
+      const mat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9 });
       const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.04, 18), mat);
-      plate.position.set(1.75, 1.1 + i * 0.055, -1.25);
+      const homeX = 1.72;
+      const homeY = 1.1 + i * 0.052;
+      plate.position.set(homeX, homeY, -1.25);
       scene.add(plate);
-      plates.push({ mesh: plate, mat, state: 'dirty', scrub: 0, wipe: 0 });
+      plates.push({ mesh: plate, mat, homeX, homeY, state: 'dirty', scrub: 0, wipe: 0 });
     }
 
-    // 3D Soap Bubbles / Towel indicator
-    const spongeMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(0.22, 0.1, 0.16),
-      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.7 })
-    );
-    spongeMesh.visible = false;
-    scene.add(spongeMesh);
+    // Floating soap bubble spheres shown while scrubbing dish inside the sink
+    const bubbles: THREE.Mesh[] = [];
+    for (let i = 0; i < 8; i++) {
+      const b = new THREE.Mesh(
+        new THREE.SphereGeometry(0.035 + (i % 3) * 0.012, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.78, roughness: 0.1 })
+      );
+      b.visible = false;
+      scene.add(b);
+      bubbles.push(b);
+    }
 
+    // 3D Dish Towel indicator (for Towel step only — NO sponge/мочалка!)
     const towelMesh = new THREE.Mesh(
       new THREE.BoxGeometry(0.32, 0.06, 0.24),
       new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.9 })
@@ -374,11 +397,13 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
     let hoverToolCandidate: string | null = null;
     let hoverStartMs = 0;
     let lastMenuToggleMs = 0;
+    let lastFaucetToggleMs = 0;
     let lastHandX = 0.5;
     let lastHandY = 0.5;
     let smoothCursorX = 0.5;
     let smoothCursorY = 0.5;
     let heldPlateIdx: number | null = null;
+    let prevScrubAngle: number | null = null;
     let lastUiSync = 0;
 
     const onResize = () => {
@@ -482,9 +507,12 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
       const canAct = !menuOpenRef.current;
       vacuumGroup.visible = tool === 'vacuum';
       dusterGroup.visible = tool === 'duster';
-      spongeMesh.visible = tool === 'soap';
       towelMesh.visible = tool === 'towel';
       waterStream.visible = waterOnRef.current;
+      if (tool !== 'soap') {
+        sinkDropRing.visible = false;
+        bubbles.forEach((b) => { b.visible = false; });
+      }
 
       if (waterOnRef.current) {
         waterStream.scale.x = 0.85 + Math.sin(now * 0.03) * 0.2;
@@ -547,64 +575,153 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
         }
       }
 
-      // --- TOOL C: DISH CLEANER AT SINK (Turn Water On -> Grab Dish -> Scrub!) ---
+      // --- TOOL C: DISH WASHING AT SINK (No sponge! Turn water on anytime -> Drag & Drop dish into sink [locked!] -> Circle-scrub -> Auto clean white on right!) ---
       if (canAct && tool === 'soap') {
-        const spX = 1.65 + smoothCursorX * 1.85;
-        const spY = 1.08 + (1 - smoothCursorY) * 0.72;
-        spongeMesh.position.set(spX, spY, -1.25);
+        const handX3D = 1.6 + smoothCursorX * 1.9;
+        const handY3D = 1.05 + (1 - smoothCursorY) * 0.72;
 
-        // Step 1: Turn faucet ON by touching faucet handle (around x=2.74, y=1.38)
-        if (!waterOnRef.current) {
-          const distFaucet = Math.hypot(spX - 2.74, spY - 1.38);
-          if (distFaucet < 0.28) {
-            waterOnRef.current = true;
-            setWaterOn(true);
-            faucetHandle.material = new THREE.MeshStandardMaterial({
-              color: 0x10b981,
-              emissive: 0x059669,
-              emissiveIntensity: 0.8,
+        // 1. User can turn water ON (or toggle) whenever they want by hitting the faucet handle!
+        const distFaucet = Math.hypot(handX3D - 2.74, handY3D - 1.38);
+        if (distFaucet < 0.24 && heldPlateIdx === null && now - lastFaucetToggleMs > 850) {
+          lastFaucetToggleMs = now;
+          const nextWater = !waterOnRef.current;
+          waterOnRef.current = nextWater;
+          setWaterOn(nextWater);
+          faucetHandle.material = new THREE.MeshStandardMaterial({
+            color: nextWater ? 0x10b981 : 0x38bdf8,
+            emissive: nextWater ? 0x059669 : 0x0284c7,
+            emissiveIntensity: 0.75,
+          });
+          playChime(nextWater ? 3 : 1);
+        }
+
+        const inSinkIdx = plates.findIndex((p) => p.state === 'in_sink');
+
+        if (inSinkIdx !== -1) {
+          // PHASE 2: Dish is LOCKED inside the sink — cannot be lifted! Clean with circular hand motions + running water!
+          sinkDropRing.visible = false;
+          const pl = plates[inSinkIdx];
+          pl.mesh.position.set(2.55, 1.14, -1.25);
+
+          if (now - lastUiSync > 60) {
+            setSinkStep('SCRUB');
+            setScrubPct(Math.round(pl.scrub));
+          }
+
+          const dx = handX3D - 2.55;
+          const dy = handY3D - 1.2;
+          const overSink = Math.hypot(dx, dy) < 0.48;
+
+          if (waterOnRef.current && overSink) {
+            const angle = Math.atan2(dy, dx);
+            if (prevScrubAngle !== null) {
+              let dAng = Math.abs(angle - prevScrubAngle);
+              if (dAng > Math.PI) dAng = Math.PI * 2 - dAng;
+              // Count circular motion around the dish (capped per frame to avoid jitter spikes)
+              if (dAng > 0.04 && dAng < 1.1 && moveDelta > 0.004) {
+                pl.scrub = Math.min(100, pl.scrub + dAng * 12);
+                const c = new THREE.Color(0x78716c).lerp(new THREE.Color(0xffffff), pl.scrub / 100);
+                pl.mat.color.copy(c);
+                pl.mat.roughness = 0.9 - (pl.scrub / 100) * 0.75;
+              }
+            }
+            prevScrubAngle = angle;
+
+            // Animate rising soap bubbles around the dish
+            bubbles.forEach((b, bi) => {
+              b.visible = true;
+              const a = now * 0.004 + bi * 0.8;
+              b.position.set(
+                2.55 + Math.cos(a) * (0.12 + (bi % 3) * 0.05),
+                1.18 + ((now * 0.0005 + bi * 0.13) % 0.28),
+                -1.25 + Math.sin(a) * 0.12
+              );
             });
-            playChime(3);
+
+            if (pl.scrub >= 100) {
+              pl.state = 'wet';
+              pl.mat.color.setHex(0xffffff);
+              pl.mat.roughness = 0.15;
+              prevScrubAngle = null;
+              bubbles.forEach((b) => { b.visible = false; });
+
+              const doneIdx = plates.filter((x) => x.state === 'wet' || x.state === 'shelved').length;
+              // Automatically place clean & bright white plate neatly on the RIGHT side of the sink!
+              pl.mesh.position.set(3.34, 1.1 + (doneIdx - 1) * 0.052, -1.25);
+              washedCountRef.current = doneIdx;
+              setWashedCount(doneIdx);
+              setScrubPct(0);
+              playChime(4);
+
+              if (doneIdx >= DISH_COUNT) {
+                waterOnRef.current = false;
+                setWaterOn(false);
+                setActiveTool('overview');
+              }
+            }
+          } else {
+            prevScrubAngle = null;
+            bubbles.forEach((b) => { b.visible = false; });
           }
         } else {
-          // Step 2: Take next dirty plate into water & scrub with hand motion
-          const nextIdx = plates.findIndex((p) => p.state === 'dirty');
-          if (nextIdx !== -1) {
-            const pl = plates[nextIdx];
+          // PHASE 1: Grab next dirty dish from left stack & Drop it into the highlighted Sink Drop-Zone!
+          prevScrubAngle = null;
+          bubbles.forEach((b) => { b.visible = false; });
+
+          // Pick topmost dirty plate (highest index in left stack)
+          let topDirtyIdx = -1;
+          for (let i = plates.length - 1; i >= 0; i--) {
+            if (plates[i].state === 'dirty') {
+              topDirtyIdx = i;
+              break;
+            }
+          }
+
+          if (topDirtyIdx !== -1) {
+            const pl = plates[topDirtyIdx];
+            // Show glowing drop target ring inside the sink so user sees exactly where to place it!
+            sinkDropRing.visible = true;
+            const pulse = 1 + Math.sin(now * 0.008) * 0.12;
+            sinkDropRing.scale.set(pulse, pulse, 1);
+            (sinkDropRing.material as THREE.MeshBasicMaterial).color.setHex(
+              heldPlateIdx !== null ? 0xfbbf24 : 0x38bdf8
+            );
+
             if (heldPlateIdx === null) {
-              const distPlate = Math.hypot(spX - pl.mesh.position.x, spY - pl.mesh.position.y);
-              if (distPlate < 0.34) {
-                heldPlateIdx = nextIdx;
+              if (now - lastUiSync > 60) setSinkStep('GRAB');
+              const distPlate = Math.hypot(handX3D - pl.mesh.position.x, handY3D - pl.mesh.position.y);
+              if (grabbing && distPlate < 0.34) {
+                heldPlateIdx = topDirtyIdx;
                 playChime(1);
               }
-            }
-            if (heldPlateIdx === nextIdx) {
-              // Carry plate into center of water stream (2.55, 1.24)
-              pl.mesh.position.x += (Math.min(2.75, Math.max(1.8, spX)) - pl.mesh.position.x) * 0.28;
-              pl.mesh.position.y += (Math.min(1.42, Math.max(1.12, spY)) - pl.mesh.position.y) * 0.28;
-              const inWater = Math.hypot(pl.mesh.position.x - 2.55, pl.mesh.position.y - 1.22) < 0.38;
-              if (inWater && moveDelta > 0.008) {
-                pl.scrub = Math.min(100, pl.scrub + moveDelta * 260);
-                // Brighten plate from dirty grey to clean sparkling blue-white
-                const c = new THREE.Color(0x9ca3af).lerp(new THREE.Color(0xe0f2fe), pl.scrub / 100);
-                pl.mat.color.copy(c);
-                if (pl.scrub >= 100) {
-                  pl.state = 'wet';
+            } else if (heldPlateIdx === topDirtyIdx) {
+              if (now - lastUiSync > 60) setSinkStep('DROP');
+              if (grabbing) {
+                pl.mesh.position.x += (Math.min(2.85, Math.max(1.65, handX3D)) - pl.mesh.position.x) * 0.35;
+                pl.mesh.position.y += (Math.min(1.55, Math.max(1.14, handY3D)) - pl.mesh.position.y) * 0.35;
+                // Auto-seat & lock into sink when brought directly onto the drop ring!
+                const nearSink = Math.hypot(pl.mesh.position.x - 2.55, pl.mesh.position.y - 1.2) < 0.28;
+                if (nearSink) {
+                  pl.state = 'in_sink';
+                  pl.mesh.position.set(2.55, 1.14, -1.25);
                   heldPlateIdx = null;
-                  const doneIdx = plates.filter((x) => x.state !== 'dirty').length;
-                  // Place onto right wet drying rack
-                  pl.mesh.position.set(3.32, 1.1 + (doneIdx - 1) * 0.06, -1.25);
-                  washedCountRef.current = doneIdx;
-                  setWashedCount(doneIdx);
-                  playChime(4);
-                  if (doneIdx >= 4) {
-                    waterOnRef.current = false;
-                    setWaterOn(false);
-                    setActiveTool('overview');
-                  }
+                  playChime(2);
                 }
+              } else {
+                // Released fist/mouse: lock into sink if close, otherwise return cleanly to left stack
+                const nearSink = Math.hypot(pl.mesh.position.x - 2.55, pl.mesh.position.y - 1.22) < 0.45;
+                if (nearSink) {
+                  pl.state = 'in_sink';
+                  pl.mesh.position.set(2.55, 1.14, -1.25);
+                  playChime(2);
+                } else {
+                  pl.mesh.position.set(pl.homeX, pl.homeY, -1.25);
+                }
+                heldPlateIdx = null;
               }
             }
+          } else {
+            sinkDropRing.visible = false;
           }
         }
       }
@@ -632,12 +749,12 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
               if (pl.wipe >= 100) {
                 pl.state = 'shelved';
                 const placedNum = plates.filter((x) => x.state === 'shelved').length;
-                // Neatly stack onto the clean wooden shelf!
-                pl.mesh.position.set(-0.55 + (placedNum - 1) * 0.48, 2.31, -2.35);
+                // Neatly stack all 5 dishes onto the clean wooden shelf!
+                pl.mesh.position.set(-0.72 + (placedNum - 1) * 0.42, 2.31, -2.35);
                 shelvedCountRef.current = placedNum;
                 setShelvedCount(placedNum);
                 playChime(4);
-                if (placedNum >= 4) {
+                if (placedNum >= DISH_COUNT) {
                   setActiveTool('overview');
                 }
               }
@@ -702,17 +819,28 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
         : `🪶 Wave your hand back and forth along the shelf to sweep away every dust cloud! (${shelfPct}%)`;
     }
     if (activeTool === 'soap') {
-      return !waterOn
-        ? isRu
-          ? '💧 Сначала поднесите руку к синей ручке крана справа, чтобы включить воду!'
-          : '💧 First reach your hand to the glowing blue faucet handle to turn the water ON!'
-        : isRu
-        ? `🫧 Берите грязную тарелку слева, несите под струю воды и трите круговыми движениями руки! (${washedCount}/4)`
-        : `🫧 Grab each dirty plate from the left stack, hold it under the water, and scrub in circles! (${washedCount}/4)`;
+      if (sinkStep === 'GRAB') {
+        return isRu
+          ? `🍽️ Сожмите кулак ✊, чтобы взять грязную тарелку слева и перенести в подсвеченное кольцо в раковине (${washedCount}/${DISH_COUNT}) · воду можно включить в любой момент!`
+          : `🍽️ Close your fist ✊ to grab a dirty dish from the left and place it on the glowing ring in the sink (${washedCount}/${DISH_COUNT}) · turn on water anytime!`;
+      }
+      if (sinkStep === 'DROP') {
+        return isRu
+          ? '⬇️ Опустите тарелку прямо в светящееся кольцо в центре раковины!'
+          : '⬇️ Drop the dish right onto the glowing ring inside the sink!';
+      }
+      if (!waterOn) {
+        return isRu
+          ? '💧 Тарелка в раковине! Коснитесь синей ручки крана справа, чтобы включить воду!'
+          : '💧 Dish is set in the sink! Touch the blue faucet handle to turn the water ON!';
+      }
+      return isRu
+        ? `🔄 Делайте круговые движения рукой над тарелкой под водой! (${scrubPct}% · ${washedCount}/${DISH_COUNT})`
+        : `🔄 Make circular hand motions over the dish in the water to clean it! (${scrubPct}% · ${washedCount}/${DISH_COUNT})`;
     }
     return isRu
-      ? `🧻 Протирайте мокрую тарелку движениями руки из стороны в сторону — чистая тарелка сама встанет на полку! (${shelvedCount}/4)`
-      : `🧻 Wipe each wet plate side-to-side with your hand towel to dry and place it on the clean shelf! (${shelvedCount}/4)`;
+      ? `🧻 Протирайте мокрую тарелку движениями руки из стороны в сторону — чистая тарелка сама встанет на полку! (${shelvedCount}/${DISH_COUNT})`
+      : `🧻 Wipe each wet plate side-to-side with your hand towel to dry and place it on the clean shelf! (${shelvedCount}/${DISH_COUNT})`;
   };
 
   return (
@@ -763,8 +891,6 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
               ? '🧹'
               : activeTool === 'duster'
               ? '🪶'
-              : activeTool === 'soap'
-              ? '🫧'
               : activeTool === 'towel'
               ? '🧻'
               : cursorUI.grabbing
