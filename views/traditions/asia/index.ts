@@ -15,11 +15,14 @@ import VietnamFiveFruitTray from './VietnamFiveFruitTray';
 import VietnamTetCarp from './VietnamTetCarp';
 import BaliOgohOgoh from './BaliOgohOgoh';
 import BaliNyepiMic from './BaliNyepiMic';
-import IranNowruz from './IranNowruz';
+import IranHaftSin from './IranHaftSin';
+import IranBonfireJump from './IranBonfireJump';
 import KazakhstanNauryz from './KazakhstanNauryz';
 import UzbekistanHashar from './UzbekistanHashar';
 import UzbekistanSumalak from './UzbekistanSumalak';
-import IndiaNewYear from './IndiaNewYear';
+import IndiaUgadiPachadi from './IndiaUgadiPachadi';
+import IndiaVishuKani from './IndiaVishuKani';
+import IndiaGudiHoist from './IndiaGudiHoist';
 import ThailandSongkran from './ThailandSongkran';
 import ThailandSandPagoda from './ThailandSandPagoda';
 
@@ -39,13 +42,14 @@ export const BESPOKE_ASIA_TRADITIONS: Record<string, React.FC<BespokeTraditionPr
   vietnam_carp_dragons: VietnamTetCarp,
   bali_ogoh_ogoh: BaliOgohOgoh,
   bali_nyepi_stillness: BaliNyepiMic,
-  iran_bonfire_jump: IranNowruz,
-  iran_haft_sin: IranNowruz,
+  iran_bonfire_jump: IranBonfireJump,
+  iran_haft_sin: IranHaftSin,
   kazakhstan_nauryz_kozhe: KazakhstanNauryz,
   uzbekistan_hashar_sapling: UzbekistanHashar,
   uzbekistan_sumalak_stir: UzbekistanSumalak,
-  india_six_flavors: IndiaNewYear,
-  india_gudi_bhangra: IndiaNewYear,
+  india_six_flavors: IndiaUgadiPachadi,
+  india_vishu_kani_tray: IndiaVishuKani,
+  india_gudi_bhangra: IndiaGudiHoist,
   thailand_songkran_water: ThailandSongkran,
   thailand_sand_pagoda: ThailandSandPagoda,
 };
