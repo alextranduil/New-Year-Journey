@@ -8,7 +8,6 @@ import EthiopiaEnkutatash from './EthiopiaEnkutatash';
 import EthiopiaBunaCoffee from './EthiopiaBunaCoffee';
 import EgyptCopticNayrouz from './EgyptCopticNayrouz';
 import SouthAfricaKlopse from './SouthAfricaKlopse';
-import AustraliaHarbourPicnic from './AustraliaHarbourPicnic';
 import AustraliaSydneyHarbour from './AustraliaSydneyHarbour';
 
 export const BESPOKE_WORLD_TRADITIONS: Record<string, React.FC<BespokeTraditionProps>> = {
@@ -20,6 +19,5 @@ export const BESPOKE_WORLD_TRADITIONS: Record<string, React.FC<BespokeTraditionP
   ethiopia_buna_coffee: EthiopiaBunaCoffee,
   egypt_red_dates: EgyptCopticNayrouz,
   south_africa_klopse_parade: SouthAfricaKlopse,
-  australia_harbour_picnic: AustraliaHarbourPicnic,
   australia_harbour_fireworks: AustraliaSydneyHarbour,
 };

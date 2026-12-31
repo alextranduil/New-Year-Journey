@@ -3,7 +3,16 @@ import { BespokeTraditionProps } from '../europe/types';
 import { playChime, playFireworkBoom, playScoreDing } from '../../../services/soundService';
 import Button from '../../../components/Button';
 
-const MATARIKI_STARS = [
+interface MatarikiStar {
+  id: number;
+  name: string;
+  meaningEn: string;
+  meaningRu: string;
+  x: number;
+  y: number;
+}
+
+const MATARIKI_STARS: MatarikiStar[] = [
   { id: 0, name: 'Matariki', meaningEn: 'Reflection & Gathering', meaningRu: 'Единство и обновление', x: 50, y: 46 },
   { id: 1, name: 'Pōhutukawa', meaningEn: 'Remembrance of Loved Ones', meaningRu: 'Память о близких', x: 35, y: 36 },
   { id: 2, name: 'Tupuānuku', meaningEn: 'Food from the Earth', meaningRu: 'Дары земли', x: 26, y: 52 },
@@ -34,22 +43,54 @@ const NewZealandMatariki: React.FC<BespokeTraditionProps> = ({
   );
 
   const [litIds, setLitIds] = useState<number[]>([]);
-  const [lastStar, setLastStar] = useState<typeof MATARIKI_STARS[number] | null>(null);
+  const [wishesByStar, setWishesByStar] = useState<Record<number, string>>({});
+  const [pendingStar, setPendingStar] = useState<MatarikiStar | null>(null);
+  const [wishDraft, setWishDraft] = useState('');
   const [cursorUI, setCursorUI] = useState({ x: 0.5, y: 0.5, visible: false });
 
   const litRef = useRef(litIds);
+  const pendingRef = useRef(pendingStar);
   const isPausedRef = useRef(isPaused);
   const allowPtrRef = useRef(allowPointerKeyboard);
   const mouseRef = useRef({ x: 0.5, y: 0.5, active: false });
 
   useEffect(() => { litRef.current = litIds; }, [litIds]);
+  useEffect(() => { pendingRef.current = pendingStar; }, [pendingStar]);
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
   useEffect(() => {
     allowPtrRef.current = allowPointerKeyboard;
     if (!allowPointerKeyboard) mouseRef.current.active = false;
   }, [allowPointerKeyboard]);
 
-  const done = litIds.length >= MATARIKI_STARS.length;
+  const done = litIds.length >= MATARIKI_STARS.length && !pendingStar;
+
+  const openStarWish = (star: MatarikiStar) => {
+    if (litRef.current.includes(star.id) || pendingRef.current) return;
+    const next = [...litRef.current, star.id];
+    litRef.current = next;
+    setLitIds(next);
+    pendingRef.current = star;
+    setPendingStar(star);
+    setWishDraft('');
+    playScoreDing();
+    playChime(next.length % 4);
+  };
+
+  const submitWish = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!pendingStar) return;
+    const text = wishDraft.trim();
+    if (text) {
+      setWishesByStar((prev) => ({ ...prev, [pendingStar.id]: text }));
+    }
+    const isFinal = litRef.current.length >= MATARIKI_STARS.length;
+    pendingRef.current = null;
+    setPendingStar(null);
+    setWishDraft('');
+    if (isFinal) {
+      window.setTimeout(() => playFireworkBoom(), 220);
+    }
+  };
 
   useEffect(() => {
     let raf = 0;
@@ -59,7 +100,10 @@ const NewZealandMatariki: React.FC<BespokeTraditionProps> = ({
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      if (isPausedRef.current || litRef.current.length >= MATARIKI_STARS.length) return;
+      // Pause star scanning while the Wish Modal is open or all 9 stars are lit!
+      if (isPausedRef.current || pendingRef.current || litRef.current.length >= MATARIKI_STARS.length) {
+        return;
+      }
 
       const inp = detectedInputRef.current;
       const allowPtr = allowPtrRef.current;
@@ -83,15 +127,7 @@ const NewZealandMatariki: React.FC<BespokeTraditionProps> = ({
           (s) => !litRef.current.includes(s.id) && Math.hypot(px - s.x, py - s.y) < 8
         );
         if (hit) {
-          const next = [...litRef.current, hit.id];
-          litRef.current = next;
-          setLitIds(next);
-          setLastStar(hit);
-          playScoreDing();
-          playChime(next.length % 4);
-          if (next.length >= MATARIKI_STARS.length) {
-            window.setTimeout(() => playFireworkBoom(), 350);
-          }
+          openStarWish(hit);
         }
       }
 
@@ -110,8 +146,8 @@ const NewZealandMatariki: React.FC<BespokeTraditionProps> = ({
     onComplete(
       undefined,
       isRu
-        ? `✨🌌 Mānawatia a Matariki! Все 9 предрассветных звёзд Матарики соединились на небе Новой Зеландии для ${names}!`
-        : `✨🌌 Mānawatia a Matariki! All 9 pre-dawn stars of Matariki glow together over Aotearoa for ${names}!`
+        ? `✨🌌 Mānawatia a Matariki! Все 9 звёзд Матарики зажжены с личными пожеланиями на небе Новой Зеландии для ${names}!`
+        : `✨🌌 Mānawatia a Matariki! All 9 Matariki stars shine with heartfelt New Year wishes over Aotearoa for ${names}!`
     );
   };
 
@@ -129,22 +165,17 @@ const NewZealandMatariki: React.FC<BespokeTraditionProps> = ({
       }}
     >
       {/* Top Banner */}
-      <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-2xl text-center space-y-1.5">
+      <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-2xl text-center">
         <div className="bg-slate-950/88 backdrop-blur-md border border-sky-400/55 rounded-2xl px-5 py-2.5 shadow-2xl">
           <div className="text-[11px] font-mono uppercase tracking-widest text-sky-300">
             🇳🇿 {isRu ? `Новая Зеландия · 9 звёзд Матарики (${litIds.length}/9)` : `New Zealand · 9 Stars of Matariki (${litIds.length}/9)`}
           </div>
           <div className="text-sm sm:text-base font-bold text-white mt-0.5">
             {isRu
-              ? 'Плавно ведите рукой по предрассветному небу, чтобы зажечь и соединить все 9 звёзд созвездия Матарики!'
-              : 'Guide your hand gently across the pre-dawn sky to awaken and connect all 9 stars of Matariki!'}
+              ? 'Зажигайте рукой каждую из 9 звёзд Матарики на небе и записывайте для неё своё новогоднее желание!'
+              : 'Touch and light each of the 9 Matariki stars with your hand—a wish window opens for every star!'}
           </div>
         </div>
-        {lastStar && !done && (
-          <div className="inline-block bg-indigo-950/90 border border-sky-300 text-sky-100 px-4 py-1 rounded-full text-xs font-bold">
-            ⭐ {lastStar.name} — {isRu ? lastStar.meaningRu : lastStar.meaningEn}
-          </div>
-        )}
       </div>
 
       {/* Constellation Connecting Lines SVG */}
@@ -171,31 +202,103 @@ const NewZealandMatariki: React.FC<BespokeTraditionProps> = ({
       {/* 9 Rising Matariki Stars */}
       {MATARIKI_STARS.map((star) => {
         const lit = litIds.includes(star.id);
+        const wish = wishesByStar[star.id];
         return (
           <div
             key={star.id}
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center"
+            onClick={() => allowPointerKeyboard && openStarWish(star)}
+            className={`absolute -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center ${
+              allowPointerKeyboard && !lit ? 'cursor-pointer' : 'pointer-events-none'
+            }`}
             style={{ left: `${star.x}%`, top: `${star.y}%` }}
           >
             <div
               className={`rounded-full flex items-center justify-center transition-all duration-300 ${
                 lit
                   ? 'w-14 h-14 bg-sky-300/30 border-2 border-amber-200 shadow-[0_0_28px_rgba(125,211,252,0.95)] text-3xl scale-110'
-                  : 'w-10 h-10 bg-slate-800/70 border border-sky-400/50 text-lg opacity-75 animate-pulse'
+                  : 'w-10 h-10 bg-slate-800/70 border border-sky-400/50 text-lg opacity-80 animate-pulse'
               }`}
             >
               {lit ? '🌟' : '✦'}
             </div>
             {lit && (
-              <span className="mt-1 px-2 py-0.5 rounded-full bg-slate-950/85 text-[10px] font-bold text-sky-200 whitespace-nowrap">
-                {star.name}
-              </span>
+              <div className="mt-1 flex flex-col items-center max-w-[140px]">
+                <span className="px-2 py-0.5 rounded-full bg-slate-950/90 text-[10px] font-bold text-sky-200 whitespace-nowrap">
+                  {star.name}
+                </span>
+                {wish && (
+                  <span className="mt-0.5 px-2 py-0.5 rounded-lg bg-amber-950/90 border border-amber-400/50 text-[10px] text-amber-100 truncate max-w-[140px]">
+                    ✨ {wish}
+                  </span>
+                )}
+              </div>
             )}
           </div>
         );
       })}
 
-      {cursorUI.visible && !done && (
+      {/* PER-STAR WISH MODAL */}
+      {pendingStar && (
+        <div className="fixed inset-0 z-50 bg-slate-950/82 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in-up">
+          <form
+            onSubmit={submitWish}
+            className="max-w-md w-full bg-gradient-to-b from-indigo-950 to-slate-950 border-2 border-sky-300 rounded-3xl p-6 text-center shadow-2xl space-y-4"
+          >
+            <div className="text-5xl">🌟</div>
+            <div>
+              <div className="text-[11px] font-mono uppercase tracking-widest text-sky-300">
+                {isRu ? `Звезда ${litIds.length} из 9` : `Star ${litIds.length} of 9`}
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-christmas gold-text mt-0.5">
+                {pendingStar.name}
+              </h3>
+              <p className="text-xs sm:text-sm text-sky-200 mt-1">
+                {isRu ? pendingStar.meaningRu : pendingStar.meaningEn}
+              </p>
+            </div>
+
+            <div className="text-left space-y-1.5">
+              <label className="text-xs font-bold text-amber-200">
+                ✨ {isRu ? 'Напишите желание для этой звезды:' : 'Write a wish for this star:'}
+              </label>
+              <textarea
+                autoFocus
+                rows={3}
+                value={wishDraft}
+                onChange={(e) => setWishDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    submitWish();
+                  }
+                }}
+                placeholder={
+                  isRu
+                    ? 'Например: крепкого здоровья всей семье, новых путешествий, мира...'
+                    : 'e.g. Health for our family, new adventures, peace and kindness...'
+                }
+                className="w-full rounded-2xl bg-slate-900/95 border-2 border-sky-400/60 focus:border-amber-300 outline-none px-4 py-3 text-sm text-white placeholder-slate-400 resize-none"
+              />
+            </div>
+
+            <div className="flex gap-2.5">
+              <Button type="submit" className="flex-1 py-3 text-base">
+                ✨ {isRu ? 'Сохранить желание' : 'Send Wish to Star'}
+              </Button>
+              <button
+                type="button"
+                onClick={() => submitWish()}
+                className="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-300"
+              >
+                {isRu ? 'Пропустить' : 'Skip'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Hand Telescope Cursor */}
+      {cursorUI.visible && !done && !pendingStar && (
         <div
           className="fixed z-40 pointer-events-none -translate-x-1/2 -translate-y-1/2"
           style={{ left: `${cursorUI.x * 100}%`, top: `${cursorUI.y * 100}%` }}
@@ -206,18 +309,38 @@ const NewZealandMatariki: React.FC<BespokeTraditionProps> = ({
         </div>
       )}
 
+      {/* FINAL CELEBRATION + SKY OF WISHES SUMMARY */}
       {done && (
-        <div className="fixed inset-0 z-40 bg-slate-950/82 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in-up">
-          <div className="max-w-md w-full bg-gradient-to-b from-indigo-950 to-slate-950 border-2 border-sky-300 rounded-3xl p-7 text-center shadow-2xl space-y-4">
-            <div className="text-6xl">✨🌌🇳🇿</div>
+        <div className="fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in-up">
+          <div className="max-w-lg w-full max-h-[85vh] flex flex-col bg-gradient-to-b from-indigo-950 to-slate-950 border-2 border-sky-300 rounded-3xl p-6 text-center shadow-2xl space-y-4">
+            <div className="text-5xl">✨🌌🇳🇿</div>
             <h3 className="text-3xl font-christmas gold-text">
               {isRu ? 'Mānawatia a Matariki!' : 'Mānawatia a Matariki!'}
             </h3>
-            <p className="text-sm text-sky-100 leading-relaxed">
+            <p className="text-xs sm:text-sm text-sky-100">
               {isRu
-                ? 'Все 9 звёзд Матарики сияют над рассветной Новой Зеландией — время вспомнить близких, разделить тёплый ужин и загадать мечты!'
-                : 'All 9 stars of Matariki shine over pre-dawn Aotearoa—a time for remembrance, shared meals, and clear intentions for the new year!'}
+                ? 'Все 9 звёзд Матарики сияют с вашими пожеланиями на новый год:'
+                : 'All 9 Matariki stars shine brightly with your wishes for the year ahead:'}
             </p>
+            <div className="flex-1 overflow-y-auto space-y-1.5 text-left pr-1">
+              {MATARIKI_STARS.map((s) => (
+                <div
+                  key={s.id}
+                  className="px-3.5 py-2 rounded-xl bg-slate-900/85 border border-sky-500/35 text-xs flex flex-col"
+                >
+                  <span className="font-bold text-sky-300">
+                    🌟 {s.name} · <span className="text-slate-400 font-normal">{isRu ? s.meaningRu : s.meaningEn}</span>
+                  </span>
+                  <span className="text-amber-100 mt-0.5">
+                    {wishesByStar[s.id]
+                      ? `“${wishesByStar[s.id]}”`
+                      : isRu
+                      ? '(Пожелание произнесено вслух ✨)'
+                      : '(Wish spoken aloud ✨)'}
+                  </span>
+                </div>
+              ))}
+            </div>
             <Button onClick={handleFinish} className="w-full text-lg py-3.5">
               {isRu ? 'Завершить традицию →' : 'Complete Tradition →'}
             </Button>
