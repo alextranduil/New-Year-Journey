@@ -53,12 +53,12 @@ const CLUTTER_POOL = [
 const buildInitialObjects = (): RoomObject[] => {
   const objs: RoomObject[] = [];
 
-  // 1. Place the 4 required First-Footing items at LOWER z-index (1..4) buried in the room
+  // 1. Place the 4 required First-Footing items around the 4 quadrants (outside the centered basket!)
   const reqCoords = [
-    [22, 34],
-    [48, 56],
-    [66, 30],
-    [34, 72],
+    [18, 32],
+    [82, 34],
+    [20, 76],
+    [80, 75],
   ].sort(() => Math.random() - 0.5);
 
   REQUIRED_ITEMS.forEach((req, i) => {
@@ -78,24 +78,32 @@ const buildInitialObjects = (): RoomObject[] => {
     });
   });
 
-  // 2. Place 22 overlapping New Year clutter items ON TOP (z 5..26), intentionally overlapping the 4 targets!
+  // 2. Place 22 overlapping New Year clutter items ON TOP (z 5..26), keeping center clear for the Basket!
+  const avoidCenter = (x: number, y: number): [number, number] => {
+    if (Math.abs(x - 50) < 14 && Math.abs(y - 54) < 16) {
+      return [x < 50 ? 24 : 76, y];
+    }
+    return [x, y];
+  };
+
   CLUTTER_POOL.forEach((c, i) => {
-    let cx = 14 + Math.random() * 60;
-    let cy = 22 + Math.random() * 58;
+    let cx = 10 + Math.random() * 80;
+    let cy = 22 + Math.random() * 62;
     // Ensure first 8 clutter items overlap right over the 4 hidden gifts so the player must dig!
     if (i < 8) {
       const target = objs[i % 4];
       cx = target.x + (Math.random() * 7 - 3.5);
       cy = target.y + (Math.random() * 7 - 3.5);
     }
+    [cx, cy] = avoidCenter(cx, cy);
     objs.push({
       id: `clutter_${i}`,
       icon: c.icon,
       labelEn: c.en,
       labelRu: c.ru,
       required: false,
-      x: Math.max(10, Math.min(76, cx)),
-      y: Math.max(20, Math.min(82, cy)),
+      x: Math.max(8, Math.min(92, cx)),
+      y: Math.max(22, Math.min(86, cy)),
       rot: Math.round(Math.random() * 50 - 25),
       size: 62 + (i % 3) * 10,
       z: i + 5,
@@ -178,34 +186,37 @@ const ScotlandGiftBasket: React.FC<BespokeTraditionProps> = ({
         const clientX = rect.left + smoothX * rect.width;
         const clientY = rect.top + smoothY * rect.height;
 
-        // Rising edge of fist/grab: either click Basket (to toggle list) OR pick up topmost object under cursor!
-        if (grabbing && !prevGrabRef.current && heldIdRef.current === null) {
-          const bRect = basketRef.current?.getBoundingClientRect();
-          if (
-            bRect &&
+        const bRect = basketRef.current?.getBoundingClientRect();
+        const overBasket = Boolean(
+          bRect &&
             clientX >= bRect.left &&
             clientX <= bRect.right &&
             clientY >= bRect.top &&
             clientY <= bRect.bottom
-          ) {
+        );
+
+        // Automatically show checklist whenever hand is over the Basket (no extra action needed!)
+        const shouldShowList = overBasket && heldIdRef.current === null;
+        if (now - lastSync > 45) {
+          setChecklistOpen(shouldShowList);
+        }
+
+        // Rising edge of fist/grab: pick up topmost object under cursor (outside the basket)
+        if (grabbing && !prevGrabRef.current && heldIdRef.current === null && !overBasket) {
+          // Find topmost (highest z) unpacked object within hit radius
+          const candidates = objectsRef.current
+            .filter((o) => !o.packed)
+            .filter((o) => Math.hypot(o.x - px, o.y - py) < 6.8)
+            .sort((a, b) => b.z - a.z);
+          if (candidates.length > 0) {
+            const top = candidates[0];
+            topZRef.current += 1;
+            heldIdRef.current = top.id;
+            setHeldId(top.id);
+            setObjects((prev) =>
+              prev.map((o) => (o.id === top.id ? { ...o, z: topZRef.current } : o))
+            );
             playChime(1);
-            setChecklistOpen((open) => !open);
-          } else {
-            // Find topmost (highest z) unpacked object within hit radius
-            const candidates = objectsRef.current
-              .filter((o) => !o.packed)
-              .filter((o) => Math.hypot(o.x - px, o.y - py) < 6.8)
-              .sort((a, b) => b.z - a.z);
-            if (candidates.length > 0) {
-              const top = candidates[0];
-              topZRef.current += 1;
-              heldIdRef.current = top.id;
-              setHeldId(top.id);
-              setObjects((prev) =>
-                prev.map((o) => (o.id === top.id ? { ...o, z: topZRef.current } : o))
-              );
-              playChime(1);
-            }
           }
         }
 
@@ -251,14 +262,18 @@ const ScotlandGiftBasket: React.FC<BespokeTraditionProps> = ({
               );
             } else if (obj) {
               playChime(0);
-              // Bounce wrong item back into the room
+              // Bounce wrong item back out to the side away from the centered basket
               setObjects((prev) =>
-                prev.map((o) => (o.id === id ? { ...o, x: 45 + (Math.random() * 20 - 10), y: 50 } : o))
+                prev.map((o) =>
+                  o.id === id
+                    ? { ...o, x: Math.random() < 0.5 ? 20 : 80, y: 35 + Math.random() * 35 }
+                    : o
+                )
               );
               setFeedback(
                 isRu
-                  ? `❌ «${obj.labelRu}» не входит в список! Нажмите на корзину, чтобы посмотреть список.`
-                  : `❌ ${obj.labelEn} isn’t on the list! Click the basket to check what you need.`
+                  ? `❌ «${obj.labelRu}» не входит в список! Наведите руку на корзину, чтобы увидеть список.`
+                  : `❌ ${obj.labelEn} isn’t on the list! Hover your hand over the basket to see what you need.`
               );
             }
           }
@@ -315,8 +330,8 @@ const ScotlandGiftBasket: React.FC<BespokeTraditionProps> = ({
           </div>
           <div className="text-xs sm:text-sm font-bold text-white mt-0.5">
             {isRu
-              ? 'Разгребайте новогодние вещи рукой (кулак ✊ — схватить и перетащить), найдите 4 нужных дара под вещами и сложите в корзину! Нажмите на корзину, чтобы открыть список.'
-              : 'Grab & move overlapping New Year clutter with your hand (fist ✊ to grab), uncover the 4 hidden gifts, and drop them into the basket! Click the basket to view the list.'}
+              ? 'Разгребайте новогодние вещи рукой (кулак ✊ — схватить и перетащить), найдите 4 нужных дара и сложите в корзину в центре! Просто наведите руку на корзину, чтобы увидеть список.'
+              : 'Grab & move overlapping New Year clutter with your hand (fist ✊ to grab), uncover the 4 hidden gifts, and drop them into the center basket! Hover your hand over the basket anytime to see the list.'}
           </div>
         </div>
         {feedback && (
@@ -357,36 +372,28 @@ const ScotlandGiftBasket: React.FC<BespokeTraditionProps> = ({
         );
       })}
 
-      {/* Wicker First-Footing Basket (Right Side — Click or Grab to Toggle List!) */}
+      {/* Centered Wicker First-Footing Basket (Hover Hand Over Basket to Auto-Show Checklist!) */}
       <button
         ref={basketRef}
         type="button"
-        onClick={() => setChecklistOpen((o) => !o)}
-        className="absolute right-4 sm:right-8 bottom-6 z-40 w-36 sm:w-44 p-4 rounded-3xl bg-gradient-to-b from-amber-800 via-amber-900 to-amber-950 border-4 border-amber-400 shadow-[0_0_35px_rgba(251,191,36,0.4)] hover:scale-105 transition-transform text-center"
+        className="absolute left-1/2 top-[54%] -translate-x-1/2 -translate-y-1/2 z-30 w-36 sm:w-44 p-4 rounded-3xl bg-gradient-to-b from-amber-800 via-amber-900 to-amber-950 border-4 border-amber-400 shadow-[0_0_40px_rgba(251,191,36,0.45)] transition-transform text-center"
       >
         <div className="text-5xl sm:text-6xl leading-none">🧺</div>
         <div className="text-xs sm:text-sm font-black text-amber-200 mt-1.5">
           {isRu ? 'Корзина' : 'Gift Basket'} ({packedItems.length}/{REQUIRED_ITEMS.length})
         </div>
         <div className="text-[10px] font-mono text-amber-300/90 mt-0.5">
-          {isRu ? 'Нажмите → Список' : 'Click → Show List'}
+          {isRu ? 'Наведите руку → Список' : 'Hover Hand → List'}
         </div>
       </button>
 
-      {/* Checklist Popup Opened by Clicking/Grabbing the Basket */}
+      {/* Auto-Shown Checklist Popup Right Above the Centered Basket */}
       {checklistOpen && (
-        <div className="absolute right-4 sm:right-8 bottom-48 z-50 w-72 sm:w-80 bg-slate-950/95 border-2 border-amber-400 rounded-2xl p-4 shadow-2xl space-y-2.5 animate-fade-in-up">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+        <div className="pointer-events-none absolute left-1/2 top-[54%] -translate-x-1/2 -translate-y-[142%] z-50 w-72 sm:w-80 bg-slate-950/95 border-2 border-amber-400 rounded-2xl p-4 shadow-2xl space-y-2.5 animate-fade-in-up">
+          <div className="border-b border-slate-800 pb-2 text-center">
             <span className="text-xs font-mono uppercase tracking-wider text-amber-400 font-bold">
               📋 {isRu ? 'Список даров Хогманая' : 'First-Footing Basket List'}
             </span>
-            <button
-              type="button"
-              onClick={() => setChecklistOpen(false)}
-              className="text-xs text-slate-400 hover:text-white font-bold"
-            >
-              ✕
-            </button>
           </div>
           <div className="space-y-1.5">
             {REQUIRED_ITEMS.map((req) => {
