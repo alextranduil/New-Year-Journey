@@ -121,9 +121,8 @@ const App: React.FC = () => {
   );
   const [arBgEnabled, setArBgEnabled] = useState<boolean>(loadArBgEnabled);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
-  const [playMode, setPlayMode] = useState<PlayMode>(
-    saved?.playMode === 'competitive' ? 'competitive' : 'collaborative'
-  );
+  // Pure non-competitive celebration mode (Competitive mode hidden)
+  const [playMode, setPlayMode] = useState<PlayMode>('collaborative');
   const [allowReplay, setAllowReplay] = useState<boolean>(saved?.allowReplay ?? false);
   const [completedCountryIds, setCompletedCountryIds] = useState<string[]>(
     saved?.completedCountryIds || []

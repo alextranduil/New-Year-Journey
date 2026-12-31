@@ -908,45 +908,9 @@ const WorldGlobe: React.FC<WorldGlobeProps> = ({
 
         {/* Actions + Unified Settings Menu */}
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-          {/* Play Mode Pill (Celebrate Together · Competitive) */}
-          <div
-            className={`flex items-center backdrop-blur-md p-1 rounded-full border shadow-lg text-xs ${
-              isLight
-                ? 'bg-white/90 border-slate-300'
-                : 'bg-slate-950/85 border-slate-700'
-            }`}
-          >
-            <button
-              onClick={() => onChangeMode('collaborative')}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full font-bold transition-all ${
-                playMode === 'collaborative'
-                  ? 'bg-emerald-500 text-slate-950 shadow'
-                  : isLight
-                  ? 'text-slate-600 hover:text-slate-900'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-              title={t.modeInfoDesc}
-            >
-              <Sparkles size={13} />
-              <span>{t.modeInfoShort}</span>
-            </button>
-            <button
-              onClick={() => onChangeMode('competitive')}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full font-bold transition-all ${
-                playMode === 'competitive'
-                  ? 'bg-amber-500 text-slate-950 shadow'
-                  : isLight
-                  ? 'text-slate-600 hover:text-slate-900'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-              title={t.modeCompetitiveDesc}
-            >
-              <Trophy size={13} />
-              <span>{t.modeCompetitiveShort}</span>
-            </button>
-          </div>
+          {/* Competitive mode & Leaderboard hidden — pure non-competitive celebration mode */}
 
-          {/* Edit Teams / Travelers Roster */}
+          {/* Edit Travelers Roster */}
           <button
             onClick={onEditRoster}
             className={`flex items-center gap-1 px-3 py-2 rounded-full border shadow-lg text-xs font-bold transition-all ${

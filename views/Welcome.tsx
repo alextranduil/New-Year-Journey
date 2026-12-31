@@ -83,74 +83,7 @@ const Welcome: React.FC<WelcomeProps> = ({
           {t.welcomeSubtitle}
         </p>
 
-        {/* Play Mode — Celebrate Together & Competitive */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 max-w-2xl mx-auto gap-3 mb-5 text-left">
-          <button
-            type="button"
-            onClick={() => onSelectMode('collaborative')}
-            className={`p-4 rounded-2xl border transition-all ${
-              playMode === 'collaborative'
-                ? isLight
-                  ? 'bg-emerald-50 border-emerald-500 shadow-md'
-                  : 'bg-emerald-500/15 border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.2)]'
-                : isLight
-                ? 'bg-slate-50 border-slate-200 hover:border-slate-400'
-                : 'bg-slate-950/60 border-slate-700 hover:border-slate-500'
-            }`}
-          >
-            <div className="flex items-center gap-2 mb-1.5">
-              <Sparkles
-                size={18}
-                className={
-                  playMode === 'collaborative'
-                    ? isLight
-                      ? 'text-emerald-600'
-                      : 'text-emerald-400'
-                    : 'text-slate-400'
-                }
-              />
-              <span className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                {t.modeInfo}
-              </span>
-            </div>
-            <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
-              {t.modeInfoDesc}
-            </p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onSelectMode('competitive')}
-            className={`p-4 rounded-2xl border transition-all ${
-              playMode === 'competitive'
-                ? isLight
-                  ? 'bg-amber-50 border-amber-500 shadow-md'
-                  : 'bg-amber-500/15 border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.2)]'
-                : isLight
-                ? 'bg-slate-50 border-slate-200 hover:border-slate-400'
-                : 'bg-slate-950/60 border-slate-700 hover:border-slate-500'
-            }`}
-          >
-            <div className="flex items-center gap-2 mb-1.5">
-              <Trophy
-                size={18}
-                className={
-                  playMode === 'competitive'
-                    ? isLight
-                      ? 'text-amber-600'
-                      : 'text-amber-400'
-                    : 'text-slate-400'
-                }
-              />
-              <span className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                {t.modeCompetitive}
-              </span>
-            </div>
-            <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
-              {t.modeCompetitiveDesc}
-            </p>
-          </button>
-        </div>
+        {/* Non-competitive celebration mode active (Competitive selector hidden) */}
 
         <Button onClick={onStart} className="text-xl px-10 py-4 w-full sm:w-auto">
           {hasSavedSession ? t.continueJourney : t.openGlobe}

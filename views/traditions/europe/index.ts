@@ -7,6 +7,7 @@ import ScotlandGiftBasket from './ScotlandGiftBasket';
 import DenmarkNytarsaften from './DenmarkNytarsaften';
 import GermanyWachsgiessen from './GermanyWachsgiessen';
 import ItalySanSilvestro from './ItalySanSilvestro';
+import GreeceVasilopita from './GreeceVasilopita';
 import GreecePodariko from './GreecePodariko';
 import UkraineShchedryi from './UkraineShchedryi';
 import RomaniaUrsulSorcova from './RomaniaUrsulSorcova';
@@ -22,6 +23,7 @@ export const BESPOKE_EUROPE_TRADITIONS: Record<string, React.FC<BespokeTradition
   denmark_lucky_plates: DenmarkNytarsaften,
   germany_wax_shadows: GermanyWachsgiessen,
   italy_twelve_lentils: ItalySanSilvestro,
+  greece_vasilopita: GreeceVasilopita,
   greece_podariko_pomegranate: GreecePodariko,
   ukraine_zasivannia: UkraineShchedryi,
   romania_bear_dance: RomaniaUrsulSorcova,

@@ -439,10 +439,29 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
 
           {phase === 'PLAYING' || phase === 'PAUSED' ? (
             <button
+              type="button"
               onClick={() => setPhase((p) => (p === 'PLAYING' ? 'PAUSED' : 'PLAYING'))}
-              className="p-2 bg-slate-800/90 rounded-full text-white hover:bg-slate-700"
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-bold text-xs border shadow transition-colors ${
+                phase === 'PAUSED'
+                  ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-emerald-300'
+                  : 'bg-amber-500/90 hover:bg-amber-400 text-slate-950 border-amber-300'
+              }`}
+              title={
+                lang === 'ru'
+                  ? 'Пауза — остановить игру, чтобы сменить игрока перед камерой'
+                  : 'Pause — stop game so another player can step in front of the camera'
+              }
             >
-              {phase === 'PAUSED' ? <Play size={18} /> : <Pause size={18} />}
+              {phase === 'PAUSED' ? <Play size={14} /> : <Pause size={14} />}
+              <span>
+                {phase === 'PAUSED'
+                  ? lang === 'ru'
+                    ? 'Продолжить'
+                    : 'Resume'
+                  : lang === 'ru'
+                  ? 'Пауза'
+                  : 'Pause'}
+              </span>
             </button>
           ) : null}
 
@@ -677,6 +696,32 @@ const TraditionSession: React.FC<TraditionSessionProps> = ({
               </div>
             )}
           </>
+        )}
+
+        {/* Mouse-Clickable Pause / Switch Player Overlay (works in EVERY tradition!) */}
+        {phase === 'PAUSED' && (
+          <div className="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in-up">
+            <div className="max-w-md w-full bg-slate-900/95 border-2 border-amber-400/70 rounded-3xl p-7 text-center shadow-2xl space-y-4 text-white">
+              <div className="text-5xl">⏸️</div>
+              <h3 className="text-3xl font-christmas gold-text">
+                {lang === 'ru' ? 'Игра на паузе' : 'Game Paused'}
+              </h3>
+              <p className="text-sm text-slate-300 leading-relaxed">
+                {lang === 'ru'
+                  ? 'Отслеживание камеры приостановлено — следующий игрок может спокойно встать перед камерой.'
+                  : 'Camera tracking is paused — another player can comfortably step in front of the camera now.'}
+              </p>
+              <Button
+                onClick={() => {
+                  playChime(2);
+                  setPhase('PLAYING');
+                }}
+                className="w-full text-lg py-3.5"
+              >
+                ▶ {lang === 'ru' ? 'Продолжить игру' : 'Resume Game'}
+              </Button>
+            </div>
+          </div>
         )}
       </div>
     </div>
