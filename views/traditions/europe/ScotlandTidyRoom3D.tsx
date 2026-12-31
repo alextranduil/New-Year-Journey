@@ -58,12 +58,14 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
     grabbing: false,
     visible: false,
   });
-  const [hoveredTool, setHoveredTool] = useState<ToolId | null>(null);
+  const [hoveredTool, setHoveredTool] = useState<string | null>(null);
   const [hoverProgress, setHoverProgress] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [allComplete, setAllComplete] = useState(false);
 
   // Refs for 60 FPS Three.js loop
   const activeToolRef = useRef<ToolId>('overview');
+  const menuOpenRef = useRef(false);
   const isPausedRef = useRef(isPaused);
   const waterOnRef = useRef(false);
   const shelfDoneRef = useRef(false);
@@ -78,6 +80,7 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
   const toolButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => { activeToolRef.current = activeTool; }, [activeTool]);
+  useEffect(() => { menuOpenRef.current = menuOpen; }, [menuOpen]);
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
   useEffect(() => { waterOnRef.current = waterOn; }, [waterOn]);
   useEffect(() => { shelfDoneRef.current = shelfDone; }, [shelfDone]);
@@ -119,6 +122,7 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
     }
     playChime(2);
     setActiveTool(tool);
+    setMenuOpen(false);
   };
 
   // Main Three.js 3D Room Scene + Camera Controls Loop
@@ -367,8 +371,9 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
     scene.add(towelMesh);
 
     // Tracking state inside animation loop
-    let hoverToolCandidate: ToolId | null = null;
+    let hoverToolCandidate: string | null = null;
     let hoverStartMs = 0;
+    let lastMenuToggleMs = 0;
     let lastHandX = 0.5;
     let lastHandY = 0.5;
     let smoothCursorX = 0.5;
@@ -426,32 +431,43 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
       lastHandX = smoothCursorX;
       lastHandY = smoothCursorY;
 
-      // 3. Hand Hover-to-Select Tool Panel Buttons (when cursor is over bottom panel)
+      // 3. Hand Hover-to-Select Small Corner Tools Menu (zero overlap with 3D play zone!)
       const rect = container.getBoundingClientRect();
       const clientX = rect.left + smoothCursorX * rect.width;
       const clientY = rect.top + smoothCursorY * rect.height;
-      let hitTool: ToolId | null = null;
-      for (const key of ['overview', 'vacuum', 'duster', 'soap', 'towel'] as ToolId[]) {
+      const activeKeys: string[] = menuOpenRef.current
+        ? ['toggle', 'overview', 'vacuum', 'duster', 'soap', 'towel']
+        : ['toggle'];
+      let hitKey: string | null = null;
+      for (const key of activeKeys) {
         const btn = toolButtonRefs.current[key];
         if (!btn) continue;
         const b = btn.getBoundingClientRect();
         if (clientX >= b.left && clientX <= b.right && clientY >= b.top && clientY <= b.bottom) {
-          hitTool = key;
+          hitKey = key;
           break;
         }
       }
-      if (hitTool && hitTool !== tool) {
-        if (hoverToolCandidate !== hitTool) {
-          hoverToolCandidate = hitTool;
+      if (hitKey && hitKey !== tool) {
+        if (hoverToolCandidate !== hitKey) {
+          hoverToolCandidate = hitKey;
           hoverStartMs = now;
         }
-        const pct = Math.min(100, ((now - hoverStartMs) / 680) * 100);
-        if (pct >= 100 || grabbing) {
+        const dwellMs = hitKey === 'toggle' ? 550 : 650;
+        const pct = Math.min(100, ((now - hoverStartMs) / dwellMs) * 100);
+        if ((pct >= 100 || grabbing) && now - lastMenuToggleMs > 450) {
+          lastMenuToggleMs = now;
           hoverToolCandidate = null;
           setHoverProgress(0);
-          selectTool(hitTool);
+          setHoveredTool(null);
+          if (hitKey === 'toggle') {
+            playChime(1);
+            setMenuOpen((prev) => !prev);
+          } else {
+            selectTool(hitKey as ToolId);
+          }
         } else if (now - lastUiSync > 50) {
-          setHoveredTool(hitTool);
+          setHoveredTool(hitKey);
           setHoverProgress(pct);
         }
       } else {
@@ -462,7 +478,8 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
         }
       }
 
-      // 4. TOOL-SPECIFIC 3D INTERACTIONS
+      // 4. TOOL-SPECIFIC 3D INTERACTIONS (paused while tool menu drawer is open)
+      const canAct = !menuOpenRef.current;
       vacuumGroup.visible = tool === 'vacuum';
       dusterGroup.visible = tool === 'duster';
       spongeMesh.visible = tool === 'soap';
@@ -475,7 +492,7 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
       }
 
       // --- TOOL A: VACUUM CLEANER (Full-body side-to-side motion over Carpet!) ---
-      if (tool === 'vacuum') {
+      if (canAct && tool === 'vacuum') {
         const targetX = (bodyX - 0.5) * 3.4;
         const targetZ = 0.1 + smoothCursorY * 1.45;
         vacuumGroup.position.x += (targetX - vacuumGroup.position.x) * 0.25;
@@ -503,7 +520,7 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
       }
 
       // --- TOOL B: FEATHER DUSTER / PIPIDASTR (Hand wave over Shelf!) ---
-      if (tool === 'duster') {
+      if (canAct && tool === 'duster') {
         const sx = -1.0 + smoothCursorX * 2.3;
         const sy = 2.05 + (1 - smoothCursorY) * 0.65;
         dusterGroup.position.set(sx, sy, -2.18);
@@ -531,7 +548,7 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
       }
 
       // --- TOOL C: DISH CLEANER AT SINK (Turn Water On -> Grab Dish -> Scrub!) ---
-      if (tool === 'soap') {
+      if (canAct && tool === 'soap') {
         const spX = 1.65 + smoothCursorX * 1.85;
         const spY = 1.08 + (1 - smoothCursorY) * 0.72;
         spongeMesh.position.set(spX, spY, -1.25);
@@ -593,7 +610,7 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
       }
 
       // --- TOOL D: DISH TOWEL (Wipe Wet Dishes -> Place on Dusted Shelf!) ---
-      if (tool === 'towel') {
+      if (canAct && tool === 'towel') {
         const twX = -0.7 + smoothCursorX * 4.2;
         const twY = 1.05 + (1 - smoothCursorY) * 1.55;
         towelMesh.position.set(twX, twY, -1.75);
@@ -671,8 +688,8 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
     }
     if (activeTool === 'overview') {
       return isRu
-        ? 'Наведите руку на инструмент на панели внизу, чтобы приблизить зону и навести порядок!'
-        : 'Point your hand at a tool on the control panel below to zoom in and tidy that area!';
+        ? 'Наведите руку на кнопку «🧰 Инструменты» внизу слева, чтобы выбрать инструмент и приблизить зону!'
+        : 'Hover your hand over the “🧰 Tools” menu button at the bottom-left to pick a tool and zoom in!';
     }
     if (activeTool === 'vacuum') {
       return isRu
@@ -757,61 +774,103 @@ const ScotlandTidyRoom3D: React.FC<BespokeTraditionProps> = ({
         </div>
       )}
 
-      {/* Bottom Tool Control Panel (Camera Hand Hover or Click) */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 w-[95%] max-w-4xl flex flex-col items-center gap-2.5">
-        {allComplete ? (
+      {/* Victory CTA when all 4 chores done */}
+      {allComplete && (
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30">
           <Button onClick={handleFinish} className="text-xl px-12 py-4 shadow-2xl">
             ✨ {isRu ? 'Комната сияет! Завершить Redding →' : 'Room Sparkles! Complete Redding →'}
           </Button>
-        ) : (
-          <div className="w-full bg-slate-950/90 backdrop-blur-md border border-slate-700 rounded-3xl p-2.5 shadow-2xl flex flex-wrap items-center justify-center gap-2">
-            {activeTool !== 'overview' && (
-              <button
-                ref={(el) => { toolButtonRefs.current.overview = el; }}
-                type="button"
-                onClick={() => selectTool('overview')}
-                className="relative px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-100"
-              >
-                ↩ {isRu ? 'Вся комната' : 'Room View'}
-              </button>
-            )}
+        </div>
+      )}
 
-            {TOOLS.map((tool) => {
-              const isDone =
-                (tool.id === 'vacuum' && carpetDone) ||
-                (tool.id === 'duster' && shelfDone) ||
-                (tool.id === 'soap' && soapDone) ||
-                (tool.id === 'towel' && towelDone);
-              const isSelected = activeTool === tool.id;
-              const isHov = hoveredTool === tool.id;
-              return (
+      {/* Compact Corner Tools Menu (Collapsed by default so it NEVER overlaps 3D actions!) */}
+      {!allComplete && (
+        <div className="absolute bottom-4 left-4 z-30 flex flex-col items-start gap-2">
+          {menuOpen && (
+            <div className="w-60 bg-slate-950/94 backdrop-blur-md border border-amber-400/50 rounded-2xl p-2 shadow-2xl flex flex-col gap-1.5 animate-fade-in-up">
+              {activeTool !== 'overview' && (
                 <button
-                  key={tool.id}
-                  ref={(el) => { toolButtonRefs.current[tool.id] = el; }}
+                  ref={(el) => { toolButtonRefs.current.overview = el; }}
                   type="button"
-                  onClick={() => selectTool(tool.id)}
-                  className={`relative overflow-hidden px-4 py-2.5 rounded-2xl border text-xs sm:text-sm font-bold flex items-center gap-2 transition-all ${
-                    isDone
-                      ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
-                      : isSelected
-                      ? 'bg-amber-500 text-slate-950 border-amber-200 shadow-lg scale-105'
-                      : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-white'
-                  }`}
+                  onClick={() => selectTool('overview')}
+                  className="relative overflow-hidden w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-100 flex items-center gap-2"
                 >
-                  {isHov && (
+                  {hoveredTool === 'overview' && (
                     <span
                       className="absolute inset-y-0 left-0 bg-amber-400/35 pointer-events-none"
                       style={{ width: `${hoverProgress}%` }}
                     />
                   )}
-                  <span className="text-xl relative z-10">{isDone ? '✅' : tool.icon}</span>
-                  <span className="relative z-10">{isRu ? tool.ru : tool.en}</span>
+                  <span className="relative z-10">↩</span>
+                  <span className="relative z-10">{isRu ? 'Обзор всей комнаты' : 'Back to Room View'}</span>
                 </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+              )}
+
+              {TOOLS.map((tool) => {
+                const isDone =
+                  (tool.id === 'vacuum' && carpetDone) ||
+                  (tool.id === 'duster' && shelfDone) ||
+                  (tool.id === 'soap' && soapDone) ||
+                  (tool.id === 'towel' && towelDone);
+                const isSelected = activeTool === tool.id;
+                const isHov = hoveredTool === tool.id;
+                return (
+                  <button
+                    key={tool.id}
+                    ref={(el) => { toolButtonRefs.current[tool.id] = el; }}
+                    type="button"
+                    onClick={() => selectTool(tool.id)}
+                    className={`relative overflow-hidden w-full text-left px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center gap-2.5 transition-all ${
+                      isDone
+                        ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
+                        : isSelected
+                        ? 'bg-amber-500 text-slate-950 border-amber-200 shadow'
+                        : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-white'
+                    }`}
+                  >
+                    {isHov && (
+                      <span
+                        className="absolute inset-y-0 left-0 bg-amber-400/35 pointer-events-none"
+                        style={{ width: `${hoverProgress}%` }}
+                      />
+                    )}
+                    <span className="text-lg relative z-10">{isDone ? '✅' : tool.icon}</span>
+                    <span className="relative z-10">{isRu ? tool.ru : tool.en}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Small Corner Toggle Pill */}
+          <button
+            ref={(el) => { toolButtonRefs.current.toggle = el; }}
+            type="button"
+            onClick={() => {
+              playChime(1);
+              setMenuOpen((o) => !o);
+            }}
+            className={`relative overflow-hidden px-4 py-2.5 rounded-full border-2 text-xs sm:text-sm font-black shadow-2xl flex items-center gap-2 transition-all ${
+              menuOpen
+                ? 'bg-amber-500 text-slate-950 border-amber-200'
+                : activeTool === 'overview'
+                ? 'bg-slate-950/92 hover:bg-slate-900 text-amber-300 border-amber-400 animate-pulse'
+                : 'bg-slate-950/88 hover:bg-slate-900 text-white border-slate-600'
+            }`}
+          >
+            {hoveredTool === 'toggle' && (
+              <span
+                className="absolute inset-y-0 left-0 bg-amber-400/40 pointer-events-none"
+                style={{ width: `${hoverProgress}%` }}
+              />
+            )}
+            <span className="text-base relative z-10">🧰</span>
+            <span className="relative z-10">
+              {isRu ? 'Инструменты' : 'Tools'} ({[carpetDone, shelfDone, soapDone, towelDone].filter(Boolean).length}/4)
+            </span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };
